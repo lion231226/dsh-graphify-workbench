@@ -32,6 +32,7 @@
 - Real host, edit: appending `multiply` to `src/math.ts` led to an automatic `update` job (`Incremental: re-extracting 1 of 3 scanned files`), 10 nodes / 12 edges, graph updated.
 - Real host, stale at attach: reloading the plugin refreshed the existing `Dokimel AI` graph automatically (`update`, 9.0 s, `none of the 1125 scanned files differ from the last build`) and the build log contains `[scope] Automatic run: reusing the cached scope plan without AI review.` with the cached scope plan not rewritten during the job.
 - Safety/cleanup: the first scan only baselined the 12 existing workspaces (no eager builds); an accidental large non-code workspace failed its auto build as expected (no code files) and was removed together with its managed `.graphifyignore`/`graphify-out`; the temporary admin helper used for cleanup was removed. Full record: `verify/VERIFICATION-v0.3.0.md`.
+- Release: `v0.3.0` tarball `dsh-graphify-workbench-0.3.0.tgz` (764,719 bytes; SHA-256 `4db4cbfb74c3e02da17259ae38de102a242a7c54367825ea88f932da9dc3994f`), CI run `52353876781` success (411 tests / 405 pass / 6 skipped / 0 fail); reinstalled from the GitHub Release into the desktop profile (dependency `github:lion231226/dsh-graphify-workbench#v0.3.0`, installed copy 0.3.0), workbench loads and auto refresh runs after install.
 
 ## [0.2.2] - 2026-12-29
 

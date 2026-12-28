@@ -129,7 +129,7 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 
 | 组件 | 已验证 |
 | --- | --- |
-| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code`；v0.2.1：在 5.5 万文件 / 35 GB 工作区上验证整工作区自动范围 + DSH 宿主模型 AI 复核、166.4 秒后台构建与切页重连、大图统计（39,410 节点 / 66 MiB）；v0.2.2：站内交互图查看器（渲染 2,429 个社区节点）、导出状态条（HTML/Wiki）、大图 SVG 守护、禁用再启用插件后工作台路由仍可用；v0.3.0：真实宿主上的自动模式——新加入的工作区自动建图（任务 `code`，1.9 秒，9 节点 / 11 边），源码编辑后自动增量更新（任务 `update`，1.8 秒，新符号进入图谱），插件挂载时自动刷新过期旧图（任务 `update`，9.4 秒，代码无漂移） |
+| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code`；v0.2.1：在 5.5 万文件 / 35 GB 工作区上验证整工作区自动范围 + DSH 宿主模型 AI 复核、166.4 秒后台构建与切页重连、大图统计（39,410 节点 / 66 MiB）；v0.2.2：站内交互图查看器（渲染 2,429 个社区节点）、导出状态条（HTML/Wiki）、大图 SVG 守护、禁用再启用插件后工作台路由仍可用；v0.3.0：真实宿主上的自动模式——新加入的工作区自动建图（任务 `code`，1.9 秒，9 节点 / 11 边），源码编辑后自动增量更新（任务 `update`，1.8 秒，新符号进入图谱），插件挂载时自动刷新过期旧图（任务 `update`，9.0 秒，零 LLM 范围复用），从 GitHub Release 重装后再次自动刷新（任务 `update`，16.9 秒；安装副本 0.3.0，工作台正常加载） |
 | graphifyy 0.9.133 | 代码建图 / 增量更新、Wiki 导出、`graph.html` 产物、经 DSH 工具调用 `graphify_export` 与 `graphify_lookup` |
 | GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（411 个测试：405 通过、6 个真实 CLI 测试按环境跳过、0 失败） |
 | 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、整工作区的 LLM `full` 语义抽取（大工作区上已验证纯代码建图与宿主模型范围复核，未跑文档/图片抽取） |

@@ -17,7 +17,7 @@
 | 目录事件不会触发多余更新 | 真实 CLI e2e 中发现 `fs.watch` 的 `change src`（目录 mtime）在自身构建后额外触发一次 update；现在忽略目录事件，仅对文件事件/无法 stat 的路径作出反应；e2e 连续 3 次通过（~4.5–5.0 s） | ✅（修复后） |
 | 工作台与工具在重载后正常 | 禁用→启用插件后打开侧栏 **Graphify**，页面正常显示统计/范围/报告；`graphify_status` 报告 `Plugin: dsh-graphify-workbench v0.3.0` | ✅ |
 | 清理无残留 | 误加的 `Downloads` 工作区已从注册表移除，其 `graphify-out/` 与仅含托管块的 `.graphifyignore` 已删除；临时 fixture 目录/脚本已删；自动索引基线已回写为原始 12 个工作区；临时管理工具已从源码与 `lib/` 移除并重新构建 | ✅ |
-| 发布与从 GitHub Release 重装验证 | 待发布后回填：v0.3.0 release URL、tarball 大小/SHA-256、CI、profile 依赖与安装副本检查 | 待回填 |
+| 发布与从 GitHub Release 重装验证 | 见 §7：tag `v0.3.0` → `4dc63a9`；release 附件 764,719 bytes、SHA-256 `4db4cbfb…994f`；CI run `52353876781` **success**（411/405/6/0）；profile 依赖改为 `github:lion231226/dsh-graphify-workbench#v0.3.0`，安装副本为真实 0.3.0 包（非 link）、`lib/` 标记齐全；F5 后工作台正常加载，安装后自动 `update` 再次成功（16.9 s，LLM-free 标记） | ✅ |
 
 ## 2. 本版改动与验证相关模块
 
@@ -126,7 +126,7 @@
 | 全量测试（CI 模式） | `node --test "test/*.test.ts"` | **411 tests / 70 suites / 405 pass / 6 skipped（`GRAPHIFY_E2E=1` 门控）/ 0 fail**（60.3 s） |
 | 真实 CLI e2e | `GRAPHIFY_E2E=1 node --test test/auto-build-e2e.test.ts` | 1 pass（5.3 s；修复目录事件过滤后曾连续 3 次通过） |
 | 宿主机真实心跳 | 见 §3 | 新工作区自动建图、编辑自动更新、挂载自动刷新、LLM-free 标记、工作台可用 |
-| 打包/发布 | 待回填（见 §7） | 待发布 |
+| 打包/发布 | `pnpm pack`、GitHub Release、重装验证 | ✅ 见 §7 |
 
 > 注：v0.2.2 的测试数为 397（5 skipped）；v0.3.0 新增 14 条测试到 411（13 条常驻 + 1 条真实 CLI e2e）。旧的 `verify/VERIFICATION-v0.2.2.md` 仍作为历史记录保留。
 
@@ -140,10 +140,16 @@
 - **验证是 dev `link:` 构建**：发布后需从 GitHub Release 重装并复验（见 §7）；安装/升级后仍建议重启 DSH，热重载是尽力而为。
 - **评测尚未运行**：上面的节点/边、时间等是工程验收数据，不是 token 节省结论；论文/评测计划见 `docs/EVALUATION.md` 与 `docs/PAPER-PLAN.md`。
 
-## 7. 发布记录（发布后回填）
+## 7. 发布记录（已回填）
 
-- Tag：`v0.3.0`（待发布）
-- Release URL：待发布
-- 附件：`dsh-graphify-workbench-0.3.0.tgz`，大小与 SHA-256：待发布
-- CI（GitHub Actions `ci`，`ubuntu-latest`）：待发布
-- 从 Release 重装：profile 依赖、安装副本 `lib/` 标记（`auto`/`maxAutoBuildFiles`/`reuseCachedPlan`）、`graphify_status` 版本、F5 后工作台页面：待回填
+- **Tag**：`v0.3.0`（annotated tag `4ef7c62`，指向 main commit `4dc63a9`；`git ls-remote` 已核对）。main 历史：`19e0161`（v0.3.0 功能与文档）→ `4dc63a9`（测试修复：共享任务管理器测试不再依赖本机已安装的 Graphify CLI）。
+- **Release URL**：https://github.com/lion231226/dsh-graphify-workbench/releases/tag/v0.3.0
+- **附件**：`dsh-graphify-workbench-0.3.0.tgz`，**764,719 bytes**，SHA-256 **`4db4cbfb74c3e02da17259ae38de102a242a7c54367825ea88f932da9dc3994f`**（打包后计算；再从 GitHub Release 下载复核哈希与字节数一致；`package/package.json` 版本 `0.3.0`，85 个文件）。测试不随包发布，因此 `4dc63a9` 的测试修复不改变附件内容。
+- **CI**：GitHub Actions `ci`（`ubuntu-latest`，Node 24）run **52353876781** on `4dc63a9` → **success**：`tests 411 / suites 70 / pass 405 / fail 0 / cancelled 0 / skipped 6 / todo 0`（约 11 s）。如实说明：该 tag 的第一次 CI（run 52353644105 on `19e0161`）因新增的共享任务管理器测试在无 Graphify CLI 的 Linux runner 上被默认 CLI 可用性探针跳过而失败；测试修复为在该测试注入 `isCliAvailable: () => true` 后通过，tag 重指到 `4dc63a9`，Release 以同一附件重建（测试不打包，哈希不变）。
+- **从 Release 重装**：
+  - `plugin_manager remove_bundle dsh-graphify-workbench` → `install_bundle github:lion231226/dsh-graphify-workbench#v0.3.0` → `application: applied`、`dependencies: + dsh-graphify-workbench 0.3.0`。
+  - profile `package.json` 依赖：`github:lion231226/dsh-graphify-workbench#v0.3.0`（不再是 `link:`）；`profiles/desktop/node_modules/dsh-graphify-workbench` 为真实目录（非 junction/link），`package.json` 版本 `0.3.0`。
+  - 安装副本 `lib/` 标记：`config.js` 含 `maxAutoBuildFiles`；`auto-index.js` 含 `waitForJob` 与 `auto: true`；`build-jobs.js` 含 `Automatic run: reusing the cached scope plan`；`scope.js` 含 `reuseCachedPlan`；`index.js` 含 `sharedJobs`；`version.js` 回退 `0.3.0`。
+  - `graphify_status` 报 `Plugin: dsh-graphify-workbench v0.3.0`。
+  - F5 后点击侧栏 **Graphify**：工作台正常加载（截图 `verify/screenshots/28-v0.3.0-release-install-page.jpg`；当时实时工作区正在被并行编辑，页面显示 8,261 节点 / 13,150 边 / 579 社区 / 11 MB / 97%，并如实显示“已过期”提示——自动模式会继续按防抖/冷却排队下一次增量更新）。
+  - 安装后自动索引再次对 `Dokimel AI` 排队 `update`：`18:05:13Z → 18:05:30Z`（16.9 s）成功；日志含 `[scope] Automatic run: reusing the cached scope plan without AI review.`；`auto-index-state.json` 仍为原始 12 个工作区。
