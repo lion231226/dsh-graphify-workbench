@@ -1,0 +1,134 @@
+{
+  "runId": "c2-T3-freshness-eligibility-r1",
+  "condition": "c2",
+  "taskId": "T3-freshness-eligibility",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c2",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c2",
+  "startedAt": "2026-12-28T18:40:31.696Z",
+  "endedAt": "2026-12-28T18:40:51.779Z",
+  "durationMs": 20083,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 6,
+  "usage": {
+    "inputTokens": 30918,
+    "outputTokens": 2021,
+    "cacheReadTokens": 177280,
+    "cacheWriteTokens": 0,
+    "totalTokens": 210219
+  },
+  "toolCalls": [
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "stale|fresh|incremental"
+      },
+      "status": "completed",
+      "resultChars": 8130,
+      "denied": false
+    },
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Name,Mode | Format-Table -AutoSize"
+      },
+      "status": "completed",
+      "resultChars": 785,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/freshness.ts",
+        "pattern": "export function (checkGraphFreshness|evaluateAutoUpdateEligibility|getChangedSourceInventory|isSafeChange)"
+      },
+      "status": "completed",
+      "resultChars": 314,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/freshness.ts",
+        "pattern": "autoUpdateEligible|autoUpdateBlockReason|requires-full-refresh|unsupported-target|unsupportedSources"
+      },
+      "status": "completed",
+      "resultChars": 1148,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 6319,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 6230,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 7632,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1861,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 2274,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 3707,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "grep": 3,
+    "pwsh": 1,
+    "read": 6
+  },
+  "deniedCount": 0,
+  "finalAnswer": "**Freshness decision:** `checkGraphFreshness` (`src/freshness.ts:651`) first uses durable v3 metadata: it compares Git HEAD (`src/freshness.ts:740`), tree (`:756`), branch (`:774`), then the working-tree fingerprint or per-path baseline inventory (`:795-818`). It reports **fresh** only if the inventory is complete and has zero changed files (`:810-817`); otherwise **stale** (`:820-832`). An incomplete baseline is never **fresh** (`:786-793`). Without metadata, it falls back to git heuristics (`:701-709`) and filesystem scanning (`:714-719`).\n\n**Auto-update eligibility** is all-or-nothing (`src/freshness.ts:1348-1357`, `evaluateAutoUpdateEligibility` at `:1358`). Incremental refresh requires:\n- canonical `graphify-out/graph.json` (`:1366-1371`);\n- trustworthy v3 metadata with a complete baseline/`indexedPaths` (`:1373-1383`);\n- a complete changed-source inventory (`:1385-1392`);\n- every changed file must have a proven code extension (`isSafeChange`/`isProvenCodeFile`, `:41-68`, `:1394-1404`).\n\nThus a stale graph is ineligible when any non-code/doc/manifest file changed (`requires-full-refresh`, `:1399-1404`), the graphPath is non-canonical (`unsupported-target`, `:1366-1371`), or the baseline/inventory is untrusted or incomplete (`unknown`, `:1373-1392`). At attach, auto-index logs and skips these (`src/auto-index.ts:884-893`; `docs/AUTO-INDEX.md:23`).\n\n**User action:** manually run **Full extract / full rebuild** to re-establish the baseline, which needs an LLM backend and API key (`client.js:209-211`; `docs/CONTRACTS.md:84`).",
+  "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
+  "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 43
+}

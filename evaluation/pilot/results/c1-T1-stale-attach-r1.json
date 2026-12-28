@@ -1,0 +1,210 @@
+{
+  "runId": "c1-T1-stale-attach-r1",
+  "condition": "c1",
+  "taskId": "T1-stale-attach",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c1",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1",
+  "startedAt": "2026-12-28T18:36:50.861Z",
+  "endedAt": "2026-12-28T18:37:20.915Z",
+  "durationMs": 30054,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 12,
+  "usage": {
+    "inputTokens": 30960,
+    "outputTokens": 2215,
+    "cacheReadTokens": 412032,
+    "cacheWriteTokens": 0,
+    "totalTokens": 445207
+  },
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Name, Mode"
+      },
+      "status": "completed",
+      "resultChars": 785,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "stale|freshness|auto-update|autoRefresh|auto_refresh"
+      },
+      "status": "completed",
+      "resultChars": 7796,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "reusing the cached scope plan|Automatic run|scope plan"
+      },
+      "status": "completed",
+      "resultChars": 1264,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 6592,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3079,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 2790,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 3654,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/auto-index.ts",
+        "pattern": "checkFreshness|checkGraphFreshness|evaluateAutoUpdateEligibility|autoUpdateEligible"
+      },
+      "status": "completed",
+      "resultChars": 802,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/index.ts",
+        "pattern": "AutoIndexScheduler|checkFreshness|evaluateAutoUpdateEligibility"
+      },
+      "status": "completed",
+      "resultChars": 16,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1772,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "createAutoIndex|AutoIndexScheduler|registerAutoIndex"
+      },
+      "status": "completed",
+      "resultChars": 859,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/freshness.ts",
+        "pattern": "autoUpdateEligible|evaluateAutoUpdateEligibility"
+      },
+      "status": "completed",
+      "resultChars": 414,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 2785,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3612,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 5428,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/auto-index.ts",
+        "pattern": "requestBootstrap|attachChecked"
+      },
+      "status": "completed",
+      "resultChars": 586,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3017,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2946,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "grep": 7,
+    "read": 10
+  },
+  "deniedCount": 0,
+  "finalAnswer": "**Automatic refresh path for a stale graph at plugin start/reload**\n\n- **Trigger:** `registerAutoIndex` runs `discover()` on mount (`src/auto-index.ts:1286`), which calls `scheduler.observeWorkspaceRegistry` (`src/auto-index.ts:1220`). For an existing root with a graph, `observeRoot` calls `checkAttachFreshness` when `autoIndex.mode === 'auto'` (`src/auto-index.ts:547-548`, also `:510-512`).\n- **Freshness + eligibility:** `checkAttachFreshness` (`src/auto-index.ts:873`) calls `this.checkFreshness` (`:878`). The default probe calls `checkGraphFreshness` (`src/auto-index.ts:441-461`), which, when stale, calls `evaluateAutoUpdateEligibility` and sets `autoUpdateEligible`/`autoUpdateBlockReason` (`src/freshness.ts:682-688`). Eligibility requires a trustworthy v3 baseline and only code changes; any non-code change yields `requires-full-refresh` (`src/freshness.ts:1358-1413`).\n- **Ineligible:** if `autoUpdateEligible === false`, it logs an info message that the graph cannot be auto-updated and returns without scheduling anything (`src/auto-index.ts:884-892`)—no full refresh is automatic.\n- **Eligible:** it logs \"graph is stale … scheduling auto update\" and calls `this.schedule(state)` (`src/auto-index.ts:894-896`).\n- **Queued job mode:** `startRun` sees an existing graph and sets `buildMode = 'update'` (`src/auto-index.ts:940-943`), building a request with `mode: 'update'`, then `execute` starts a shared job with `{ auto: true }` (`src/auto-index.ts:986`, `:913`).\n- **Exact log line:** `'[scope] Automatic run: reusing the cached scope plan without AI review.\\n'` (`src/build-jobs.ts:459`), emitted for `job.auto` with AI scope review disabled and cached plan reuse forced (`src/build-jobs.ts:454-466`).",
+  "graphHashBefore": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphHashAfter": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 77
+}

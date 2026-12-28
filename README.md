@@ -168,10 +168,11 @@ GRAPHIFY_E2E=1 node --test "test/*.test.ts"   # full suite incl. real-CLI tests
 
 The plugin is built Agent-first: auto-maintained fresh graphs and query-first guidance are meant to save the Agent tokens and tool calls, not just to look good in a UI. Whether they actually do is an empirical question with a protocol, not a marketing claim:
 
-- [docs/EVALUATION.md](./docs/EVALUATION.md) — pre-registration draft for the paired study: conditions (no graph / stale graph / fresh auto graph + soft guard / fresh graph + strict guard), task families (architecture Q&A, dependency/impact; localization/fix secondary), independent ground truth, cache-aware token and USD accounting, build/update amortisation, blind grading, power/analysis plan. **Status: planned, not yet run.**
+- [docs/EVALUATION.md](./docs/EVALUATION.md) — pre-registration draft for the paired study: conditions (no graph / stale graph / fresh auto graph + soft guard / fresh graph + strict guard), task families (architecture Q&A, dependency/impact; localization/fix secondary), independent ground truth, cache-aware token and USD accounting, build/update amortisation, blind grading, power/analysis plan. **Status: pilot partially run (15/24 valid); protocol not yet pre-registered; confirmatory study not started.**
 - [docs/PAPER-PLAN.md](./docs/PAPER-PLAN.md) — publication plan: arXiv (cs.SE primary, cs.AI cross-list; endorsement is required and is the critical path), Zenodo artifact, FSE 2027 Tool Demonstrations (due 2027-01-26) and AEE 2027 @ FSE (due 2027-02-11), title/positioning, related work, risk register. **Status: not submitted.**
+- [evaluation/pilot/RESULTS.md](./evaluation/pilot/RESULTS.md) — **pilot only, incomplete**: 6 author-written tasks on this repository × 4 conditions × 1 run; 15 of 24 runs valid (9 failed on account balance), so C3/strict-guard has no measured runs and C2 covers only T1–T3. The report gives token components, tool/guard behaviour, author-graded fact hits and a constrained interpretation. No general “X% savings” claim is made. Harness and reproduction steps: [evaluation/README.md](./evaluation/README.md).
 
-No evaluation numbers are reported in this repository yet; any future result will be added with raw traces, task/rubric versions, price-table date, and analysis scripts.
+No confirmatory evaluation numbers are reported in this repository yet. The partial pilot above is exploratory and self-graded (single non-blind author rater, own repository, one repeat, no pre-registration, no USD pricing); any confirmatory result will be added with raw traces, task/rubric versions, price-table date, and analysis scripts.
 
 ## Credits and license
 

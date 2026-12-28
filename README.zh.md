@@ -149,10 +149,11 @@ GRAPHIFY_E2E=1 node --test "test/*.test.ts"   # 含真实 CLI 测试的完整套
 
 这个插件是 Agent-first 的：自动维护的新鲜图谱与“先查图”引导，目标是为 Agent 省 token 与工具调用，而不是把工作台做好看。它到底有没有省，是一个需要协议与实测的问题，不是营销结论：
 
-- [docs/EVALUATION.md](./docs/EVALUATION.md)：配对实证研究的预注册草案——条件（无图 / 过期图 / 新鲜自动图+软引导 / 新鲜图+严格守卫）、任务族（架构问答、依赖影响为主，定位/修复为辅）、独立真值、cache-aware 的 token 与美元核算、建图/更新摊销、盲评、功效与分析计划。**状态：计划中，尚未运行。**
+- [docs/EVALUATION.md](./docs/EVALUATION.md)：配对实证研究的预注册草案——条件（无图 / 过期图 / 新鲜自动图+软引导 / 新鲜图+严格守卫）、任务族（架构问答、依赖影响为主，定位/修复为辅）、独立真值、cache-aware 的 token 与美元核算、建图/更新摊销、盲评、功效与分析计划。**状态：pilot 已部分执行（15/24 有效）；协议尚未预注册；确认性主实验未开始。**
 - [docs/PAPER-PLAN.md](./docs/PAPER-PLAN.md)：发布计划——arXiv（主分类 cs.SE、交叉 cs.AI；需背书，是最长外部依赖）、Zenodo 工件、FSE 2027 Tool Demonstrations（截止 2027-01-26）与 AEE 2027 @ FSE（截止 2027-02-11）、标题与定位、相关工作、风险登记。**状态：尚未投稿。**
+- [evaluation/pilot/RESULTS.md](./evaluation/pilot/RESULTS.md)：**仅 pilot、且不完整**——6 个作者任务 × 4 条件 × 1 次；24 个计划运行中 15 个有效（9 个因账号余额耗尽失败），因此 C3 严格守卫没有有效测量数据、C2 只覆盖 T1–T3。报告给出 token 分项、工具/守卫行为、作者按事实表评分与受约束的解读；**不**给出“省 X%”的普适结论。采集脚本与复现步骤见 [evaluation/README.md](./evaluation/README.md)。
 
-仓库目前**没有任何评测结果数字**；将来出结果时会连同原始 trace、任务/rubric 版本、价格表日期与分析脚本一起提交。
+仓库目前**没有任何确证性评测结果数字**。上面的 pilot 是探索性的、作者单人非盲评分、自评仓库、单次重复、无预注册、无 USD 定价；将来出确证结果时会连同原始 trace、任务/rubric 版本、价格表日期与分析脚本一起提交。
 
 `lib/` 已入库，`github:` 安装无需构建步骤。模块地图见 [docs/CONTRACTS.md](./docs/CONTRACTS.md)，工作台 UI/API 见 [docs/UI.md](./docs/UI.md)。
 

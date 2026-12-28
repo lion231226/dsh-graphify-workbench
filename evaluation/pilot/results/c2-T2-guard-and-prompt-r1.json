@@ -1,0 +1,86 @@
+{
+  "runId": "c2-T2-guard-and-prompt-r1",
+  "condition": "c2",
+  "taskId": "T2-guard-and-prompt",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c2",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c2",
+  "startedAt": "2026-12-28T18:40:07.386Z",
+  "endedAt": "2026-12-28T18:40:31.285Z",
+  "durationMs": 23899,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 3,
+  "usage": {
+    "inputTokens": 17041,
+    "outputTokens": 1295,
+    "cacheReadTokens": 48768,
+    "cacheWriteTokens": 0,
+    "totalTokens": 67104
+  },
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Name,Mode | Format-Table -AutoSize"
+      },
+      "status": "completed",
+      "resultChars": 785,
+      "denied": false
+    },
+    {
+      "tool": "glob",
+      "input": {
+        "pattern": "**/*"
+      },
+      "status": "completed",
+      "resultChars": 2400,
+      "denied": false
+    },
+    {
+      "tool": "graphify_query_graph",
+      "input": {},
+      "status": "completed",
+      "resultChars": 8144,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/guard.ts"
+      },
+      "status": "completed",
+      "resultChars": 8188,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/prompt.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "glob": 1,
+    "graphify_query_graph": 1,
+    "read": 2
+  },
+  "deniedCount": 0,
+  "finalAnswer": "**Prompt guidance**: the section (`graphify:guidance`, order 250) is rendered via `ctx.systemPrompt.section` (`src/prompt.ts:143-144,156-167`). Its text is dynamic and graph-gated: `text()` returns `''` unless the resolver finds a graph for the session cwd, so graphless projects get zero injection (`src/prompt.ts:63-70,146-149`). Content names tools with the configured prefix and adapts to compact/full mode and `autoIndex` (`src/prompt.ts:42-43,88-99,108-117,119-125`).\n\n**Read-first guard**: registered on the `tools/pre-execute` waterfall (`src/guard.ts:826`), default mode `soft`, `nudgeCap` 3 (`src/guard.ts:70`). Intercepted tools default to file tools `read`, `grep`, `glob` and shell tools `bash`, `pwsh` (`src/guard.ts:79-82`), extensible via `toolset` (`src/guard.ts:60,598`).\n\n- **soft**: never blocks; injects a bounded `<system-reminder>` notice through `agent.inject` up to `nudgeCap`, then stops (`src/guard.ts:34,780-804`).\n- **strict**: always allows after denying the session's first eligible intercepted call once with a reason, then allows later reads (`src/guard.ts:35,778-790`).\n- Other listeners' deny/ask decisions are preserved untouched (`src/guard.ts:756-760`).\n\n**When inactive**: mode `off`, missing `ctx.on`, or listener registration failure (`src/guard.ts:591-594,826-829`); no session cwd or unresolved/no-graph project (`src/guard.ts:687-696`); target outside project root or inside `graphify-out`, and shell commands that are not provably conservative single read/search invocations (`src/guard.ts:500-525,428-473`); graph not fresh (`src/guard.ts:33,703-706`); already denied (strict), nudge cap reached, or injection unavailable (`src/guard.ts:778-782`). Everything fails open (`src/guard.ts:3,750-755,805-808`).",
+  "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
+  "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 24
+}

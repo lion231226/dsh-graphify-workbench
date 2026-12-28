@@ -1,0 +1,140 @@
+{
+  "runId": "c1-T5-impact-job-auto-flag-r1",
+  "condition": "c1",
+  "taskId": "T5-impact-job-auto-flag",
+  "family": "F2-impact",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c1",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1",
+  "startedAt": "2026-12-28T18:38:42.739Z",
+  "endedAt": "2026-12-28T18:39:04.992Z",
+  "durationMs": 22253,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 6,
+  "usage": {
+    "inputTokens": 19490,
+    "outputTokens": 1975,
+    "cacheReadTokens": 126720,
+    "cacheWriteTokens": 0,
+    "totalTokens": 148185
+  },
+  "toolCalls": [
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "class BuildJobManager|BuildJobManager\\.start|def start\\("
+      },
+      "status": "completed",
+      "resultChars": 1228,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "BuildJobManager"
+      },
+      "status": "completed",
+      "resultChars": 6009,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "\\.start\\("
+      },
+      "status": "completed",
+      "resultChars": 2179,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "Automatic run|auto: true|auto:true|reuseCachedPlan|scopeAi"
+      },
+      "status": "completed",
+      "resultChars": 7225,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 5314,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/build-jobs.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2776,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2896,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-build-e2e.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 4759,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 2688,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1579,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "grep": 4,
+    "read": 7
+  },
+  "deniedCount": 0,
+  "finalAnswer": "**Production callers to update**\n- `src/auto-index.ts:913` passes `{ auto: true }` to `start` (comment at `:911-912` relies on it); it would need changing (and `src/build-jobs.ts:297` signature plus compiled `lib/auto-index.js:807`).\n- `src/web-routes.ts:1027` calls `start(path, mode)` only, so it compiles unchanged.\n\n**Tests to update**\n- `test/auto-index.test.ts:1216-1251`: mock `start` accepts `options` (`:1221-1222`) and asserts `auto: true` (`:1251`).\n- `test/build-jobs.test.ts:413-446`: test passes `{ auto: true }` (`:431`) and asserts `aiEnabled: false, reuse: true` (`:434-435`) plus the automatic log line (`:435`); its manual comparison (`:437-441`) still stands.\n- The e2e test (`test/auto-build-e2e.test.ts:109`) uses `scopeEnabled: false` and does not pass `auto`.\n\n**Behavior lost**\n- The `ActiveJob.auto` flag (`src/build-jobs.ts:106-107,312`) disappears.\n- Automatic jobs would follow the manual path (`src/build-jobs.ts:457-465`): AI scope review re-enabled (`:457`), `reuseCachedPlan` false (`:465`), and the log line `[scope] Automatic run: reusing the cached scope plan without AI review.` (`:459`) no longer written to the build log (`appendLog`, `:389-397`).\n- Cached scope would only be reused when `cacheReusable` deems the signature valid (`src/scope.ts:630`), so inventory drift (edits changing byte counts) could trigger rescoping/AI calls; automatic runs would no longer be LLM-free (`src/auto-index.ts:911-912`, `CHANGELOG.md:13`).",
+  "graphHashBefore": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphHashAfter": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 45
+}

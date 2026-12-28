@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Evaluation harness under `evaluation/`: `prepare-pilot.mjs` (isolated DSH profiles, git-clone workspaces, fresh/stale graph setup + freshness verification), `run-pilot.mjs` (headless per-condition runs with usage/tool/answer capture, graph hashing and `--resume`), `summarize-pilot.mjs` (paired descriptive tables, valid/failed separation), plus `evaluation/pilot/` tasks, design, grading and results.
+- **Partial pilot (2026-12-29)**: 15 of 24 planned runs valid (C0 6/6, C1 6/6, C2 3/6, C3 0/6); 9 runs failed on `ACCOUNT_QUOTA: Insufficient Balance` and are retained but excluded from comparisons. Report: [evaluation/pilot/RESULTS.md](./evaluation/pilot/RESULTS.md). The report is explicitly exploratory and incomplete: no C3 data, C2 covers only T1–T3, single non-blind author rater, own repository, one repeat, no USD pricing. No general token-savings claim is made.
+- `evaluation/README.md`, `docs/EVALUATION.md` §15 and `docs/PAPER-PLAN.md` status updates record the actual pilot outcome, deviations and remaining decisions. No product behaviour changed in this entry.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

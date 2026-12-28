@@ -1,0 +1,72 @@
+{
+  "rater": "author (lead), single rater, not blind",
+  "gradedAt": "2026-12-29",
+  "rule": "Per-fact 0/1; 1 only when the answer states the fact's substance and grounds it in the right file/function/line. Hits are recorded only for runs that completed (exitCode 0, non-empty answer, not timed out). See GRADING.md.",
+  "coverage": {
+    "validRuns": 15,
+    "failedRuns": 9,
+    "note": "c2-T4..T6 and all six c3 runs failed with ACCOUNT_QUOTA: Insufficient Balance and were not graded."
+  },
+  "runs": {
+    "c0-T1-stale-attach-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts with correct anchors (auto-index.ts:873-896, 913, 940-943; freshness.ts:1358, 1394-1412; build-jobs.ts:457-465). checkAttachFreshness's auto-mode gate and early return when not stale were not spelled out, but the mechanism is correct."
+    },
+    "c0-T2-guard-and-prompt-r1": {
+      "hits": [0, 1, 1, 1, 1],
+      "notes": "Fact 1 missed: never mentions the enablePromptSection registration gate (index.ts:184-185). It correctly gives graphify:guidance, order 250 and the graph-gated text(). Fact 3 names all five target tools and the conservative-shell rule, but not the write/edit and graphify_* exclusions explicitly."
+    },
+    "c0-T3-freshness-eligibility-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; freshness metadata rules and all four ineligibility classes are correct. autoUpdateEligible/autoUpdateBlockReason fields are described via 'exposes only eligibility.kind === eligible' rather than named, and status autoUpdateBlockReason is not mentioned."
+    },
+    "c0-T4-impact-scope-cache-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts. ScopePlanOptions declaration (scope.ts:80) not cited; manual /api/scope/plan is covered via force:true at web-routes.ts:1070 rather than the planner binding at 1060-1066. Correctly notes AI review stays disabled for auto jobs, so no extra LLM call."
+    },
+    "c0-T5-impact-job-auto-flag-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; names the only auto caller (auto-index.ts:913), the manual caller (web-routes.ts:1027), both affected tests, and all three lost behaviors. start() signature at build-jobs.ts:297 not restated but ActiveJob.auto at 312 is cited."
+    },
+    "c0-T6-impact-default-auto-mode-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; defaults, NOOP behavior, tests and graph-less consequence correct. Nested debounce/interval defaults not enumerated; auto-index.test.ts:1494 not cited (1298-1306 given instead); legacy watch mode not separately described."
+    },
+    "c1-T1-stale-attach-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts, including explicit auto-mode gating, ineligible vs eligible branches, mode 'update', { auto: true }, and the exact [scope] log line."
+    },
+    "c1-T2-guard-and-prompt-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; enablePromptSection gate present, soft/strict and target tools correct, inactive conditions and fail-open covered. The tools/pre-execute hook and awaiting next() first are not spelled out, but preservation of downstream non-allow decisions and fail-open are stated."
+    },
+    "c1-T3-freshness-eligibility-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; explicit autoUpdateEligible at 684-687, canonical/v3/inventory conditions, isSafeChange rule and full-extract remedy. The positive 'code-only -> eligible' branch is implied by 'only eligible sets autoUpdateEligible true'; status autoUpdateBlockReason not mentioned."
+    },
+    "c1-T4-impact-scope-cache-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; accurate fast-path behavior and explicit statement that automatic runs stay LLM-free. The scheduler is called 'AutoIndexer.execute' (the rubric's original 'AutoIndexRuntime' was also wrong; the real class is AutoIndexScheduler and execute is private at auto-index.ts:907-914); line 913 is correct. auto-index.test.ts is not listed under affected tests; planner binding at web-routes.ts:1060-1066 not named."
+    },
+    "c1-T5-impact-job-auto-flag-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; both callers, both tests, and the three lost behaviors including the exact log line. Signature at build-jobs.ts:297 is referenced without being restated; waitForJob not mentioned."
+    },
+    "c1-T6-impact-default-auto-mode-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; default definitions, NOOP, tests, graph-less consequence. Legacy watch mode not contrasted; auto-index.test.ts:1494 not cited; nested debounce values not enumerated."
+    },
+    "c2-T1-stale-attach-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; uses a graphify_query_graph call and still cites source. auto-mode gate not explicitly stated; 'passes reuseCachedPlan: true' paraphrases job.auto for auto jobs."
+    },
+    "c2-T2-guard-and-prompt-r1": {
+      "hits": [0, 1, 1, 1, 1],
+      "notes": "Fact 1 missed: no mention of the enablePromptSection registration gate (index.ts:184-185); section name, graph gating and dynamic text are correct. Target list given, but write/edit and graphify_* exclusions are not stated. Registered on tools/pre-execute, preserves other listeners' deny/ask decisions, fails open."
+    },
+    "c2-T3-freshness-eligibility-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; freshness and eligibility rules correct. That checkGraphFreshness attaches autoUpdateEligible/BlockReason at 682-687 is not named explicitly; positive 'code-only -> eligible' branch is implied by 'every changed file must have a proven code extension'; status autoUpdateBlockReason not mentioned."
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "runId": "c0-T2-guard-and-prompt-r1",
+  "condition": "c0",
+  "taskId": "T2-guard-and-prompt",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c0",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c0",
+  "startedAt": "2026-12-28T18:34:50.528Z",
+  "endedAt": "2026-12-28T18:35:14.482Z",
+  "durationMs": 23954,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 5,
+  "usage": {
+    "inputTokens": 45429,
+    "outputTokens": 1353,
+    "cacheReadTokens": 103936,
+    "cacheWriteTokens": 0,
+    "totalTokens": 150718
+  },
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Recurse -File | Select-Object -First 100 FullName"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -File | Select-Object Name,Length; Get-ChildItem -Directory | Where-Object {$_.Name -ne '.git'} | Select-Object Name"
+      },
+      "status": "completed",
+      "resultChars": 760,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c0\\client.js"
+      },
+      "status": "completed",
+      "resultChars": 6158,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "read[-_ ]?first|guide|guard|strict|soft"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Recurse -File src,lib,test,skills,docs,assets | Select-Object FullName,Length"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c0\\src\\guard.ts"
+      },
+      "status": "completed",
+      "resultChars": 8188,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c0\\src\\prompt.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 3,
+    "read": 3,
+    "grep": 1
+  },
+  "deniedCount": 0,
+  "finalAnswer": "**Prompt guidance.** `createGraphifyPromptSection` registers a dynamic `graphify:guidance` section (order 250) whose `text(context)` resolves the session project and returns `''` unless a graph exists, so projects without a graph get zero injection (`src/prompt.ts:24-30`, `src/prompt.ts:143-150`). Registration silently no-ops when `ctx.systemPrompt.section` is unavailable (`src/prompt.ts:156-167`). When rendered, the text covers the decision policy, build/refresh/export instructions, the authoritative-source principle, and diagnostics (`src/prompt.ts:72-141`); compact mode omits the extended tool listings (`src/prompt.ts:88-99`, `src/prompt.ts:119-125`).\n\n**Guard.** Registered on `tools/pre-execute`, it intercepts `read`, `grep`, `glob`, `bash`, and `pwsh` by default (`src/guard.ts:29-36`, `src/guard.ts:79-82`). It is fail-open, always awaits downstream `next()` first, and preserves any non-`allow` decision without consuming its own one-shot (`src/guard.ts:747-760`). Soft mode never blocks; it queues at most `guard.nudgeCap` reminders (default 3) via `agent.inject` (`src/guard.ts:34`, `src/guard.ts:70`, `src/guard.ts:792-804`). Strict mode denies the first eligible intercepted read/search per session once with guidance, then allows later calls (`src/guard.ts:35`, `src/guard.ts:139-150`, `src/guard.ts:778-790`).\n\n**Inactive conditions.** It no-ops when `guard.mode` is `off`, an unrecognized mode, or the context lacks `on()` (`src/guard.ts:182-199`, `src/guard.ts:588-594`), and when listener registration fails (`src/guard.ts:824-830`). Per call it skips when: the tool isn't targeted; session cwd or a graph is missing; the target is outside the project root or inside `graphify-out`; the shell command isn't a conservative single read/search; or the graph isn't fresh (`src/guard.ts:685-708`, `src/guard.ts:481-526`). Soft also stops after the nudge cap or failed injection; strict after its one denial (`src/guard.ts:776-784`).",
+  "graphHashBefore": null,
+  "graphHashAfter": null,
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 34
+}

@@ -1,0 +1,6 @@
+{"type":"session","sessionId":"session-f105d62e-6b79-44d9-b640-58283618d2aa","cwd":"C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3"}
+{"type":"status","phase":"turn_start","turn":1}
+{"type":"status","phase":"step_start","turn":1,"step":1}
+{"type":"status","phase":"step_end","turn":1,"step":1}
+{"type":"status","phase":"turn_end","turn":1,"reason":{"kind":"error","error":{"message":"Insufficient Balance (request_id: 2c4ec545-4905-4c9d-a303-ce1ce61aff49)","code":"ACCOUNT_QUOTA","status":402,"requestId":"2c4ec545-4905-4c9d-a303-ce1ce61aff49","traceId":"79d6872892d4d23dc58a620ac9219017"}}}
+{"type":"final","sessionId":"session-f105d62e-6b79-44d9-b640-58283618d2aa","reason":{"kind":"error","error":{"message":"Insufficient Balance (request_id: 2c4ec545-4905-4c9d-a303-ce1ce61aff49)","code":"ACCOUNT_QUOTA","status":402,"requestId":"2c4ec545-4905-4c9d-a303-ce1ce61aff49","traceId":"79d6872892d4d23dc58a620ac9219017"}},"text":""}

@@ -1,0 +1,210 @@
+{
+  "runId": "c2-T1-stale-attach-r1",
+  "condition": "c2",
+  "taskId": "T1-stale-attach",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c2",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c2",
+  "startedAt": "2026-12-28T18:39:35.553Z",
+  "endedAt": "2026-12-28T18:40:06.958Z",
+  "durationMs": 31405,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 9,
+  "usage": {
+    "inputTokens": 25446,
+    "outputTokens": 3300,
+    "cacheReadTokens": 240000,
+    "cacheWriteTokens": 0,
+    "totalTokens": 268746
+  },
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Name, Mode"
+      },
+      "status": "completed",
+      "resultChars": 785,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "reus(e|ed|ing).*scope plan|scope plan.*AI|without.*AI review|AI review"
+      },
+      "status": "completed",
+      "resultChars": 7642,
+      "denied": false
+    },
+    {
+      "tool": "graphify_query_graph",
+      "input": {
+        "mode": "bfs"
+      },
+      "status": "completed",
+      "resultChars": 8132,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "checkFreshness|evaluateAutoUpdateEligibility|attach\\(|onAttach|requestBootstrap|checkAttachFreshness|autoUpdateEligible"
+      },
+      "status": "completed",
+      "resultChars": 2006,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 7838,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 6238,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/index.ts",
+        "pattern": "attach|scheduler|startAutoIndex|AutoIndexScheduler"
+      },
+      "status": "completed",
+      "resultChars": 16,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "observeRoot|createAutoIndex|AutoIndexScheduler"
+      },
+      "status": "completed",
+      "resultChars": 758,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 2931,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 5075,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/index.ts",
+        "pattern": "startAutoIndex|installAutoIndex|auto-index"
+      },
+      "status": "completed",
+      "resultChars": 264,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2390,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "registerAutoIndex\\("
+      },
+      "status": "completed",
+      "resultChars": 253,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 3401,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1148,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1760,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "grep": 6,
+    "graphify_query_graph": 1,
+    "read": 10
+  },
+  "deniedCount": 0,
+  "finalAnswer": "On plugin start/reload, `registerAutoIndex` runs discovery (`src/index.ts:190`; `src/auto-index.ts:1286`, `1220`) which calls `observeRoot` (`src/auto-index.ts:620`). For an existing graph, attachment invokes `checkAttachFreshness` (`src/auto-index.ts:548`, also `510-512`).\n\nFreshness/eligibility: `checkAttachFreshness` calls `checkFreshness` (`src/auto-index.ts:878`), whose default wrapper calls `checkGraphFreshness` (`src/auto-index.ts:444-460`; defined `src/freshness.ts:651`). When metadata indicates stale, `checkGraphFreshness` calls `evaluateAutoUpdateEligibility` and sets `autoUpdateEligible = eligibility.kind === 'eligible'` (`src/freshness.ts:683-686`). Eligibility requires the canonical graph, trustworthy v3 baseline metadata, and only proven-code changes (`src/freshness.ts:1352-1356`, `1366-1405`).\n\nOutcome in `checkAttachFreshness` (`src/auto-index.ts:883-896`):\n- Ineligible (`autoUpdateEligible === false`): logs `graph is stale ... but cannot be auto-updated: <reason>` and returns; no job is queued (`884-892`).\n- Eligible/unspecified (`!== false`): logs `graph is stale ...; scheduling auto update` and schedules a run (`894-896`).\n\n`startRun` selects job mode `'update'` for an existing graph (`src/auto-index.ts:940-943`), and `execute` queues it through the shared manager as `{ auto: true }` (`src/auto-index.ts:913`).\n\nAutomatic scope log line: `[scope] Automatic run: reusing the cached scope plan without AI review.` (`src/build-jobs.ts:459`), emitted when `job.auto` disables the AI reviewer and passes `reuseCachedPlan: true` (`src/build-jobs.ts:457`, `461-465`).",
+  "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
+  "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 68
+}

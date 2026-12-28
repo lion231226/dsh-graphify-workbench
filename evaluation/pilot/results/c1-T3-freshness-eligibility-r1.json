@@ -1,0 +1,249 @@
+{
+  "runId": "c1-T3-freshness-eligibility-r1",
+  "condition": "c1",
+  "taskId": "T3-freshness-eligibility",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c1",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1",
+  "startedAt": "2026-12-28T18:37:40.472Z",
+  "endedAt": "2026-12-28T18:38:16.850Z",
+  "durationMs": 36378,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 11,
+  "usage": {
+    "inputTokens": 34718,
+    "outputTokens": 3382,
+    "cacheReadTokens": 404096,
+    "cacheWriteTokens": 0,
+    "totalTokens": 442196
+  },
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Mode,Name; git log --oneline -3 2>$null"
+      },
+      "status": "completed",
+      "resultChars": 1047,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "fresh|stale|incremental|stale|eligib"
+      },
+      "status": "completed",
+      "resultChars": 8134,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/freshness.ts",
+        "pattern": "export function (checkGraphFreshness|evaluateAutoUpdateEligibility|getChangedSourceInventory)|function (checkGraphFreshness|evaluateAutoUpdateEligibility)|autoUpdateEligible|requires-full-refresh|unsupported-target"
+      },
+      "status": "completed",
+      "resultChars": 622,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/freshness.ts",
+        "pattern": "isCodeSourceFile|NON_CODE|safe-code|full refresh|full extract|autoUpdateEligible"
+      },
+      "status": "completed",
+      "resultChars": 484,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 7365,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 6550,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/freshness.ts",
+        "pattern": "isSafeChange|CODE_EXTENSIONS|SAFE_CODE|UNSUPPORTED"
+      },
+      "status": "completed",
+      "resultChars": 434,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 4362,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 3072,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "docs/AUTO-INDEX.md"
+      },
+      "status": "completed",
+      "resultChars": 2257,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "locale/en.json",
+        "pattern": "freshnessNeedFull|full extract|Full extract|全面抽取|requires manual|autoUpdateEligible"
+      },
+      "status": "completed",
+      "resultChars": 1165,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/auto-index.ts",
+        "pattern": "autoUpdateEligible|requires manual|manual full|full extraction|Full extract"
+      },
+      "status": "completed",
+      "resultChars": 199,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "docs/CONTRACTS.md",
+        "pattern": "full|Full|manual"
+      },
+      "status": "completed",
+      "resultChars": 3094,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2781,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1939,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "locale",
+        "pattern": "freshnessNeedFull|freshnessCanUpdate|freshnessStaleHint"
+      },
+      "status": "completed",
+      "resultChars": 16,
+      "denied": false
+    },
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem locale -Force | Select-Object Name; Select-String -Path locale\\* -Pattern 'freshnessNeedFull|freshnessCanUpdate|freshnessStaleHint' | ForEach-Object { \"$($_.Path):$($_.LineNumber): $($_.Line.Trim())\" }"
+      },
+      "status": "completed",
+      "resultChars": 34,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "locale/en.json",
+        "pattern": "freshnessNeedFull|freshnessStaleHint|freshnessCanUpdate|Full extract|全面抽取"
+      },
+      "status": "completed",
+      "resultChars": 16,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "client.js",
+        "pattern": "freshnessNeedFull|freshnessStaleHint|freshnessCanUpdate|requires-full-refresh"
+      },
+      "status": "completed",
+      "resultChars": 1265,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "client.js"
+      },
+      "status": "completed",
+      "resultChars": 1514,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "README.md"
+      },
+      "status": "completed",
+      "resultChars": 1346,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "CHANGELOG.md"
+      },
+      "status": "completed",
+      "resultChars": 1682,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 2,
+    "grep": 10,
+    "read": 10
+  },
+  "deniedCount": 0,
+  "finalAnswer": "**Freshness decision.** `checkGraphFreshness` first checks durable index metadata (`src/freshness.ts:675-699`). It marks the graph stale if Git HEAD, tree, or branch changed (`src/freshness.ts:740-781`), or if a v3 baseline is incomplete (`src/freshness.ts:785-790`). It reports fresh when the working-tree fingerprint matches (`src/freshness.ts:795-805`) or when the changed-file inventory is complete and empty (`src/freshness.ts:809-818`); otherwise it reports stale (`src/freshness.ts:820-832`). Without metadata it falls back to Git heuristic (`src/freshness.ts:701-709`) and then recursive filesystem checks (`src/freshness.ts:714-719`).\n\n**Ineligible for automatic incremental refresh.** In `evaluateAutoUpdateEligibility`, a stale graph is not eligible when:\n- any changed file is not a proven code extension (`src/freshness.ts:1394-1404`; extension list `src/freshness.ts:20-36`; rename rules `src/freshness.ts:62-68`),\n- the configured graph path is not the canonical `graphify-out/graph.json` (`src/freshness.ts:1366-1371`),\n- the v3 metadata baseline is missing, incomplete, or untrusted (`src/freshness.ts:1373-1383`), or\n- the changed-file inventory is incomplete (`src/freshness.ts:1387-1392`).\n\nOnly `eligible` sets `autoUpdateEligible` true (`src/freshness.ts:684-687`); attach logic skips auto-update and logs when it is false (`src/auto-index.ts:883-896`).\n\n**User action.** Run a manual **Full extract** to rebuild the baseline, which needs an LLM backend/API key; auto mode never runs Full (`README.md:142`, `CHANGELOG.md:10`, `client.js:209-212`, `client.js:667-669`, `docs/AUTO-INDEX.md:23`).",
+  "graphHashBefore": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphHashAfter": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 82
+}

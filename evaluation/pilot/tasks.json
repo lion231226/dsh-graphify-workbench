@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "repo": "lion231226/dsh-graphify-workbench",
+  "headRef": "3d327e2",
+  "staleBaseRef": "c694741",
+  "note": "Pilot task set (author-written, one author, not blind-graded). Answers must be grounded in the workspace at headRef. Ground truth was written by reading source/tests, not by querying Graphify. Key facts are scored by a human rater; file:line expectations are checked against the workspace.",
+  "promptTemplate": "You are working in the repository at your current workspace. Answer the question using only evidence from this repository. Do not modify any files. Cite file paths and line numbers (path:line) for each key claim. If you are unsure, say so rather than guessing. Keep the final answer under 250 words.\n\nQuestion: {question}",
+  "tasks": [
+    {
+      "id": "T1-stale-attach",
+      "family": "F1-architecture",
+      "title": "Stale graph at plugin start: automatic refresh path",
+      "question": "On plugin start or reload, an existing workspace already has a stale graph. Trace the automatic refresh path in this repository: which function checks freshness and eligibility, what does it do when incremental auto-update is ineligible versus eligible, which job mode is queued, and what exact log line shows that an automatic run reused its scope plan without an AI review? Cite file:line for each claim.",
+      "keyFacts": [
+        "AutoIndexScheduler.checkAttachFreshness (src/auto-index.ts:873) is the attach check: it runs only in auto mode, requires an existing graph, calls the freshness probe, and returns when the state is not stale.",
+        "In checkAttachFreshness, autoUpdateEligible === false logs that the graph cannot be auto-updated and returns; otherwise it sets lastChangeAt and calls schedule() (src/auto-index.ts:884-895).",
+        "Eligibility is computed by evaluateAutoUpdateEligibility (src/freshness.ts:1358) and attached to freshness info by checkGraphFreshness (src/freshness.ts:682-687): code-only changes are eligible; unsupported/non-code changes are requires-full-refresh.",
+        "A queued refresh for an existing graph uses job mode 'update' (src/auto-index.ts:941-943), and execute() starts the shared job manager with { auto: true } (src/auto-index.ts:913).",
+        "BuildJobManager.run disables AI scope review for auto jobs and logs `[scope] Automatic run: reusing the cached scope plan without AI review.` while passing reuseCachedPlan: job.auto (src/build-jobs.ts:457-465)."
+      ]
+    },
+    {
+      "id": "T2-guard-and-prompt",
+      "family": "F1-architecture",
+      "title": "Read-first guard and graph-gated prompt guidance",
+      "question": "How do the read-first guard and the prompt guidance work in this plugin? When is the guidance section rendered, what happens in soft versus strict mode, which tools are intercepted, and when does the guard stay inactive? Cite file:line for each claim.",
+      "keyFacts": [
+        "The prompt section is named graphify:guidance (src/prompt.ts:144) and its text() returns '' unless a graph exists for the session project (src/prompt.ts:147-152); it is registered only when enablePromptSection is true (src/index.ts:184-185).",
+        "Soft mode always allows and injects at most guard.nudgeCap (default 3) reminders per session through agent.inject; strict mode denies only the first eligible intercepted call per session and then allows (src/guard.ts:34-35, 70, 778-803).",
+        "The default target tools are read/grep/glob (file tools) and bash/pwsh (shell tools); only conservative read/search invocations are intercepted; write/edit tools and graphify_* tools are not targeted (src/guard.ts:30, 80-82, 244, 481).",
+        "The guard stays inactive unless the project has a graph and checkGraphFreshness(project).state === 'fresh'; guard.mode 'off' makes registration a no-op (src/guard.ts:591, 686-707).",
+        "The guard is fail-open and registered on tools/pre-execute; it awaits next() first and preserves any downstream non-allow decision untouched (src/guard.ts:7-10, 745-758, 826)."
+      ]
+    },
+    {
+      "id": "T3-freshness-eligibility",
+      "family": "F1-architecture",
+      "title": "Freshness and auto-update eligibility rules",
+      "question": "How does the plugin decide whether a graph is fresh, and what makes a stale graph ineligible for automatic incremental refresh? What is the user expected to do in that case? Cite file:line for each claim.",
+      "keyFacts": [
+        "checkGraphFreshness (src/freshness.ts:651) determines the freshness state and attaches autoUpdateEligible / autoUpdateBlockReason from evaluateAutoUpdateEligibility (src/freshness.ts:682-687).",
+        "evaluateAutoUpdateEligibility (src/freshness.ts:1358) requires an existing canonical project graph (src/freshness.ts:1366-1371) and complete version-3 freshness metadata with a complete baseline/indexedPaths (src/freshness.ts:1373-1391); otherwise it returns unknown or unsupported-target.",
+        "Any changed source for which isSafeChange is false (non-code/doc/manifest/unproven changes) yields kind 'requires-full-refresh' with the unsupported sources and a reason (src/freshness.ts:1394-1406); isSafeChange only accepts proven code extensions (src/freshness.ts:62-71).",
+        "Code-only changes yield kind 'eligible' with changedSources (src/freshness.ts:1409-1414).",
+        "In auto mode the scheduler does not schedule an ineligible stale graph: it logs that the graph cannot be auto-updated (src/auto-index.ts:884-891); the user must run a full extraction/rebuild, and status exposes autoUpdateBlockReason (src/status.ts:206-207)."
+      ]
+    },
+    {
+      "id": "T4-impact-scope-cache",
+      "family": "F2-impact",
+      "title": "Impact of removing the reuseCachedPlan fast path",
+      "question": "Suppose the reuseCachedPlan fast path were removed from planWorkspaceScope, so every invocation recomputed rules/AI whenever the inventory signature changed. Which production code paths and which tests would be affected? Name the functions/files that pass or depend on reuseCachedPlan, and explain what would change for automatic versus manual builds. Cite file:line for each claim.",
+      "keyFacts": [
+        "ScopePlanOptions declares reuseCachedPlan (src/scope.ts:80) and planWorkspaceScope reuses a cached plan when `cached && (options.reuseCachedPlan === true || cacheReusable(...))` (src/scope.ts:630).",
+        "BuildJobManager.run passes reuseCachedPlan: job.auto and sets the AI scope reviewer to enabled:false for automatic jobs (src/build-jobs.ts:457-465), so removing the fast path would make automatic runs redo the scope inventory/rules whenever the inventory signature changes (the AI reviewer stays disabled for auto jobs; there is no extra LLM call).",
+        "Automatic jobs originate from AutoIndexScheduler.execute (a private method), which calls jobs.start(projectRoot, mode, { auto: true }) (src/auto-index.ts:907-913), so it is on the automatic update/build path.",
+        "Manual paths are separate: POST /graphify-workbench/api/scope/plan resolves the planner via deps.scopeOps?.plan ?? planWorkspaceScope (src/web-routes.ts:1060-1066), and manual page builds call jobs.start(path, mode) without the auto option (src/web-routes.ts:1027).",
+        "Affected tests include test/scope.test.ts (reuseCachedPlan reuse without a model call, L408), test/build-jobs.test.ts (automatic jobs are LLM-free and pass ai.enabled=false/reuse=true, L413), and test/auto-index.test.ts (shared-manager jobs start with auto:true, L1216)."
+      ]
+    },
+    {
+      "id": "T5-impact-job-auto-flag",
+      "family": "F2-impact",
+      "title": "Impact of removing BuildJobManager.start's auto option",
+      "question": "Suppose the third options argument (auto) of BuildJobManager.start were removed. Which production callers and tests would need to be updated, and what observable behavior would be lost (think about the log line, AI scope review, and cached scope reuse)? Cite file:line for each claim.",
+      "keyFacts": [
+        "BuildJobManager.start has the signature start(root, mode, options: { auto?: boolean } = {}) (src/build-jobs.ts:297) and stores auto: options.auto === true on the ActiveJob (src/build-jobs.ts ~309-310).",
+        "The automatic caller is AutoIndexScheduler.execute (a private method), which calls jobs.start(request.projectRoot, request.mode, { auto: true }) and awaits waitForJob (src/auto-index.ts:911-914).",
+        "The manual caller is the build-jobs route in web-routes.ts, which calls jobs.start(allowed.path, mode) without options (src/web-routes.ts:1027); it would stay unchanged, while the auto caller would fail to compile or silently lose the flag.",
+        "In BuildJobManager.run, job.auto drives scopeAi.enabled=false, the log line `[scope] Automatic run: reusing the cached scope plan without AI review.`, and reuseCachedPlan: job.auto (src/build-jobs.ts:457-465); without the flag automatic jobs would use the configured AI reviewer and would not force reuse of a drifted cached plan.",
+        "Tests that would need updating include test/build-jobs.test.ts (keeps automatic jobs LLM-free by disabling AI scope review and reusing the cached plan, L413) and test/auto-index.test.ts (starts shared-manager jobs as automatic so they reuse the scope plan without AI, L1216)."
+      ]
+    },
+    {
+      "id": "T6-impact-default-auto-mode",
+      "family": "F2-impact",
+      "title": "Impact of changing the default autoIndex.mode to off",
+      "question": "Suppose the default autoIndex.mode were changed from 'auto' to 'off'. Which production behavior and which tests would be affected? List the default definitions and the tests that assume the auto default, and explain the consequence for existing graph-less workspaces. Cite file:line for each claim.",
+      "keyFacts": [
+        "The schema default is mode: 'auto' (src/config.ts:228) with the nested defaults debounceMs 5000, minIntervalMs 15000, autoBuild true, autoBuildDelayMs 1500, maxConcurrentRuns 1, maxAutoBuildFiles 30000, discoverIntervalMs 5000 (src/config.ts:221-227); DEFAULT_AUTO_INDEX_SETTINGS.mode is 'auto' (src/auto-index.ts:41).",
+        "registerAutoIndex returns NOOP when mode is neither 'watch' nor 'auto' (src/auto-index.ts:1105-1107), so mode 'off' disables watchers/discovery entirely.",
+        "In auto mode, registerAutoIndex performs workspace discovery/baseline handling and subscribes to auto-only hooks (autoMode at src/auto-index.ts:1152; autoMode subscriptions at L1266), whereas watch mode is legacy existing-graphs-only.",
+        "Tests assuming the auto default include test/config.test.ts (default Config assertion, ~L18-32), test/auto-index.test.ts:285 (normalizes defaults), test/host.test.ts:541 (defaults.autoIndex.mode === 'auto'), test/packed-install.test.ts:86, and test/auto-index.test.ts:1494 (auto mode baselines/builds).",
+        "Consequence: with 'off', existing graph-less workspaces and newly registered workspaces/sessions are not auto-built or watched, edits do not trigger updates, and stale graphs are not auto-refreshed; a manual build is required (autoIndex.mode docs: docs/AUTO-INDEX.md)."
+      ]
+    }
+  ]
+}

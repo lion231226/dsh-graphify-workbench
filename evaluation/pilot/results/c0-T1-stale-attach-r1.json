@@ -1,0 +1,200 @@
+{
+  "runId": "c0-T1-stale-attach-r1",
+  "condition": "c0",
+  "taskId": "T1-stale-attach",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c0",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c0",
+  "startedAt": "2026-12-28T18:34:25.788Z",
+  "endedAt": "2026-12-28T18:34:50.109Z",
+  "durationMs": 24321,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 8,
+  "usage": {
+    "inputTokens": 32625,
+    "outputTokens": 2688,
+    "cacheReadTokens": 194816,
+    "cacheWriteTokens": 0,
+    "totalTokens": 230129
+  },
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Mode,Name; git log --oneline -3"
+      },
+      "status": "completed",
+      "resultChars": 703,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "incremental|stale|reused.*scope|scope plan"
+      },
+      "status": "completed",
+      "resultChars": 8164,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/auto-index.ts",
+        "pattern": "checkFreshness|autoUpdateEligible|requires-full-refresh|start\\(|mode: 'update'|'update'"
+      },
+      "status": "completed",
+      "resultChars": 1043,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/index.ts",
+        "pattern": "attach|onReady|auto-index|registerAutoIndex|observeRoot|scheduleUpdate|refreshStale|plugin start|mount"
+      },
+      "status": "completed",
+      "resultChars": 575,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 7491,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 6402,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3079,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3127,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 6418,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 6335,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 3603,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/freshness.ts",
+        "pattern": "evaluateAutoUpdateEligibility|autoUpdateEligible"
+      },
+      "status": "completed",
+      "resultChars": 414,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 4649,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 2617,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/build-jobs.ts",
+        "pattern": "start\\(|auto\\??:|auto:"
+      },
+      "status": "completed",
+      "resultChars": 235,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 5681,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/auto-index.ts",
+        "pattern": "requestBootstrap|observeWorkspaceRegistry|observeAgents"
+      },
+      "status": "completed",
+      "resultChars": 520,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "grep": 6,
+    "read": 10
+  },
+  "deniedCount": 0,
+  "finalAnswer": "On plugin start/reload, `registerAutoIndex` attaches the scheduler (`src/index.ts:190`), and discovery calls `observeWorkspaceRegistry`/`observeAgents` (`src/auto-index.ts:1220,1225`; initial `discover()` at `:1286`). For a root where a graph already exists, `observeRoot` calls `checkAttachFreshness` (`src/auto-index.ts:510-512,547-548`; helper for graph-less roots `requestBootstrap` at `:859-866`).\n\nFreshness/eligibility: `checkAttachFreshness` calls the injected `checkFreshness` (`src/auto-index.ts:873-878`), which by default calls `checkGraphFreshness` (`src/auto-index.ts:444-459`). When stale, `checkGraphFreshness` calls `evaluateAutoUpdateEligibility` and exposes only `eligibility.kind === 'eligible'` (`src/freshness.ts:651,683-688`). That function is defined at `src/freshness.ts:1358`; it returns `requires-full-refresh` on any non-code change (`:1394-1404`) and `eligible` otherwise (`:1407-1412`).\n\nBehavior on attach (`src/auto-index.ts:883-896`):\n- Ineligible (`autoUpdateEligible === false`): logs that the stale graph cannot be auto-updated (including the block reason) and returns without scheduling (`:884-892`).\n- Eligible: logs `graph is stale for ...; scheduling auto update` (`:894`), then `schedule` → `fire` → `startRun` (`:896`, `:845-857`).\n\nJob mode: because the graph exists, `startRun` sets `buildMode = 'update'` (`src/auto-index.ts:940-943`), builds `{ mode: buildMode }` (`:986`), and `execute` starts the shared job with `{ auto: true }` (`:913`; flag stored at `src/build-jobs.ts:297,312`).\n\nExact log line: `[scope] Automatic run: reusing the cached scope plan without AI review.` (`src/build-jobs.ts:459`), accompanied by disabling the AI reviewer and passing `reuseCachedPlan: job.auto` (`:457-466`).",
+  "graphHashBefore": null,
+  "graphHashAfter": null,
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 63
+}

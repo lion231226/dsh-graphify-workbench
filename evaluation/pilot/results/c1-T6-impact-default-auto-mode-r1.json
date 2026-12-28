@@ -1,0 +1,237 @@
+{
+  "runId": "c1-T6-impact-default-auto-mode-r1",
+  "condition": "c1",
+  "taskId": "T6-impact-default-auto-mode",
+  "family": "F2-impact",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c1",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1",
+  "startedAt": "2026-12-28T18:39:05.332Z",
+  "endedAt": "2026-12-28T18:39:35.252Z",
+  "durationMs": 29920,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 7,
+  "usage": {
+    "inputTokens": 32749,
+    "outputTokens": 3789,
+    "cacheReadTokens": 208000,
+    "cacheWriteTokens": 0,
+    "totalTokens": 244538
+  },
+  "toolCalls": [
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "autoIndex"
+      },
+      "status": "completed",
+      "resultChars": 6486,
+      "denied": false
+    },
+    {
+      "tool": "glob",
+      "input": {
+        "pattern": "**/*"
+      },
+      "status": "completed",
+      "resultChars": 2400,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/config.ts"
+      },
+      "status": "completed",
+      "resultChars": 8190,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "mode.*auto|default.*auto|auto.*default|'auto'|\"auto\""
+      },
+      "status": "completed",
+      "resultChars": 5180,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 6056,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/config.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3302,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2608,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/host.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 1430,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/packed-install.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 1394,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3668,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 5671,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/prompt.ts"
+      },
+      "status": "completed",
+      "resultChars": 2205,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3351,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3955,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1572,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-build-e2e.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2145,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "DEFAULT_AUTO_INDEX_SETTINGS|default.*autoIndex|autoIndex.*default"
+      },
+      "status": "completed",
+      "resultChars": 668,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "lib",
+        "pattern": "mode: 'auto'|mode: \"auto\""
+      },
+      "status": "completed",
+      "resultChars": 743,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "Auto-indexing|auto-indexing|Auto-index|autoIndex.*auto|auto.*autoIndex"
+      },
+      "status": "completed",
+      "resultChars": 2468,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "docs/CONTRACTS.md",
+        "pattern": "autoIndex|auto-index-state|baseline"
+      },
+      "status": "completed",
+      "resultChars": 3358,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/auto-index.ts",
+        "pattern": "Baseline|baseline|knownWorkspaceRoots|auto-index-state"
+      },
+      "status": "completed",
+      "resultChars": 1219,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "grep": 7,
+    "glob": 1,
+    "read": 13
+  },
+  "deniedCount": 0,
+  "finalAnswer": "**Default definitions**\n- `src/config.ts:220` defines `autoIndex.mode` default `'auto'`; `src/config.ts:228` repeats `mode: 'auto'` in the object default.\n- `src/auto-index.ts:40-41` freezes `DEFAULT_AUTO_INDEX_SETTINGS.mode = 'auto'`.\n- Built artifacts mirror this: `lib/config.js:39` and `lib/auto-index.js:8`.\n\n**Production behavior affected**\n- With `'off'`, `registerAutoIndex` returns `NOOP` before subscribing or watching (`src/auto-index.ts:1105-1108`), so no `agent/created`/`domain/changed` listeners, watchers, or auto build/update jobs. Validation still accepts `'off'` (`src/config.ts:277-280`).\n- Prompt guidance for auto-indexing is omitted because it is emitted only for `auto`/`watch` (`src/prompt.ts:108-117`).\n- The shared job manager still exists when web is enabled (`src/index.ts:131-139`; web defaults true at `src/config.ts:230`), so manual/workbench builds remain available.\n\n**Consequence for graph-less workspaces**\nUnder `'auto'`, sessions opened in graph-less workspaces trigger an AST-only bootstrap build, while pre-existing workspaces are baselined to avoid rebuilding them (`docs/CONTRACTS.md:80-82`, `README.md:24`, `src/auto-index.ts:1200-1210`). With default `'off'`, that baseline/state machinery is inactive (`src/auto-index.ts:1152-1155`) and graph-less workspaces stay graph-less until a manual build.\n\n**Tests assuming the auto default**\n- `test/config.test.ts:19-28` (default `mode: 'auto'`) and `test/config.test.ts:52-53`.\n- `test/host.test.ts:541-543`.\n- `test/packed-install.test.ts:86` (checks built config).\n- `test/auto-index.test.ts:285-298` and `test/auto-index.test.ts:1298-1307` (missing `autoIndex` expects listeners).\nTests explicitly passing `mode: 'auto'`/`'watch'` are unaffected.",
+  "graphHashBefore": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphHashAfter": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 69
+}

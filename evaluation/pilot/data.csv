@@ -1,0 +1,25 @@
+runId,condition,taskId,family,repeat,valid,failureKind,exitCode,timedOut,durationS,steps,inputTokens,cacheReadTokens,cacheWriteTokens,outputTokens,totalTokens,toolCalls,graphifyCalls,sourceReads,denied,rubricHits,rubricTotal,rubricPct
+c0-T1-stale-attach-r1,c0,T1-stale-attach,F1-architecture,1,true,,0,false,24.32,8,32625,194816,0,2688,230129,17,0,17,0,5,5,100.0
+c0-T2-guard-and-prompt-r1,c0,T2-guard-and-prompt,F1-architecture,1,true,,0,false,23.95,5,45429,103936,0,1353,150718,7,0,7,0,4,5,80.0
+c0-T3-freshness-eligibility-r1,c0,T3-freshness-eligibility,F1-architecture,1,true,,0,false,22.14,7,33037,178560,0,2449,214046,13,0,13,0,5,5,100.0
+c0-T4-impact-scope-cache-r1,c0,T4-impact-scope-cache,F2-impact,1,true,,0,false,26.61,8,27656,162304,0,3458,193418,21,0,21,0,5,5,100.0
+c0-T5-impact-job-auto-flag-r1,c0,T5-impact-job-auto-flag,F2-impact,1,true,,0,false,21.82,7,20228,106880,0,2184,129292,14,0,14,0,5,5,100.0
+c0-T6-impact-default-auto-mode-r1,c0,T6-impact-default-auto-mode,F2-impact,1,true,,0,false,24.01,8,29255,175872,0,3794,208921,19,0,19,0,5,5,100.0
+c1-T1-stale-attach-r1,c1,T1-stale-attach,F1-architecture,1,true,,0,false,30.05,12,30960,412032,0,2215,445207,18,0,18,0,5,5,100.0
+c1-T2-guard-and-prompt-r1,c1,T2-guard-and-prompt,F1-architecture,1,true,,0,false,18.46,4,28644,107520,0,1348,137512,6,0,6,0,5,5,100.0
+c1-T3-freshness-eligibility-r1,c1,T3-freshness-eligibility,F1-architecture,1,true,,0,false,36.38,11,34718,404096,0,3382,442196,22,0,22,0,5,5,100.0
+c1-T4-impact-scope-cache-r1,c1,T4-impact-scope-cache,F2-impact,1,true,,0,false,24.79,6,19479,129536,0,2660,151675,13,0,13,0,5,5,100.0
+c1-T5-impact-job-auto-flag-r1,c1,T5-impact-job-auto-flag,F2-impact,1,true,,0,false,22.25,6,19490,126720,0,1975,148185,11,0,11,0,5,5,100.0
+c1-T6-impact-default-auto-mode-r1,c1,T6-impact-default-auto-mode,F2-impact,1,true,,0,false,29.92,7,32749,208000,0,3789,244538,21,0,21,0,5,5,100.0
+c2-T1-stale-attach-r1,c2,T1-stale-attach,F1-architecture,1,true,,0,false,31.41,9,25446,240000,0,3300,268746,18,1,17,0,5,5,100.0
+c2-T2-guard-and-prompt-r1,c2,T2-guard-and-prompt,F1-architecture,1,true,,0,false,23.90,3,17041,48768,0,1295,67104,5,1,4,0,4,5,80.0
+c2-T3-freshness-eligibility-r1,c2,T3-freshness-eligibility,F1-architecture,1,true,,0,false,20.08,6,30918,177280,0,2021,210219,10,0,10,0,5,5,100.0
+c2-T4-impact-scope-cache-r1,c2,T4-impact-scope-cache,F2-impact,1,false,account quota / insufficient balance,1,false,9.80,1,3794,12032,0,115,15941,2,1,1,0,,,
+c2-T5-impact-job-auto-flag-r1,c2,T5-impact-job-auto-flag,F2-impact,1,false,account quota / insufficient balance,1,false,7.96,0,0,0,0,0,0,0,0,0,0,,,
+c2-T6-impact-default-auto-mode-r1,c2,T6-impact-default-auto-mode,F2-impact,1,false,account quota / insufficient balance,1,false,5.89,0,0,0,0,0,0,0,0,0,0,,,
+c3-T1-stale-attach-r1,c3,T1-stale-attach,F1-architecture,1,false,account quota / insufficient balance,1,false,5.13,0,0,0,0,0,0,0,0,0,0,,,
+c3-T2-guard-and-prompt-r1,c3,T2-guard-and-prompt,F1-architecture,1,false,account quota / insufficient balance,1,false,6.84,0,0,0,0,0,0,0,0,0,0,,,
+c3-T3-freshness-eligibility-r1,c3,T3-freshness-eligibility,F1-architecture,1,false,account quota / insufficient balance,1,false,4.21,0,0,0,0,0,0,0,0,0,0,,,
+c3-T4-impact-scope-cache-r1,c3,T4-impact-scope-cache,F2-impact,1,false,account quota / insufficient balance,1,false,4.01,0,0,0,0,0,0,0,0,0,0,,,
+c3-T5-impact-job-auto-flag-r1,c3,T5-impact-job-auto-flag,F2-impact,1,false,account quota / insufficient balance,1,false,9.46,0,0,0,0,0,0,0,0,0,0,,,
+c3-T6-impact-default-auto-mode-r1,c3,T6-impact-default-auto-mode,F2-impact,1,false,account quota / insufficient balance,1,false,4.02,0,0,0,0,0,0,0,0,0,0,,,

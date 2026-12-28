@@ -1,0 +1,97 @@
+{
+  "runId": "c1-T2-guard-and-prompt-r1",
+  "condition": "c1",
+  "taskId": "T2-guard-and-prompt",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c1",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1",
+  "startedAt": "2026-12-28T18:37:21.640Z",
+  "endedAt": "2026-12-28T18:37:40.102Z",
+  "durationMs": 18462,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 4,
+  "usage": {
+    "inputTokens": 28644,
+    "outputTokens": 1348,
+    "cacheReadTokens": 107520,
+    "cacheWriteTokens": 0,
+    "totalTokens": 137512
+  },
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Mode,Name; Write-Output '---'; Get-ChildItem -Recurse -File -Exclude *.png,*.jpg | Select-Object -First 80 -ExpandProperty FullName"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "read-first|readFirst|read_first|soft|strict|guard|guidance"
+      },
+      "status": "completed",
+      "resultChars": 6814,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1\\src\\prompt.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1\\src\\guard.ts"
+      },
+      "status": "completed",
+      "resultChars": 8188,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1\\src\\guard.ts"
+      },
+      "status": "completed",
+      "resultChars": 8190,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c1\\src",
+        "pattern": "enablePromptSection|registerGraphifyPrompt|registerGraphifyGuard"
+      },
+      "status": "completed",
+      "resultChars": 971,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "grep": 2,
+    "read": 3
+  },
+  "deniedCount": 0,
+  "finalAnswer": "The plugin adds two agent-facing mechanisms: a graph-gated prompt section and an always-on pre-tool guard.\n\n- **Prompt guidance** is registered only when `enablePromptSection` is true (`src/index.ts:184-185`, default `true` in `src/config.ts:199`). Its section `graphify:guidance` (order 250) returns an empty string and therefore renders nothing unless the session project (or config `cwd` fallback) resolves to `hasGraph` (`src/prompt.ts:27-30`, `src/prompt.ts:63-69`, `src/prompt.ts:143-149`). When a graph exists, it emits decision-policy text covering graph tools, build/refresh, auto-index behavior, and \"query the graph first; source remains authoritative\" (`src/prompt.ts:72-140`).\n\n- **Guard soft mode** (default, `nudgeCap` 3) never blocks: it injects at most three reminder messages per session via `agent.inject`, then stops (`src/guard.ts:34`, `src/guard.ts:70`, `src/guard.ts:780-782`, `src/guard.ts:792-804`).\n\n- **Guard strict mode** denies only the first eligible intercepted read/search per session with graph-tool guidance, then allows all later calls (`src/guard.ts:35`, `src/guard.ts:778-790`). Writes are never blocked (`src/guard.ts:30`, `src/guard.ts:773-775`).\n\n- **Intercepted tools** are `read`, `grep`, `glob`, `bash`, and `pwsh` (`src/guard.ts:30`, `src/guard.ts:79-82`). File targets must stay inside the project and outside `graphify-out`; shell commands must be conservatively classified as single read/search commands (`src/guard.ts:31-33`, `src/guard.ts:500-523`).\n\n- **Guard stays inactive** when mode is `off` (or unrecognized), `ctx.on` is unavailable, graph is absent/not fresh, session cwd is missing, target is external/generated, tool is unrelated, nudge cap is reached, strict already denied, or downstream policy is non-allow (`src/guard.ts:591-594`, `src/guard.ts:686-706`, `src/guard.ts:759-784`, `src/guard.ts:180-200`). All failures are fail-open (`src/guard.ts:2-3`, `src/guard.ts:805-808`).",
+  "graphHashBefore": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphHashAfter": "1668708eea002c2c7a681c8a7ac8166cb5ed2b82086406fd30ca0b528390800f",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 29
+}

@@ -1,0 +1,44 @@
+{
+  "runId": "c3-T5-impact-job-auto-flag-r1",
+  "condition": "c3",
+  "taskId": "T5-impact-job-auto-flag",
+  "family": "F2-impact",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c3",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3",
+  "startedAt": "2026-12-28T18:41:37.948Z",
+  "endedAt": "2026-12-28T18:41:47.411Z",
+  "durationMs": 9463,
+  "exitCode": 1,
+  "timedOut": false,
+  "reason": {
+    "kind": "error",
+    "error": {
+      "message": "Insufficient Balance (request_id: 37baa62c-97b4-4454-a230-cd65134e646a)",
+      "code": "ACCOUNT_QUOTA",
+      "status": 402,
+      "requestId": "37baa62c-97b4-4454-a230-cd65134e646a",
+      "traceId": "b6af8095712b16a50a9d071501216c83"
+    }
+  },
+  "steps": 0,
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheReadTokens": 0,
+    "cacheWriteTokens": 0,
+    "totalTokens": 0
+  },
+  "toolCalls": [],
+  "toolCounts": {},
+  "deniedCount": 0,
+  "finalAnswer": "",
+  "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
+  "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: 37baa62c-97b4-4454-a230-cd65134e646a)\n",
+  "eventsCount": 6
+}

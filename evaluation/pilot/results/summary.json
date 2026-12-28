@@ -1,0 +1,668 @@
+{
+  "runs": [
+    {
+      "runId": "c0-T1-stale-attach-r1",
+      "condition": "c0",
+      "taskId": "T1-stale-attach",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 24321,
+      "steps": 8,
+      "usage": {
+        "inputTokens": 32625,
+        "outputTokens": 2688,
+        "cacheReadTokens": 194816,
+        "cacheWriteTokens": 0,
+        "totalTokens": 230129
+      },
+      "toolCalls": 17,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1744,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c0-T2-guard-and-prompt-r1",
+      "condition": "c0",
+      "taskId": "T2-guard-and-prompt",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 23954,
+      "steps": 5,
+      "usage": {
+        "inputTokens": 45429,
+        "outputTokens": 1353,
+        "cacheReadTokens": 103936,
+        "cacheWriteTokens": 0,
+        "totalTokens": 150718
+      },
+      "toolCalls": 7,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1953,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c0-T3-freshness-eligibility-r1",
+      "condition": "c0",
+      "taskId": "T3-freshness-eligibility",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 22136,
+      "steps": 7,
+      "usage": {
+        "inputTokens": 33037,
+        "outputTokens": 2449,
+        "cacheReadTokens": 178560,
+        "cacheWriteTokens": 0,
+        "totalTokens": 214046
+      },
+      "toolCalls": 13,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1823,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c0-T4-impact-scope-cache-r1",
+      "condition": "c0",
+      "taskId": "T4-impact-scope-cache",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 26610,
+      "steps": 8,
+      "usage": {
+        "inputTokens": 27656,
+        "outputTokens": 3458,
+        "cacheReadTokens": 162304,
+        "cacheWriteTokens": 0,
+        "totalTokens": 193418
+      },
+      "toolCalls": 21,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1777,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c0-T5-impact-job-auto-flag-r1",
+      "condition": "c0",
+      "taskId": "T5-impact-job-auto-flag",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 21816,
+      "steps": 7,
+      "usage": {
+        "inputTokens": 20228,
+        "outputTokens": 2184,
+        "cacheReadTokens": 106880,
+        "cacheWriteTokens": 0,
+        "totalTokens": 129292
+      },
+      "toolCalls": 14,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1446,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c0-T6-impact-default-auto-mode-r1",
+      "condition": "c0",
+      "taskId": "T6-impact-default-auto-mode",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 24010,
+      "steps": 8,
+      "usage": {
+        "inputTokens": 29255,
+        "outputTokens": 3794,
+        "cacheReadTokens": 175872,
+        "cacheWriteTokens": 0,
+        "totalTokens": 208921
+      },
+      "toolCalls": 19,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1707,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c1-T1-stale-attach-r1",
+      "condition": "c1",
+      "taskId": "T1-stale-attach",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 30054,
+      "steps": 12,
+      "usage": {
+        "inputTokens": 30960,
+        "outputTokens": 2215,
+        "cacheReadTokens": 412032,
+        "cacheWriteTokens": 0,
+        "totalTokens": 445207
+      },
+      "toolCalls": 18,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1722,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c1-T2-guard-and-prompt-r1",
+      "condition": "c1",
+      "taskId": "T2-guard-and-prompt",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 18462,
+      "steps": 4,
+      "usage": {
+        "inputTokens": 28644,
+        "outputTokens": 1348,
+        "cacheReadTokens": 107520,
+        "cacheWriteTokens": 0,
+        "totalTokens": 137512
+      },
+      "toolCalls": 6,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1939,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c1-T3-freshness-eligibility-r1",
+      "condition": "c1",
+      "taskId": "T3-freshness-eligibility",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 36378,
+      "steps": 11,
+      "usage": {
+        "inputTokens": 34718,
+        "outputTokens": 3382,
+        "cacheReadTokens": 404096,
+        "cacheWriteTokens": 0,
+        "totalTokens": 442196
+      },
+      "toolCalls": 22,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1615,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c1-T4-impact-scope-cache-r1",
+      "condition": "c1",
+      "taskId": "T4-impact-scope-cache",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 24788,
+      "steps": 6,
+      "usage": {
+        "inputTokens": 19479,
+        "outputTokens": 2660,
+        "cacheReadTokens": 129536,
+        "cacheWriteTokens": 0,
+        "totalTokens": 151675
+      },
+      "toolCalls": 13,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 2122,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c1-T5-impact-job-auto-flag-r1",
+      "condition": "c1",
+      "taskId": "T5-impact-job-auto-flag",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 22253,
+      "steps": 6,
+      "usage": {
+        "inputTokens": 19490,
+        "outputTokens": 1975,
+        "cacheReadTokens": 126720,
+        "cacheWriteTokens": 0,
+        "totalTokens": 148185
+      },
+      "toolCalls": 11,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1466,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c1-T6-impact-default-auto-mode-r1",
+      "condition": "c1",
+      "taskId": "T6-impact-default-auto-mode",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 29920,
+      "steps": 7,
+      "usage": {
+        "inputTokens": 32749,
+        "outputTokens": 3789,
+        "cacheReadTokens": 208000,
+        "cacheWriteTokens": 0,
+        "totalTokens": 244538
+      },
+      "toolCalls": 21,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1738,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c2-T1-stale-attach-r1",
+      "condition": "c2",
+      "taskId": "T1-stale-attach",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 31405,
+      "steps": 9,
+      "usage": {
+        "inputTokens": 25446,
+        "outputTokens": 3300,
+        "cacheReadTokens": 240000,
+        "cacheWriteTokens": 0,
+        "totalTokens": 268746
+      },
+      "toolCalls": 18,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1600,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c2-T2-guard-and-prompt-r1",
+      "condition": "c2",
+      "taskId": "T2-guard-and-prompt",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 23899,
+      "steps": 3,
+      "usage": {
+        "inputTokens": 17041,
+        "outputTokens": 1295,
+        "cacheReadTokens": 48768,
+        "cacheWriteTokens": 0,
+        "totalTokens": 67104
+      },
+      "toolCalls": 5,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1751,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c2-T3-freshness-eligibility-r1",
+      "condition": "c2",
+      "taskId": "T3-freshness-eligibility",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 20083,
+      "steps": 6,
+      "usage": {
+        "inputTokens": 30918,
+        "outputTokens": 2021,
+        "cacheReadTokens": 177280,
+        "cacheWriteTokens": 0,
+        "totalTokens": 210219
+      },
+      "toolCalls": 10,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 1552,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "runId": "c2-T4-impact-scope-cache-r1",
+      "condition": "c2",
+      "taskId": "T4-impact-scope-cache",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 9801,
+      "steps": 1,
+      "usage": {
+        "inputTokens": 3794,
+        "outputTokens": 115,
+        "cacheReadTokens": 12032,
+        "cacheWriteTokens": 0,
+        "totalTokens": 15941
+      },
+      "toolCalls": 2,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: 649263ed-af6d-4215-a7e7-ffd1317406cb)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "649263ed-af6d-4215-a7e7-ffd1317406cb",
+          "traceId": "a46e0ed2d7810e72557fa654dbda9958"
+        }
+      }
+    },
+    {
+      "runId": "c2-T5-impact-job-auto-flag-r1",
+      "condition": "c2",
+      "taskId": "T5-impact-job-auto-flag",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 7964,
+      "steps": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "toolCalls": 0,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: de915bd7-b89b-456f-8ebd-3d69bfb0a9c5)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "de915bd7-b89b-456f-8ebd-3d69bfb0a9c5",
+          "traceId": "ae5bb339fa8a359d9ed17ce0a83760dc"
+        }
+      }
+    },
+    {
+      "runId": "c2-T6-impact-default-auto-mode-r1",
+      "condition": "c2",
+      "taskId": "T6-impact-default-auto-mode",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 5894,
+      "steps": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "toolCalls": 0,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: 4dd909a7-f453-4c58-89da-c303ed2fba98)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "4dd909a7-f453-4c58-89da-c303ed2fba98",
+          "traceId": "6d5fd33572104e9cba04a2e41b12dad0"
+        }
+      }
+    },
+    {
+      "runId": "c3-T1-stale-attach-r1",
+      "condition": "c3",
+      "taskId": "T1-stale-attach",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 5132,
+      "steps": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "toolCalls": 0,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: 86501aa6-27de-46ab-87d4-a18450e62b4b)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "86501aa6-27de-46ab-87d4-a18450e62b4b",
+          "traceId": "068762895afc5b6ea61d6d589ea34177"
+        }
+      }
+    },
+    {
+      "runId": "c3-T2-guard-and-prompt-r1",
+      "condition": "c3",
+      "taskId": "T2-guard-and-prompt",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 6843,
+      "steps": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "toolCalls": 0,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: 2c4ec545-4905-4c9d-a303-ce1ce61aff49)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "2c4ec545-4905-4c9d-a303-ce1ce61aff49",
+          "traceId": "79d6872892d4d23dc58a620ac9219017"
+        }
+      }
+    },
+    {
+      "runId": "c3-T3-freshness-eligibility-r1",
+      "condition": "c3",
+      "taskId": "T3-freshness-eligibility",
+      "family": "F1-architecture",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 4207,
+      "steps": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "toolCalls": 0,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: 859c3f21-1761-4660-b641-e62dd37abb2e)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "859c3f21-1761-4660-b641-e62dd37abb2e",
+          "traceId": "c38e15c7c958ab94f1415e7c6bb2befe"
+        }
+      }
+    },
+    {
+      "runId": "c3-T4-impact-scope-cache-r1",
+      "condition": "c3",
+      "taskId": "T4-impact-scope-cache",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 4013,
+      "steps": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "toolCalls": 0,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: 6b49409c-db67-4941-abe9-89d340825129)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "6b49409c-db67-4941-abe9-89d340825129",
+          "traceId": "998b399b92ea20bd2a664f26ac36605a"
+        }
+      }
+    },
+    {
+      "runId": "c3-T5-impact-job-auto-flag-r1",
+      "condition": "c3",
+      "taskId": "T5-impact-job-auto-flag",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 9463,
+      "steps": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "toolCalls": 0,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: 37baa62c-97b4-4454-a230-cd65134e646a)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "37baa62c-97b4-4454-a230-cd65134e646a",
+          "traceId": "b6af8095712b16a50a9d071501216c83"
+        }
+      }
+    },
+    {
+      "runId": "c3-T6-impact-default-auto-mode-r1",
+      "condition": "c3",
+      "taskId": "T6-impact-default-auto-mode",
+      "family": "F2-impact",
+      "repeat": 1,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 4024,
+      "steps": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "toolCalls": 0,
+      "deniedCount": 0,
+      "graphModified": false,
+      "answerChars": 0,
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "Insufficient Balance (request_id: 75d33ddc-49b5-4605-8e7c-0feeae863632)",
+          "code": "ACCOUNT_QUOTA",
+          "status": 402,
+          "requestId": "75d33ddc-49b5-4605-8e7c-0feeae863632",
+          "traceId": "2a7a91c9fedb5e76bab9f421abd8dcff"
+        }
+      }
+    }
+  ],
+  "generatedAt": "2026-12-28T18:41:51.665Z"
+}

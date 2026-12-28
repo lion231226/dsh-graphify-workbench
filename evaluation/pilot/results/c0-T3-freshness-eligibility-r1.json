@@ -1,0 +1,160 @@
+{
+  "runId": "c0-T3-freshness-eligibility-r1",
+  "condition": "c0",
+  "taskId": "T3-freshness-eligibility",
+  "family": "F1-architecture",
+  "repeat": 1,
+  "model": "deepseek-account/deepseek-flash",
+  "profile": "gwb-eval-c0",
+  "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c0",
+  "startedAt": "2026-12-28T18:35:14.919Z",
+  "endedAt": "2026-12-28T18:35:37.055Z",
+  "durationMs": 22136,
+  "exitCode": 0,
+  "timedOut": false,
+  "reason": {
+    "kind": "completed"
+  },
+  "steps": 7,
+  "usage": {
+    "inputTokens": 33037,
+    "outputTokens": 2449,
+    "cacheReadTokens": 178560,
+    "cacheWriteTokens": 0,
+    "totalTokens": 214046
+  },
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Mode,Name"
+      },
+      "status": "completed",
+      "resultChars": 477,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "fresh"
+      },
+      "status": "completed",
+      "resultChars": 7668,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/freshness.ts",
+        "pattern": "export function (checkGraphFreshness|evaluateAutoUpdateEligibility|getChangedSourceInventory|isSafeChange|readGraphifyIndexMetadata)|function (checkGraphFreshness|evaluateAutoUpdateEligibility|getChangedSourceInventory|isSafeChange)"
+      },
+      "status": "completed",
+      "resultChars": 367,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3370,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 2732,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 4110,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 7795,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 1675,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "client.js"
+      },
+      "status": "completed",
+      "resultChars": 1372,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "docs/CONTRACTS.md"
+      },
+      "status": "completed",
+      "resultChars": 5520,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "client.js"
+      },
+      "status": "completed",
+      "resultChars": 1012,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "docs/CONTRACTS.md"
+      },
+      "status": "completed",
+      "resultChars": 2128,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "grep": 2,
+    "read": 10
+  },
+  "deniedCount": 0,
+  "finalAnswer": "**Freshness check** (`checkGraphFreshness`)\n- No `graph.json` → `unknown` (src/freshness.ts:655-659). With durable metadata, the graph is compared against the recorded Git HEAD, tree, and branch; any change is `stale` (src/freshness.ts:740-746, 756-762, 774-780).\n- For v3 metadata, an incomplete baseline is never fresh (src/freshness.ts:785-793). It compares the working-tree fingerprint or changed-file inventory; it is `fresh` only if the fingerprint matches HEAD or the inventory is complete with zero changes (src/freshness.ts:795-818). Otherwise it is `stale` (src/freshness.ts:820-832).\n- Without usable metadata it falls back to Git heuristics (uncommitted files plus commits after graph mtime) or a filesystem mtime scan (src/freshness.ts:902-974, 1000-1080); a truncated scan reports `unknown` (src/freshness.ts:1065-1072). Metadata is preferred and incomplete baselines are never fresh (docs/CONTRACTS.md:70).\n\n**When automatic incremental refresh is disallowed** (`evaluateAutoUpdateEligibility`)\n- Ineligible if the graph is non-canonical (src/freshness.ts:1366-1370), metadata is missing/not v3/baseline incomplete (src/freshness.ts:1373-1383), or the changed-file inventory is incomplete (src/freshness.ts:1385-1392).\n- Most notably, any changed file that is not a “proven code” extension—or a rename where either side is non-code—yields `requires-full-refresh` (src/freshness.ts:1394-1404, 62-68, 20-36).\n- At attach, auto-index schedules an update only when eligibility is not false; otherwise it logs and leaves the graph untouched (src/auto-index.ts:883-896; docs/CONTRACTS.md:84).\n\n**User action**\nRun a manual Full extract to rebuild the baseline (src/freshness.ts:1403); the UI says this requires an LLM backend and API key (client.js:209). `full` always advances the baseline (docs/CONTRACTS.md:65).",
+  "graphHashBefore": null,
+  "graphHashAfter": null,
+  "graphModified": false,
+  "workspaceDirtyBefore": "",
+  "workspaceDirtyAfter": "",
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 52
+}

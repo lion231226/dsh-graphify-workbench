@@ -1,6 +1,6 @@
 # 评测协议（Evaluation Protocol）——自动新鲜代码图谱能否为代码 Agent 省 token？
 
-> **状态：计划中，尚未执行。** 本文是预注册草案（pre-registration draft），用于在跑任何实验前冻结问题、条件、任务、指标与分析方案。仓库内目前**没有**任何实验结果；任何数字都必须等归档的原始 trace 与评分产生后再写入 `evaluation/results/` 与 README。协议改动以带日期的修订记录追加，不覆盖旧版。
+> **状态（2026-12-29 更新）：协议仍是预注册草案，尚未在 OSF/AsPredicted 预注册；pilot 已部分执行（15/24 有效；9 个运行因 DeepSeek 账号余额耗尽失败，C3 无有效运行）。** 已测数据、评分与解读见 [evaluation/pilot/RESULTS.md](../evaluation/pilot/RESULTS.md)，pilot 的实际设置与偏差见 [evaluation/pilot/DESIGN.md](../evaluation/pilot/DESIGN.md)。本协议正文仍是主实验的计划与预注册草案；仓库中现有的任何数字都只属于 **pilot / exploratory**，不能当作确证结果。确认性主实验**尚未开始**。协议改动以带日期的修订记录追加，不覆盖旧版。
 
 ## 1. 一句话问题
 
@@ -218,9 +218,23 @@ evaluation/
 4. **运行载体**：在 DSH Desktop 隔离 profile 内跑（最真实，含系统提示/守卫/工具同真实宿主），还是用独立 headless harness 复刻 Agent 循环（更可控、可批量）？建议先跑 1 个任务的 DSH 内 pilot 验证 token 采集完整性，再决定主实验载体。
 5. **时间窗**：是否按 `docs/PAPER-PLAN.md` 的 2027-01-26（FSE Tool Demos）与 2027-02-11（AEE）为目标倒排；若是，arXiv 背书要立刻启动。
 
-## 14. 还没做的事（如实）
+## 14. 还没做的事（如实，2026-12-29 更新）
 
-- 没有运行任何实验、没有 pilot 数据、没有功效模拟结果、没有预注册、没有伦理/作者安排、没有价格表快照。
-- 没有实现采集脚本/自动评分脚本；其字段与 provider 能力需在 P0 用一个最小任务验证。
-- 没有选定最终仓库与任务；未做污染检查。
-- 论文尚未动笔；arXiv 账号/背书/提交均未开始。
+- **确认性主实验没有运行**：没有 24–30 任务、没有外部仓库、没有 3 次重复、没有双盲评分、没有功效模拟、没有预注册、没有独立真值工具链、没有 holdout、没有价格表快照、没有伦理/作者安排。
+- **Pilot 只完成了 15/24**：C0 6/6、C1 6/6、C2 3/6、**C3 0/6**。`c2-T4` 起 9 个运行因 `ACCOUNT_QUOTA: Insufficient Balance` 失败；失败结果与 trace 保留但排除在比较之外。充值后可用 `run-pilot.mjs --resume` 补齐，**不要**在残缺 pilot 上直接启动主实验。C3 严格守卫没有有效测量数据；只有一次 harness 探针验证了“首读拒绝一次、随后放行”。
+- 已实现采集/汇总/评分表脚本（`evaluation/scripts/`：prepare、run、summarize），并在本机 15 个有效运行上验证了 token 字段、工具调用与答案采集；**还没有**主实验级的自动引用核查、盲评表合并与统计脚本。
+- 没有选定最终外部仓库与主实验任务集；未做污染检查；pilot 用的是插件自身仓库（自评，已披露）。
+- 论文尚未动笔；arXiv 账号/背书/提交均未开始；Zenodo/FSE/AEE 均未开始。
+
+## 15. 执行状态更新：pilot（2026-12-29）
+
+- **设计**：6 个作者任务（T1–T6）× 4 条件（C0 无图 / C1 过期图 / C2 新鲜图+soft / C3 新鲜图+strict）× 1 次运行，共 24 个计划运行；插件 v0.3.0、仓库 head `3d327e2`、stale base `c694741`、模型 `deepseek-account/deepseek-flash`。详细条件、任务、偏差与威胁见 [evaluation/pilot/DESIGN.md](../evaluation/pilot/DESIGN.md)。
+- **执行结果**：15 个有效运行；9 个失败（`c2-T4`..`c2-T6`、`c3-T1`..`c3-T6`，均为账号余额不足）。失败运行保留在 `evaluation/pilot/results/` 与 `traces/`，在 `RESULTS.md` §3 单列，不当作零成本观测。
+- **可报告的观察（仅 pilot，n≤6，单次，单评分者，非盲）**：
+  - C2 对 C1（n=3，T1–T3）：C2 在三个任务上 total tokens 都更低（−39.6%、−51.2%、−52.5%；中位差 −176,461 tokens），主要来自 cache-read token；过期的 C1 在 T1/T3 约为 C0 的 2 倍。
+  - C2 对 C0（n=3，T1–T3）：方向不一致（+16.8%、−55.5%、−1.8%；中位差 −3,827 tokens），**不能**得出普遍省 token 的结论。
+  - C1 对 C0（n=6）：4/6 任务更高，中位差 +27,255 tokens；质量没有提升（仅 T2 高 20 分，其余相同）。
+  - 质量处于天花板：15 个有效运行共 59/60 个事实命中；唯一失分是 T2 的 `enablePromptSection` 注册条件（C0、C2 各漏一次）。pilot rubric 对本模型/本仓库偏易，主实验需要更难的任务与盲评。
+  - 全部有效运行中 `graphify_*` 调用：C0/C1 为 0；C2 三次运行共 3 次（T1、T2 各一次）。守卫拒绝 0 次；C3 无有效数据。
+- **偏差与修正**：详细见 `evaluation/pilot/DESIGN.md` §8 与 `GRADING.md`。包括：autoIndex 冻结为 `off`（pilot 不测自动刷新/自动建图）；作者单评分者非盲；无 USD 定价；一次重复；固定条件顺序（c0→c3，任务 T1→T6）；T4 事实 2 在判分前更正了“移除 fast path 是否会重新启用 AI review”的措辞（实际不会，AI 仍被禁用）；调度器类名从误写的 `AutoIndexRuntime` 更正为 `AutoIndexScheduler`。
+- **下一步**：充值后先 `run-pilot.mjs --resume` 补齐 9 个 cell（保持同一模型快照与配置、记录配额中断，不额外加跑或改任务）；仍只作为 pilot。随后按 §7 做功效模拟、按 §13 拍板主实验预算/规模/评分人力/载体/时间窗，再预注册主实验。
