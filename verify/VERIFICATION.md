@@ -12,7 +12,7 @@
 | 独立验证（verifier） | ✅ 初评 PASS WITH NOTES（1 P1 + 4 P2）→ 全部修复；复验**可发布 v0.1.0**，无 still-open 的 P1/P2（评审针对 v0.1.0 内容；v0.1.1 仅追加版本解析回退与测试/URL 更新，见 §7 第 10 条） |
 | 独立 UI/文档评审 | ✅ 初评「通过（有建议）」（2 P1 + 8 P2）→ 全部关闭；复评维持「通过（有建议）」 |
 | GitHub 仓库与 Release | ✅ `https://github.com/lion231226/dsh-graphify-workbench`，最新 tag **v0.1.1**，Release 附件 `dsh-graphify-workbench-0.1.1.tgz`（v0.1.0 为同一内容的首次发布，已被 v0.1.1 取代） |
-| 市场提交（awesome-dsh-plugin） | ✅ PR **#27587** 已提交（OPEN）：见 §8。仓库创建未满 1 天，Submission gate 的自动年龄门槛需等到 **2026-12-29 19:21:42（UTC+8）** 后由 regate 自动转绿；合并/收录由维护者决定 |
+| 市场提交（awesome-dsh-plugin） | ✅ PR **#27587** 已提交（OPEN）：见 §8。PR 的 `check`（lint/生成物校验）**通过**；`Submission gate` 唯一失败项是仓库年龄 0.0 天（需 1 天），门禁原文说明会自动重跑，预计 **2026-12-29 19:21:42（UTC+8）** 后转绿；合并/收录由维护者决定 |
 | 本机安装源 | ✅ 已从本地 `link:` 切换为 GitHub 源，见 §9 的 `package.json` 依赖与安装副本哈希 |
 
 **验收口径**：`v0.1.1` 内容与工程验收通过；市场「列入」还取决于上游维护者评审与仓库满 1 天的自动门禁，本报告如实区分「已提交」与「已收录」。**v0.1.1 相对 v0.1.0 的唯一运行时代码改动**是 `src/version.ts` 的版本解析回退（修复 GitHub 源安装时状态工具显示 `vunknown`；含单测），另有 README 安装 URL 与 CHANGELOG 更新。
@@ -45,7 +45,7 @@
 
 - Windows 11，Node `v24.12.0`，pnpm `11.22.0`，Python 3.14.2，uv 0.9.18。
 - DSH Desktop **0.4.0-rc.1**（Cordis 4.3）；`graphify 0.9.133`（`uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"`）；`graphify-mcp.exe` 同目录。
-- 检查点：**`c67912d`**（tag **v0.1.1**；其父 `a74d7aa` 为 v0.1.0）；评审快照：`ab6b187` → 修复批次 `dcecb4b` / `f358730` → 计数与子目录测试 `d1b3a6e` → v0.1.0 `a74d7aa` → v0.1.1 `c67912d`。
+- 检查点：**`c67912d`**（tag **v0.1.1**；其父 `a74d7aa` 为 v0.1.0）；最终 `main` 的文档提交 `20c32e8`（仅 `verify/` 记录与截图 06，CI 同样通过）；评审快照：`ab6b187` → 修复批次 `dcecb4b` / `f358730` → 计数与子目录测试 `d1b3a6e` → v0.1.0 `a74d7aa` → v0.1.1 `c67912d`。
 - 日期：2026-12-28（Asia/Shanghai）。
 
 ## 4. 测试与构建证据
@@ -123,7 +123,7 @@
   - 历史 `v0.1.0`（`https://github.com/lion231226/dsh-graphify-workbench/releases/tag/v0.1.0`，`dsh-graphify-workbench-0.1.0.tgz`，677,091 字节，SHA-256 `f04ca9622947c9f79c51dcb72e0aebc374f032ca22c19bea4d510787baad6a23`）保留作历史，不再被 README/市场引用。
 - **市场提交**：**PR #27587** — `https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27587`（OPEN；分支 `lion231226:add-dsh-graphify-workbench`；条目提交 `d28f671d`；只新增 `data/plugins/lion231226__dsh-graphify-workbench.yml`）。
   - 条目：`category: tools`；`icon` → `assets/icon-180.png`（HTTP 200）；`tarball` → v0.1.1 Release 附件；EN 195 / ZH 79 字符（与 UI 评审建议一致）；本地 `node scripts/generate-readme.mjs` 校验通过（17894 entries），未提交生成物。
-  - 自动门禁：`Submission gate` 要求仓库创建满 1 天；本仓库 `createdAt=2026-12-28T11:21:42Z`，门槛最早在 **2026-12-29 19:21:42（UTC+8）** 满足；提交时 `check` 仍在运行，预计因仓库年龄被拦下，定时 `regate` 会在满足后自动重跑（无需空提交）。合并与收录由维护者评审决定。**提交 ≠ 已收录**。
+  - 实际检查结果：PR `check` = **pass**（`gh pr checks`，3m29s，run 52291207388）；`Submission gate` check-run = **failure**，其 summary 原文为：“repository is 0.0 days old (needs 1) — nothing to do: this check re-runs by itself and should clear in about 24h. No need to resubmit, push, or close and reopen; the age bar is the only thing failing here.”；无 label、无 review comment。仓库 `createdAt=2026-12-28T11:21:42Z`，门槛在 **2026-12-29 19:21:42（UTC+8）** 满足，届时自动重跑。合并与收录由维护者评审决定。**提交 ≠ 已收录**。
 - **v0.1.0 → v0.1.1**：v0.1.0 发布后按计划从 GitHub 源实装，发现 `graphify_status` 显示 `vunknown`（宿主加载器下模块 URL 无法解析 `package.json`）；随即修复版本解析并发布 v0.1.1（含单测），市场条目、PR 说明与 README 全部更新到 v0.1.1，并重新从 GitHub 源安装验证。v0.1.0 仍在 Release 列表作为历史版本。
 
 ## 9. 本机安装源切换到 GitHub（最终记录）
@@ -143,7 +143,7 @@
 5. **高级动作/导出**：`wiki`、`html` 真实导出已跑；`svg/graphml/obsidian/callflow-html/neo4j/falkordb`、`tree/reflect/save-result/merge-graphs/global-*/hook-*/clone-repo/add-url/prs/benchmark/diagnose/provider-*` 的真实执行未逐一跑（argv 规划与上游 0.9.133 解析器对照 + fake CLI 单测；`git hooks`/`provider`/`clone` 等具有项目外副作用，已在 README 披露）。
 6. **上游写点**：`graphify_advanced` 的显式动作会写 `raw/`、项目内指定输出、`.git/hooks`、`~/.graphify` 等（README 已逐项说明）；`autoIndex` 在途更新不随 dispose 取消（只写 `graphify-out/`）。
 7. **P3 保留项**：guard 对下游 `next()` 抛错返回 allow（fail-open 设计）；工具侧 `graphify_project_resource` 的 report/wiki 边界以 `realpath(graphDir)` 校验、弱于 Web 路由的项目根校验；子目录路径时工作区下拉显示占位文本；禁用按钮 tooltip 不可达；置信度 chips 计数含“边+节点”的口径未在 UI 文案说明。
-8. **市场**：PR #27587 待维护者评审；仓库年龄门禁需 2026-12-29 19:21:42 +08 后自动转绿；在此之前 PR 的 Submission gate/check 预计为红/待定（不是插件缺陷）；提交时 `check` 仍在运行，最终状态以 PR 页面为准。**已提交 ≠ 已收录**。
+8. **市场**：PR #27587 待维护者评审；`check` 已通过；`Submission gate` 仅因仓库年龄（0.0 天 / 需 1 天）未通过，gh 门禁说明会自动重跑，最早 2026-12-29 19:21:42 +08 后转绿（不是插件缺陷）；最终状态以 PR 页面为准。**已提交 ≠ 已收录**。
 9. **验证文档**：`verify/` 不入 npm 包（仅仓库内证据）；随包的发布截图在 `assets/screenshots/`。
 10. **v0.1.1 版本修复的验证范围**：`src/version.ts` 的回退逻辑有单测（`FALLBACK_PACKAGE_VERSION` 与 `package.json` 同步）并在真实 GitHub 源安装的宿主中验证（`v0.1.1` 正确显示）；该增量未再送独立评审复验，评审结论针对 v0.1.0 内容（`ab6b187` / `f358730`）。
 
