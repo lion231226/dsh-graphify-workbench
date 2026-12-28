@@ -14,12 +14,12 @@ c1-T6-impact-default-auto-mode-r1,c1,T6-impact-default-auto-mode,F2-impact,1,tru
 c2-T1-stale-attach-r1,c2,T1-stale-attach,F1-architecture,1,true,,0,false,31.41,9,25446,240000,0,3300,268746,18,1,17,0,5,5,100.0
 c2-T2-guard-and-prompt-r1,c2,T2-guard-and-prompt,F1-architecture,1,true,,0,false,23.90,3,17041,48768,0,1295,67104,5,1,4,0,4,5,80.0
 c2-T3-freshness-eligibility-r1,c2,T3-freshness-eligibility,F1-architecture,1,true,,0,false,20.08,6,30918,177280,0,2021,210219,10,0,10,0,5,5,100.0
-c2-T4-impact-scope-cache-r1,c2,T4-impact-scope-cache,F2-impact,1,false,account quota / insufficient balance,1,false,9.80,1,3794,12032,0,115,15941,2,1,1,0,,,
-c2-T5-impact-job-auto-flag-r1,c2,T5-impact-job-auto-flag,F2-impact,1,false,account quota / insufficient balance,1,false,7.96,0,0,0,0,0,0,0,0,0,0,,,
-c2-T6-impact-default-auto-mode-r1,c2,T6-impact-default-auto-mode,F2-impact,1,false,account quota / insufficient balance,1,false,5.89,0,0,0,0,0,0,0,0,0,0,,,
-c3-T1-stale-attach-r1,c3,T1-stale-attach,F1-architecture,1,false,account quota / insufficient balance,1,false,5.13,0,0,0,0,0,0,0,0,0,0,,,
-c3-T2-guard-and-prompt-r1,c3,T2-guard-and-prompt,F1-architecture,1,false,account quota / insufficient balance,1,false,6.84,0,0,0,0,0,0,0,0,0,0,,,
-c3-T3-freshness-eligibility-r1,c3,T3-freshness-eligibility,F1-architecture,1,false,account quota / insufficient balance,1,false,4.21,0,0,0,0,0,0,0,0,0,0,,,
-c3-T4-impact-scope-cache-r1,c3,T4-impact-scope-cache,F2-impact,1,false,account quota / insufficient balance,1,false,4.01,0,0,0,0,0,0,0,0,0,0,,,
-c3-T5-impact-job-auto-flag-r1,c3,T5-impact-job-auto-flag,F2-impact,1,false,account quota / insufficient balance,1,false,9.46,0,0,0,0,0,0,0,0,0,0,,,
-c3-T6-impact-default-auto-mode-r1,c3,T6-impact-default-auto-mode,F2-impact,1,false,account quota / insufficient balance,1,false,4.02,0,0,0,0,0,0,0,0,0,0,,,
+c2-T4-impact-scope-cache-r1,c2,T4-impact-scope-cache,F2-impact,1,true,,0,false,26.10,5,11815,103296,0,2706,117817,12,1,11,0,5,5,100.0
+c2-T5-impact-job-auto-flag-r1,c2,T5-impact-job-auto-flag,F2-impact,1,true,,0,false,20.95,6,16284,120704,0,2078,139066,15,1,14,0,5,5,100.0
+c2-T6-impact-default-auto-mode-r1,c2,T6-impact-default-auto-mode,F2-impact,1,true,,0,false,21.53,7,40874,244736,0,4018,289628,25,0,25,0,5,5,100.0
+c3-T1-stale-attach-r1,c3,T1-stale-attach,F1-architecture,1,true,,0,false,23.68,8,34539,216576,0,3624,254739,15,2,12,1,5,5,100.0
+c3-T2-guard-and-prompt-r1,c3,T2-guard-and-prompt,F1-architecture,1,true,,0,false,16.75,5,25395,133632,0,2050,161077,8,1,6,1,5,5,100.0
+c3-T3-freshness-eligibility-r1,c3,T3-freshness-eligibility,F1-architecture,1,true,,0,false,19.13,7,22006,157312,0,2191,181509,12,1,10,1,5,5,100.0
+c3-T4-impact-scope-cache-r1,c3,T4-impact-scope-cache,F2-impact,1,true,,0,false,24.54,10,38175,304000,0,3125,345300,18,3,14,1,5,5,100.0
+c3-T5-impact-job-auto-flag-r1,c3,T5-impact-job-auto-flag,F2-impact,1,true,,0,false,28.73,11,18682,261632,0,4026,284340,20,3,16,1,5,5,100.0
+c3-T6-impact-default-auto-mode-r1,c3,T6-impact-default-auto-mode,F2-impact,1,true,,0,false,28.20,9,34268,285952,0,5544,325764,28,0,27,1,5,5,100.0

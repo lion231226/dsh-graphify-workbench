@@ -7,38 +7,292 @@
   "model": "deepseek-account/deepseek-flash",
   "profile": "gwb-eval-c3",
   "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3",
-  "startedAt": "2026-12-28T18:41:47.591Z",
-  "endedAt": "2026-12-28T18:41:51.615Z",
-  "durationMs": 4024,
-  "exitCode": 1,
+  "startedAt": "2026-12-28T18:55:02.497Z",
+  "endedAt": "2026-12-28T18:55:30.699Z",
+  "durationMs": 28202,
+  "exitCode": 0,
   "timedOut": false,
   "reason": {
-    "kind": "error",
-    "error": {
-      "message": "Insufficient Balance (request_id: 75d33ddc-49b5-4605-8e7c-0feeae863632)",
-      "code": "ACCOUNT_QUOTA",
-      "status": 402,
-      "requestId": "75d33ddc-49b5-4605-8e7c-0feeae863632",
-      "traceId": "2a7a91c9fedb5e76bab9f421abd8dcff"
-    }
+    "kind": "completed"
   },
-  "steps": 0,
+  "steps": 9,
   "usage": {
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "cacheReadTokens": 0,
+    "inputTokens": 34268,
+    "outputTokens": 5544,
+    "cacheReadTokens": 285952,
     "cacheWriteTokens": 0,
-    "totalTokens": 0
+    "totalTokens": 325764
   },
-  "toolCalls": [],
-  "toolCounts": {},
-  "deniedCount": 0,
-  "finalAnswer": "",
+  "toolCalls": [
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "autoIndex"
+      },
+      "status": "error",
+      "resultChars": 362,
+      "denied": true
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "autoIndex\\.mode|autoIndex.*mode|'auto'|\"auto\""
+      },
+      "status": "completed",
+      "resultChars": 7473,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\config.ts"
+      },
+      "status": "completed",
+      "resultChars": 8190,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\config.ts"
+      },
+      "status": "completed",
+      "resultChars": 6023,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\config.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 4850,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\host.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 1931,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3278,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2903,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\packed-install.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 1859,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\auto-build-e2e.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 4485,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test",
+        "pattern": "Auto-indexing is enabled|auto-indexing is enabled"
+      },
+      "status": "completed",
+      "resultChars": 16,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2568,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 5048,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\prompt.ts"
+      },
+      "status": "completed",
+      "resultChars": 3224,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3785,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3791,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2538,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2867,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test",
+        "pattern": "GraphifyPlugin\\.Config\\(\\{\\}\\)|Config\\(\\{\\}\\)|Config\\(\\)"
+      },
+      "status": "completed",
+      "resultChars": 1974,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test",
+        "pattern": "autoIndex"
+      },
+      "status": "completed",
+      "resultChars": 4587,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test",
+        "pattern": "Auto-indexing|auto-index|mode: 'off'|mode: 'watch'"
+      },
+      "status": "completed",
+      "resultChars": 1813,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2608,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\host.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3650,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2544,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1983,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1647,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\package.json",
+        "pattern": "\"main\"|\"exports\"|\"files\""
+      },
+      "status": "completed",
+      "resultChars": 110,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2300,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "grep": 7,
+    "read": 21
+  },
+  "deniedCount": 1,
+  "finalAnswer": "**Default definitions affected**\n- `src/config.ts:220` (schema default `'auto'`) and `src/config.ts:228` (nested object default `mode: 'auto'`).\n- `src/auto-index.ts:41` (`DEFAULT_AUTO_INDEX_SETTINGS.mode = 'auto'`), used as fallback at `src/auto-index.ts:75-78`.\n- Shipped builds mirror these: `lib/config.js:31,39`, `lib/auto-index.js:8` (`package.json:28` entry `lib/index.js`).\n\n**Production behavior affected**\n- `src/auto-index.ts:1105-1107`: with `'off'`, `registerAutoIndex` returns `NOOP` — no `agent/created`/`domain/changed` listeners, no watchers, no discovery.\n- Auto-only paths stop running: graph-less bootstrap `src/auto-index.ts:518-521,944-962`; attach-time stale refresh `src/auto-index.ts:510-513,548,873-896`; baseline state file `src/auto-index.ts:1152-1154`.\n- Prompt drops the auto-indexing guidance: `src/prompt.ts:108-117`.\n- `sharedJobs` is still created while web is enabled (`src/index.ts:131-139`); it disappears only for `web.enabled:false` + `off`.\n\n**Tests assuming the auto default**\n- `test/config.test.ts:19-28` and `:52-55` (`Config({})` / partial `autoIndex` yields `'auto'`).\n- `test/auto-index.test.ts:285-298` (`DEFAULT_AUTO_INDEX_SETTINGS` and `resolveAutoIndexSettings(undefined/{})` expect `mode:'auto'`); `:1298-1306` expects missing `autoIndex` to register both listeners (would now be `NOOP`).\n- `test/host.test.ts:537-541` and `test/packed-install.test.ts:82-86` assert `autoIndex.mode === 'auto'`.\n- `test/auto-build-e2e.test.ts:98-107` explicitly sets `'auto'`, so it is not default-dependent.\n\n**Consequence for existing graph-less workspaces**\nUnder `'off'`, no baseline is recorded (`src/auto-index.ts:1152-1154`), no watcher is attached, and a session opening in a graph-less workspace no longer triggers a `mode:'code'` bootstrap (`test/auto-index.test.ts:1535-1565` documents current `'auto'` behavior). Thus `graphify-out/graph.json` is never auto-created; users must build manually. Existing graphs also lose edit-triggered updates, since `'off'` disables watching entirely, not just bootstrap (vs. legacy `'watch'`, `README.md:24,77`). Documentation (`README.md:24,77`, `docs/AUTO-INDEX.md:3`, `docs/CONTRACTS.md:80`) would become stale.",
   "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphModified": false,
   "workspaceDirtyBefore": "",
   "workspaceDirtyAfter": "",
-  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: 75d33ddc-49b5-4605-8e7c-0feeae863632)\n",
-  "eventsCount": 6
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 88
 }

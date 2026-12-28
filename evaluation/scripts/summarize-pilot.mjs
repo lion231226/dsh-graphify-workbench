@@ -104,18 +104,21 @@ const metrics = {
 function validTasksIn(condition) {
   return tasks.tasks.filter((t) => runs.some((r) => r.condition === condition && r.taskId === t.id)).map((t) => t.id)
 }
+function totalByCondition(condition) {
+  return runs.filter((r) => r.condition === condition).reduce((sum, r) => sum + r.usage.totalTokens, 0)
+}
 
 const lines = []
 const L = (...l) => lines.push(...l)
 
 L('# Pilot results — automatic fresh graphs and a read-first guard (6 tasks × 4 conditions × 1 run)', '')
-L('> **Pilot / exploratory only — and incomplete.** This report is a harness smoke test and a first paired observation, not a confirmatory study: 6 author-written tasks on the plugin repository itself, a single non-blind author rater, one repeat, no pre-registration, and no USD pricing. **Only ' + runs.length + ' of ' + allRuns.length + ' planned runs are valid; the remaining ' + failedRuns.length + ' failed when the DeepSeek account balance ran out (`ACCOUNT_QUOTA: Insufficient Balance`), so condition C3 (strict guard) has no valid runs and C2 only covers 3 tasks.** No C3 result exists in this report. Every percentage here is a descriptive median over at most 6 paired tasks and must not be quoted as a general “X% token savings” claim. The confirmatory protocol is [docs/EVALUATION.md](../../docs/EVALUATION.md); actual pilot setup and deviations are in [DESIGN.md](./DESIGN.md); grading is in [GRADING.md](./GRADING.md).', '')
+L('> **Pilot / exploratory only — complete as planned (24/24), not confirmatory.** This report is a harness validation and a first balanced paired observation, not a confirmatory study: 6 author-written tasks on the plugin repository itself, a single non-blind author rater, one repeat, no pre-registration, and no USD pricing. **All ' + runs.length + ' of ' + allRuns.length + ' planned runs are valid.** The first battery stopped after 15 runs when the DeepSeek account returned `ACCOUNT_QUOTA: Insufficient Balance`; after a top-up, the 9 failed cells (`c2-T4`..`c2-T6`, `c3-T1`..`c3-T6`) were resumed with `run-pilot.mjs --resume` and completed, without overwriting the 15 earlier runs (history in DESIGN.md §8; the 9 resumed results were produced later the same day with the same model/configuration). Every percentage here is a descriptive median over 6 paired tasks (one run per task/condition) and must not be quoted as a general “X% token savings” claim. The confirmatory protocol is [docs/EVALUATION.md](../../docs/EVALUATION.md); actual pilot setup and deviations are in [DESIGN.md](./DESIGN.md); grading is in [GRADING.md](./GRADING.md).', '')
 
 L(`- Rater: ${ratings.rater ?? '—'}`)
 L('- Date: 2026-12-29 (Asia/Shanghai); model: `deepseek-account/deepseek-flash` (account route, snapshot of 2026-12-29)')
 L('- Repository: `lion231226/dsh-graphify-workbench`; head `3d327e2` (fresh graph 2,168 nodes / 4,561 edges / 131 communities); stale base `c694741` (stale graph 2,043 nodes / 4,308 edges / 122 communities)')
 L(`- Planned runs: 24 (6 tasks × 4 conditions × 1). Completed and valid: ${runs.length}. Failed/incomplete: ${failedRuns.length}. Per-condition valid task count: ${CONDITION_ORDER.map((c) => `${c}=${validTasksIn(c).length}/6`).join(', ')}.`)
-L('- Auto-index was frozen `off` in every condition; the harness prepared and verified each graph before the run. Failed runs consumed zero or partial tokens and are excluded from all token/rubric comparisons.')
+L('- Auto-index was frozen `off` in every condition; the harness prepared and verified each graph before the run; no valid run modified `graph.json` or left the workspace dirty. The 15 first-battery runs and the 9 resumed runs used the same released plugin build, profiles, prompts and model snapshot.')
 L('- Token accounting: `totalTokens` is the sum of DSH `status`/`step_end` usage fields `inputTokens + cacheReadTokens + cacheWriteTokens + outputTokens`. `inputTokens` is uncached prompt input; `cacheReadTokens` is cache-hit prompt input; `cacheWriteTokens` was 0 in every completed pilot run. No dollar price is assigned.')
 L('')
 
@@ -125,7 +128,7 @@ for (const c of CONDITION_ORDER) L(`| **${CONDITION_LABEL[c]}** | ${CONDITION_GR
 L('')
 L('All conditions ran headless with the same prompt template, cwd = the condition workspace, `--permission-mode workspace-write --approval-policy never`, and the same model. C0 had the plugin removed from the profile. C1–C3 ran the released plugin `dsh-graphify-workbench@0.3.0` with `toolMode: full`, `enablePromptSection: true`, freshness `warn`, `guard.mode` soft (C1, C2) or strict (C3), and `autoIndex.mode: "off"`.', '')
 
-L('## 2. Valid runs — per-run detail', '')
+L('## 2. Per-run detail (all 24 runs valid)', '')
 L('| Condition | Task | Family | Duration (s) | Steps | Uncached input | Cache read | Output | Total tokens | Tool calls | graphify calls | Guard denials | Facts hit | Rubric % |', '| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
 for (const r of runs) {
   const s = scoreOf(r.runId)
@@ -133,15 +136,20 @@ for (const r of runs) {
 }
 L('')
 
-L('## 3. Failed / incomplete runs (excluded from comparisons)', '')
-L('| Run | Exit | Timed out | Steps | Tokens billed | Reason |', '| --- | ---: | --- | ---: | ---: | --- |')
-for (const r of failedRuns) {
-  L(`| ${r.runId} | ${r.exitCode} | ${r.timedOut ? 'yes' : 'no'} | ${r.steps} | ${fmt(r.usage.totalTokens)} | ${failureKind(r)} |`)
+L('## 3. Failures and resume history', '')
+if (failedRuns.length === 0) {
+  L('**No failed runs remain in the final dataset.** The first battery (2026-12-29, 02:34–02:42 Asia/Shanghai) completed 15 runs (C0, C1, C2 T1–T3) and then failed 9 runs with `ACCOUNT_QUOTA: Insufficient Balance` (`c2-T4`..`c2-T6`, `c3-T1`..`c3-T6`). After the account was topped up, `node evaluation/scripts/run-pilot.mjs --resume` re-ran exactly those 9 cells (02:52–02:56) and all completed with `exitCode: 0`; the 15 earlier result files were skipped and left unchanged. Those 9 historical failures are therefore not in `results/` as failures; they are recorded here, in [DESIGN.md](./DESIGN.md) §8 and in the `interpretation.md` provenance note. No tokens from failed attempts are included in the tables.')
+} else {
+  L('| Run | Exit | Timed out | Steps | Tokens billed | Reason |', '| --- | ---: | --- | ---: | ---: | --- |')
+  for (const r of failedRuns) {
+    L(`| ${r.runId} | ${r.exitCode} | ${r.timedOut ? 'yes' : 'no'} | ${r.steps} | ${fmt(r.usage.totalTokens)} | ${failureKind(r)} |`)
+  }
+  L('')
+  L('Failed runs are retained but excluded from comparisons; they are **not** zero-cost observations.')
 }
 L('')
-L('These runs are kept in `results/` and `traces/` as evidence of the infrastructure failure. They are **not** zero-cost observations for C2/C3; C2/C3 means and medians below must not be read as if those conditions had completed. The exact error in `stderrTail` is `ACCOUNT_QUOTA: Insufficient Balance`. Re-running the missing cells requires a topped-up account: `node evaluation/scripts/run-pilot.mjs --resume` (skips valid results, retries failed/absent ones).', '')
 
-L('## 4. Per-condition summary (median (min–max) over that condition\'s valid tasks)', '')
+L('## 4. Per-condition summary (median (min–max) over the 6 tasks)', '')
 L('| Condition | n | Uncached input | Cache read | Output | Total tokens | Steps | Tool calls | graphify calls | Source reads/searches | Guard denials | Duration (s) | Rubric score |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
 for (const c of CONDITION_ORDER) {
   const rs = runs.filter((r) => r.condition === c)
@@ -161,10 +169,10 @@ for (const c of CONDITION_ORDER) {
   L(`| **${c}** | ${cells.join(' | ')} |`)
 }
 L('')
-L('**Do not compare C2 with C3 or the 6-task C0/C1 medians with the 3-task C2 medians as if the designs were balanced.** Conditional summaries by task subset are in §5 and §6.', '')
+L(`All four conditions cover the same 6 tasks with one run each; the per-condition distributions below are comparable in design, though still n=6. **Sum of total tokens across the six tasks:** C0 ${fmt(totalByCondition('c0'))}, C1 ${fmt(totalByCondition('c1'))}, C2 ${fmt(totalByCondition('c2'))}, C3 ${fmt(totalByCondition('c3'))}. Paired statistics are in §5.`, '')
 
 L('## 5. Paired contrasts (only tasks where both conditions have a valid run)', '')
-L('For each task the difference (later condition − earlier condition) is computed; the table gives the number of paired tasks n, the median of those differences, and how many tasks are lower / higher / equal. Negative means the later condition used less. **n is shown per row group; descriptive only, no significance inference.**', '')
+L('For each task the difference (later condition − earlier condition) is computed; the table gives the number of paired tasks n, the median of those differences, and how many tasks are lower / higher / equal. Negative means the later condition used less. **All groups have n=6; descriptive only, no significance inference.**', '')
 const contrasts = [['c0', 'c1', 'C1 − C0 (stale graph vs no graph)'], ['c0', 'c2', 'C2 − C0 (fresh graph + soft vs no graph)'], ['c1', 'c2', 'C2 − C1 (fresh vs stale graph)'], ['c2', 'c3', 'C3 − C2 (strict vs soft guard)']]
 L('| Contrast | Metric | n | Median difference | Lower / higher / equal |', '| --- | --- | ---: | ---: | --- |')
 for (const [a, b, label] of contrasts) {
@@ -175,7 +183,7 @@ for (const [a, b, label] of contrasts) {
     if (aRun && bRun) pairs.push([aRun, bRun])
   }
   if (pairs.length === 0) {
-    L(`| ${label} | totalTokens | 0 | — | no valid pairs (C3 runs failed on quota) |`)
+    L(`| ${label} | totalTokens | 0 | — | no valid pairs |`)
     continue
   }
   for (const m of ['totalTokens', 'inputTokens', 'cacheReadTokens', 'outputTokens', 'toolCalls', 'graphifyCalls', 'sourceReads', 'durationS', 'rubricScore']) {
@@ -204,7 +212,7 @@ for (const [a, b, label] of contrasts) {
 L('')
 
 L('## 6. Per-task matrix (total tokens / rubric by condition)', '')
-L('`failed` cells are quota failures, not zero. Rubric cells are blank where no valid answer exists.', '')
+L('All 24 cells are valid. Rubric is the author-graded fact-hit percentage (see GRADING.md).', '')
 L('| Task | Family | ' + CONDITION_ORDER.map((c) => `${c} total tokens`).join(' | ') + ' | ' + CONDITION_ORDER.map((c) => `${c} rubric`).join(' | ') + ' |', '| --- | --- | ' + CONDITION_ORDER.map(() => '---:').join(' | ') + ' | ' + CONDITION_ORDER.map(() => '---:').join(' | ') + ' |')
 for (const task of tasks.tasks) {
   const cellsTok = []
@@ -230,10 +238,10 @@ if (fs.existsSync(path.join(pilotDir, 'interpretation.md'))) {
 }
 
 L('## 8. Data files', '')
-L('- [`data.csv`](./data.csv) — one row per planned run (all 24), with a `valid` flag, tokens, tools, denials, rubric and failure kind for re-analysis.')
-L('- [`results/`](./results) — per-run JSON: final answer, tool-call list, usage, timing, graph hash before/after, dirty flag, stderr tail. Failed runs are retained.')
+L('- [`data.csv`](./data.csv) — one row per planned run (all 24), with a `valid` flag, tokens, tools, denials, rubric and failure kind for re-analysis (all rows are valid here; the failure columns remain for future batteries).')
+L('- [`results/`](./results) — per-run JSON: final answer, tool-call list, usage, timing, graph hash before/after, dirty flag, stderr tail.')
 L('- [`traces/`](./traces) — raw headless NDJSON event streams for each run.')
-L('- [`ratings.json`](./ratings.json) — per-run fact hits and rater notes (valid runs only).')
+L('- [`ratings.json`](./ratings.json) — per-run fact hits and rater notes (all 24 runs).')
 L('')
 L('Reproduce: `node evaluation/scripts/prepare-pilot.mjs --tgz <dsh-graphify-workbench-0.3.0.tgz>`, then `node evaluation/scripts/run-pilot.mjs --repeat 1` (or `--resume` after a failure), write `ratings.json`, then run `node evaluation/scripts/summarize-pilot.mjs`. See [../README.md](../README.md) and [../../docs/EVALUATION.md](../../docs/EVALUATION.md).', '')
 

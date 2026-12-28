@@ -7,38 +7,265 @@
   "model": "deepseek-account/deepseek-flash",
   "profile": "gwb-eval-c2",
   "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c2",
-  "startedAt": "2026-12-28T18:41:10.571Z",
-  "endedAt": "2026-12-28T18:41:16.465Z",
-  "durationMs": 5894,
-  "exitCode": 1,
+  "startedAt": "2026-12-28T18:52:46.846Z",
+  "endedAt": "2026-12-28T18:53:08.377Z",
+  "durationMs": 21531,
+  "exitCode": 0,
   "timedOut": false,
   "reason": {
-    "kind": "error",
-    "error": {
-      "message": "Insufficient Balance (request_id: 4dd909a7-f453-4c58-89da-c303ed2fba98)",
-      "code": "ACCOUNT_QUOTA",
-      "status": 402,
-      "requestId": "4dd909a7-f453-4c58-89da-c303ed2fba98",
-      "traceId": "6d5fd33572104e9cba04a2e41b12dad0"
-    }
+    "kind": "completed"
   },
-  "steps": 0,
+  "steps": 7,
   "usage": {
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "cacheReadTokens": 0,
+    "inputTokens": 40874,
+    "outputTokens": 4018,
+    "cacheReadTokens": 244736,
     "cacheWriteTokens": 0,
-    "totalTokens": 0
+    "totalTokens": 289628
   },
-  "toolCalls": [],
-  "toolCounts": {},
+  "toolCalls": [
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "autoIndex"
+      },
+      "status": "completed",
+      "resultChars": 6486,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "autoIndex\\.mode|mode.*auto|'auto'|\\\"auto\\\""
+      },
+      "status": "completed",
+      "resultChars": 6850,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/config.ts"
+      },
+      "status": "completed",
+      "resultChars": 8190,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/config.ts"
+      },
+      "status": "completed",
+      "resultChars": 2579,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2344,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3529,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1661,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2722,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/prompt.ts"
+      },
+      "status": "completed",
+      "resultChars": 3626,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/config.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3302,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/host.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 1430,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/packed-install.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 1317,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2806,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3509,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "Auto-indexing is enabled|mode: 'auto'|mode\\)?.toBe\\('auto|defaults\\.autoIndex"
+      },
+      "status": "completed",
+      "resultChars": 2388,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "autoIndex.*mode|mode: 'auto'"
+      },
+      "status": "completed",
+      "resultChars": 3114,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3877,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-build-e2e.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 1759,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "registerAutoIndex|DEFAULT_AUTO_INDEX_SETTINGS|resolveAutoIndexSettings"
+      },
+      "status": "completed",
+      "resultChars": 2181,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "docs/AUTO-INDEX.md"
+      },
+      "status": "completed",
+      "resultChars": 4590,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "Auto-indexing is enabled|registerGraphifyPrompt"
+      },
+      "status": "completed",
+      "resultChars": 16,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "lib/config.js"
+      },
+      "status": "completed",
+      "resultChars": 2043,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "lib/auto-index.js"
+      },
+      "status": "completed",
+      "resultChars": 751,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 4354,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "agent/created|domain/changed"
+      },
+      "status": "completed",
+      "resultChars": 2356,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "grep": 7,
+    "read": 18
+  },
   "deniedCount": 0,
-  "finalAnswer": "",
+  "finalAnswer": "If `autoIndex.mode` defaulted to `'off'`, three code defaults and several tests would change:\n\n**Default definitions**\n- `src/config.ts:220` (`Schema...default('auto')`) and the object default `mode: 'auto'` at `src/config.ts:228`.\n- `DEFAULT_AUTO_INDEX_SETTINGS.mode = 'auto'` at `src/auto-index.ts:41`, used as the fallback for missing/invalid config at `src/auto-index.ts:75-78`.\n- Compiled copies: `lib/config.js:31,39` and `lib/auto-index.js:8`.\n- Docs assert the default: `docs/AUTO-INDEX.md:9,57`, `README.md:77`, `README.zh.md:77`.\n\n**Production behavior**\n- `registerAutoIndex` returns a no-op when mode is `off` (`src/auto-index.ts:1105-1107`), so no watchers, `agent/created`/`domain/changed` listeners, registry polling, bootstrap builds, or edit updates run; `docs/AUTO-INDEX.md:11` describes `off` as returning to manual refresh.\n- Prompt guidance omits the auto-indexing instructions (`src/prompt.ts:108-117`).\n- A shared `BuildJobManager` is only created when web is enabled or mode isn't `off` (`src/index.ts:131-139`), so with web disabled too, no job manager exists.\n- Graph-less workspaces lose automatic bootstrap: they are no longer built on registration/new session (`docs/AUTO-INDEX.md:19-20`) and no baseline state is recorded (`docs/AUTO-INDEX.md:28-36`); they stay graph-less until a manual build.\n\n**Tests assuming the `'auto'` default**\n- `test/config.test.ts:19-28` and `:52-53`.\n- `test/host.test.ts:541`.\n- `test/packed-install.test.ts:86`.\n- `test/auto-index.test.ts:286-298` and `:1298-1306`.\n\nTests that pass `mode: 'auto'` explicitly (e.g. `test/auto-index.test.ts:934`, `test/auto-build-e2e.test.ts:101`) would be unaffected.",
   "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphModified": false,
   "workspaceDirtyBefore": "",
   "workspaceDirtyAfter": "",
-  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: 4dd909a7-f453-4c58-89da-c303ed2fba98)\n",
-  "eventsCount": 6
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 76
 }

@@ -7,38 +7,109 @@
   "model": "deepseek-account/deepseek-flash",
   "profile": "gwb-eval-c3",
   "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3",
-  "startedAt": "2026-12-28T18:41:22.237Z",
-  "endedAt": "2026-12-28T18:41:29.080Z",
-  "durationMs": 6843,
-  "exitCode": 1,
+  "startedAt": "2026-12-28T18:53:32.493Z",
+  "endedAt": "2026-12-28T18:53:49.243Z",
+  "durationMs": 16750,
+  "exitCode": 0,
   "timedOut": false,
   "reason": {
-    "kind": "error",
-    "error": {
-      "message": "Insufficient Balance (request_id: 2c4ec545-4905-4c9d-a303-ce1ce61aff49)",
-      "code": "ACCOUNT_QUOTA",
-      "status": 402,
-      "requestId": "2c4ec545-4905-4c9d-a303-ce1ce61aff49",
-      "traceId": "79d6872892d4d23dc58a620ac9219017"
-    }
+    "kind": "completed"
   },
-  "steps": 0,
+  "steps": 5,
   "usage": {
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "cacheReadTokens": 0,
+    "inputTokens": 25395,
+    "outputTokens": 2050,
+    "cacheReadTokens": 133632,
     "cacheWriteTokens": 0,
-    "totalTokens": 0
+    "totalTokens": 161077
   },
-  "toolCalls": [],
-  "toolCounts": {},
-  "deniedCount": 0,
-  "finalAnswer": "",
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Recurse -File | Where-Object { $_.FullName -notmatch '\\\\(node_modules|\\.git|graphify-out)\\\\' } | Select-Object -ExpandProperty FullName"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "glob",
+      "input": {
+        "pattern": "**/*"
+      },
+      "status": "error",
+      "resultChars": 362,
+      "denied": true
+    },
+    {
+      "tool": "graphify_query_graph",
+      "input": {},
+      "status": "completed",
+      "resultChars": 6580,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\guard.ts"
+      },
+      "status": "completed",
+      "resultChars": 8188,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\prompt.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src",
+        "pattern": "registerGraphifyGuard|registerGraphifyPrompt|guard\\.mode|nudgeCap"
+      },
+      "status": "completed",
+      "resultChars": 3076,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\docs\\CONTRACTS.md"
+      },
+      "status": "completed",
+      "resultChars": 6930,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1503,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "glob": 1,
+    "graphify_query_graph": 1,
+    "read": 4,
+    "grep": 1
+  },
+  "deniedCount": 1,
+  "finalAnswer": "**Prompt guidance**\n- Registered on `ctx.systemPrompt` only when `enablePromptSection` is truthy (`src/index.ts:184`, `src/prompt.ts:156-167`). The section is named `graphify:guidance` and has `order: 250` (`src/prompt.ts:143-145`).\n- Rendered dynamically: `text(context)` resolves the session project from the assembly context and returns `''` unless that project has a graph, so graph-less projects get no injection (`src/prompt.ts:63-70`, `146-149`). Text varies with `toolPrefix` and `toolMode: compact`, and adds an auto-index note when `autoIndex.mode` is `auto`/`watch` (`src/prompt.ts:42-60`, `88-99`, `108-125`).\n\n**Read-first guard**\n- Always registered on `tools/pre-execute` unless disabled (`src/index.ts:189`, `src/guard.ts:588-594`, `826`). Default is `{ mode: 'soft', nudgeCap: 3 }` (`src/guard.ts:70`, `src/config.ts:218`).\n- Intercepted tools: `read`, `grep`, `glob` (file tools) and `bash`, `pwsh` (shell tools) (`src/guard.ts:79-82`, `244-246`). It only triggers when a session `cwd` exists, a project with a graph resolves, the target stays inside the project root and outside `graphify-out`, shell commands are conservative single read/search commands, and graph freshness is `fresh` (`src/guard.ts:685-708`, `481-526`; `glob` patterns naming `graphify-out` are excluded, `507-510`).\n- **Soft mode:** always allows; injects at most `guard.nudgeCap` reminders per session via `agent.inject`; injection failures are silent (`src/guard.ts:780-803`, `711-745`).\n- **Strict mode:** denies the first eligible intercepted call per session once, then allows; writes are never blocked (`src/guard.ts:778-790`, `145-149`).\n\n**Inactive when**\n- `guard.mode` is `off`/invalid, `ctx.on` is missing, or listener registration fails (`src/guard.ts:590-594`, `194-199`, `826-830`). Per call it also stands down when the tool is untargeted, the nudge cap is reached/`inject` is unavailable, strict already denied, no project/graph resolves, the path is outside the project or inside `graphify-out`, or the graph is not fresh (`src/guard.ts:775-784`, `685-708`). It fails open, preserves other listeners' non-allow decisions, and awaits `next()` first (`src/guard.ts:747-761`, `805-808`).",
   "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphModified": false,
   "workspaceDirtyBefore": "",
   "workspaceDirtyAfter": "",
-  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: 2c4ec545-4905-4c9d-a303-ce1ce61aff49)\n",
-  "eventsCount": 6
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 36
 }

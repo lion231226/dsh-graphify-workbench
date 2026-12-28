@@ -7,38 +7,146 @@
   "model": "deepseek-account/deepseek-flash",
   "profile": "gwb-eval-c3",
   "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3",
-  "startedAt": "2026-12-28T18:41:29.355Z",
-  "endedAt": "2026-12-28T18:41:33.562Z",
-  "durationMs": 4207,
-  "exitCode": 1,
+  "startedAt": "2026-12-28T18:53:49.428Z",
+  "endedAt": "2026-12-28T18:54:08.555Z",
+  "durationMs": 19127,
+  "exitCode": 0,
   "timedOut": false,
   "reason": {
-    "kind": "error",
-    "error": {
-      "message": "Insufficient Balance (request_id: 859c3f21-1761-4660-b641-e62dd37abb2e)",
-      "code": "ACCOUNT_QUOTA",
-      "status": 402,
-      "requestId": "859c3f21-1761-4660-b641-e62dd37abb2e",
-      "traceId": "c38e15c7c958ab94f1415e7c6bb2befe"
-    }
+    "kind": "completed"
   },
-  "steps": 0,
+  "steps": 7,
   "usage": {
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "cacheReadTokens": 0,
+    "inputTokens": 22006,
+    "outputTokens": 2191,
+    "cacheReadTokens": 157312,
     "cacheWriteTokens": 0,
-    "totalTokens": 0
+    "totalTokens": 181509
   },
-  "toolCalls": [],
-  "toolCounts": {},
-  "deniedCount": 0,
-  "finalAnswer": "",
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Mode,Name; Write-Output '---'; Get-ChildItem -Recurse -File -Depth 2 | Where-Object { $_.FullName -notmatch 'node_modules|\\.git\\\\' } | Select-Object -First 80 -ExpandProperty FullName"
+      },
+      "status": "completed",
+      "resultChars": 7262,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "fresh|stale"
+      },
+      "status": "error",
+      "resultChars": 362,
+      "denied": true
+    },
+    {
+      "tool": "graphify_query_graph",
+      "input": {},
+      "status": "completed",
+      "resultChars": 6659,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 2963,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "autoUpdateBlockReason|requires-full-refresh|autoUpdateEligible"
+      },
+      "status": "completed",
+      "resultChars": 1431,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 4156,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/tools.ts"
+      },
+      "status": "completed",
+      "resultChars": 6434,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "full refresh|full rebuild|full graph rebuild|graphify_build.*full|full build"
+      },
+      "status": "completed",
+      "resultChars": 3188,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/status.ts"
+      },
+      "status": "completed",
+      "resultChars": 4487,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "docs",
+        "pattern": "full refresh|full rebuild|full build|auto-update|autoUpdate"
+      },
+      "status": "completed",
+      "resultChars": 1902,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "grep": 4,
+    "graphify_query_graph": 1,
+    "read": 6
+  },
+  "deniedCount": 1,
+  "finalAnswer": "The plugin determines freshness in `checkGraphFreshness` (`src/freshness.ts:651`). With no graph it returns `unknown` (`:655-660`). Otherwise it checks in order: durable index metadata first (`:675-699`), then a git heuristic (`:701-712`), then a filesystem fallback (`:714-719`). With v3 metadata, a graph is `fresh` only if HEAD and the working-tree fingerprint match, or the per-path content baseline shows zero changed sources (`:795-818`); HEAD/tree/branch changes (`:740-782`), an incomplete baseline (`:787-793`), or changed files (`:820-832`) make it `stale`. V2/V1 metadata uses fingerprint or uncommitted-file checks (`:839-900`); without metadata, uncommitted files or commits newer than `graph.json` mark it stale (`:922-958`).\n\nIncremental auto-refresh eligibility (`evaluateAutoUpdateEligibility`, `:1358`) requires the canonical `graphify-out/graph.json` target (`:1366-1371`), trustworthy v3 metadata (`:1373-1383`), a complete change inventory (`:1385-1392`), and every changed file having a proven code extension (`:20-36`, `:62-68`, `:1394-1405`). Any non-code change yields `requires-full-refresh` (`:1399-1404`).\n\nThe plugin therefore never auto-runs a full extraction; it only notices and logs the block (`src/auto-index.ts:884-892`, `src/tools.ts:167-172`; `docs/AUTO-INDEX.md:23`). The user must run a full build/refresh — `/graphify build` or `graphify .` (`src/status.ts:240-242`), `mode: \"full\"` (`src/prompt.ts:111`), or the “全面抽取” button / `/graphify build full` (`docs/AUTO-INDEX.md:97`).",
   "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphModified": false,
   "workspaceDirtyBefore": "",
   "workspaceDirtyAfter": "",
-  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: 859c3f21-1761-4660-b641-e62dd37abb2e)\n",
-  "eventsCount": 6
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 50
 }

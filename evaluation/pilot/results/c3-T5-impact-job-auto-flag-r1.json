@@ -7,38 +7,220 @@
   "model": "deepseek-account/deepseek-flash",
   "profile": "gwb-eval-c3",
   "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3",
-  "startedAt": "2026-12-28T18:41:37.948Z",
-  "endedAt": "2026-12-28T18:41:47.411Z",
-  "durationMs": 9463,
-  "exitCode": 1,
+  "startedAt": "2026-12-28T18:54:33.555Z",
+  "endedAt": "2026-12-28T18:55:02.281Z",
+  "durationMs": 28726,
+  "exitCode": 0,
   "timedOut": false,
   "reason": {
-    "kind": "error",
-    "error": {
-      "message": "Insufficient Balance (request_id: 37baa62c-97b4-4454-a230-cd65134e646a)",
-      "code": "ACCOUNT_QUOTA",
-      "status": 402,
-      "requestId": "37baa62c-97b4-4454-a230-cd65134e646a",
-      "traceId": "b6af8095712b16a50a9d071501216c83"
-    }
+    "kind": "completed"
   },
-  "steps": 0,
+  "steps": 11,
   "usage": {
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "cacheReadTokens": 0,
+    "inputTokens": 18682,
+    "outputTokens": 4026,
+    "cacheReadTokens": 261632,
     "cacheWriteTokens": 0,
-    "totalTokens": 0
+    "totalTokens": 284340
   },
-  "toolCalls": [],
-  "toolCounts": {},
-  "deniedCount": 0,
-  "finalAnswer": "",
+  "toolCalls": [
+    {
+      "tool": "graphify_status",
+      "input": {},
+      "status": "completed",
+      "resultChars": 736,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "BuildJobManager|def start|\\.start\\("
+      },
+      "status": "error",
+      "resultChars": 362,
+      "denied": true
+    },
+    {
+      "tool": "graphify_lookup",
+      "input": {
+        "action": "def",
+        "name": "BuildJobManager.start"
+      },
+      "status": "completed",
+      "resultChars": 281,
+      "denied": false
+    },
+    {
+      "tool": "graphify_query_graph",
+      "input": {},
+      "status": "completed",
+      "resultChars": 1133,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "buildJobs\\.start|BuildJobManager|\\.start\\("
+      },
+      "status": "completed",
+      "resultChars": 7072,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 5948,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test",
+        "pattern": "auto: true|Automatic run|reuseCachedPlan|AI scope review|AI review|jobs\\.start"
+      },
+      "status": "completed",
+      "resultChars": 1557,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 2611,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\build-jobs.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2776,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3224,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test",
+        "pattern": "start\\(.*auto|start:\\s*\\(|start\\(root|start\\(projectRoot|start\\(.*mode"
+      },
+      "status": "completed",
+      "resultChars": 814,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\auto-build-e2e.test.ts",
+        "pattern": "auto|Automatic|reuse|AI"
+      },
+      "status": "completed",
+      "resultChars": 1644,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\lib\\build-jobs.js"
+      },
+      "status": "completed",
+      "resultChars": 3555,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\lib\\types\\build-jobs.d.ts"
+      },
+      "status": "completed",
+      "resultChars": 1644,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\test\\auto-build-e2e.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 3506,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\web-routes.ts"
+      },
+      "status": "completed",
+      "resultChars": 1259,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\build-jobs.ts",
+        "pattern": "auto"
+      },
+      "status": "completed",
+      "resultChars": 607,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\scope.ts",
+        "pattern": "reuseCachedPlan"
+      },
+      "status": "completed",
+      "resultChars": 184,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3\\src\\scope.ts"
+      },
+      "status": "completed",
+      "resultChars": 2672,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "graphify_status": 1,
+    "grep": 7,
+    "graphify_lookup": 1,
+    "graphify_query_graph": 1,
+    "read": 10
+  },
+  "deniedCount": 1,
+  "finalAnswer": "**Production callers touched**\n- `src/auto-index.ts:913` passes `{ auto: true }`; its compiled counterpart `lib/auto-index.js:807` does too.\n- `src/web-routes.ts:1027` passes only two arguments, so it is unaffected.\n- The implementation and shipped declaration would also change: `src/build-jobs.ts:297`, `lib/build-jobs.js:201`, `lib/types/build-jobs.d.ts:73`.\n\n**Tests touched**\n- `test/build-jobs.test.ts:431` calls `start(root, 'update', { auto: true })` and asserts the automatic-run log and LLM-free scope options (`test/build-jobs.test.ts:413-441`).\n- `test/auto-index.test.ts:1221` defines a fake `jobs.start` accepting `options?.auto`, and `test/auto-index.test.ts:1251` asserts `auto: true` is passed.\n- `test/auto-build-e2e.test.ts` uses the shared manager but disables scope (`test/auto-build-e2e.test.ts:109`), so it does not pass the third argument directly.\n\n**Behavior lost**\nWithout `options.auto`, `ActiveJob.auto` is no longer set (`src/build-jobs.ts:312`), so `run()` cannot identify automatic jobs. Consequently:\n- The log line `[scope] Automatic run: reusing the cached scope plan without AI review.` is never emitted (`src/build-jobs.ts:458-460`; asserted at `test/build-jobs.test.ts:435`).\n- AI scope review is no longer disabled: `scopeAi` remains the configured value instead of `{ ...scopeAi, enabled: false }` (`src/build-jobs.ts:457`), so automatic builds may invoke the LLM reviewer, violating the documented LLM-free guarantee (`src/build-jobs.ts:454-456`; `src/auto-index.ts:911-913`).\n- `planScope` is no longer called with `reuseCachedPlan: true` (`src/build-jobs.ts:465`), so a cached plan is reused only when the inventory signature/AI options still match (`src/scope.ts:628-633`), meaning inventory drift triggers re-analysis (and possibly AI review) instead of deterministic reuse.",
   "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphModified": false,
   "workspaceDirtyBefore": "",
   "workspaceDirtyAfter": "",
-  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: 37baa62c-97b4-4454-a230-cd65134e646a)\n",
-  "eventsCount": 6
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 78
 }

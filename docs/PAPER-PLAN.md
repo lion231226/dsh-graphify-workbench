@@ -1,8 +1,8 @@
 # 论文与发布计划（arXiv / FSE 2027 Tool Demos / AEE 2027）
 
-> **状态（2026-12-29 更新）：规划中，尚未投稿、尚未创建 arXiv 账号/背书、尚未写论文。Pilot 已部分执行（15/24 有效；9 个因账号余额耗尽失败，C3 无有效数据），确认性主实验尚未开始。** 本文把“把插件做成 Agent-first + 自动新鲜图谱 + 严格测量 token 节省 → 发 arXiv（`archive`）→ 视结果投 workshop/tool track”落成可执行计划。所有日期以 2026-12-29（Asia/Shanghai）为基准；arXiv/会议规则可能变化，行动前以官方页面为准。
+> **状态（2026-12-29 更新）：规划中，尚未投稿、尚未创建 arXiv 账号/背书、尚未写论文。Pilot 已按设计完成（24/24 有效，C0–C3 各 6 题）；第一次电池 15 个后因账号余额耗尽失败 9 个，充值后用 `--resume` 只补跑这 9 个并全部完成（前 15 个结果未改动；历史见 RESULTS §3 / DESIGN §8）。确认性主实验尚未开始。** 本文把“把插件做成 Agent-first + 自动新鲜图谱 + 严格测量 token 节省 → 发 arXiv（`archive`）→ 视结果投 workshop/tool track”落成可执行计划。所有日期以 2026-12-29（Asia/Shanghai）为基准；arXiv/会议规则可能变化，行动前以官方页面为准。
 >
-> **当前事实边界**：可引用的只有 [evaluation/pilot/RESULTS.md](../evaluation/pilot/RESULTS.md) 中的 pilot 描述性数据（15 个有效运行；C2 仅 T1–T3；无 C3）。这些**不是**论文主结果：不能写成“自动新鲜图省 X% token”，不能写成严格守卫有效/无效，也不能估算美元节省。论文结果表在主实验、预注册与盲评完成前保持空白。
+> **当前事实边界**：可引用的只有 [evaluation/pilot/RESULTS.md](../evaluation/pilot/RESULTS.md) 中的 pilot 描述性数据（24 个有效运行；6 个作者任务；每格单次；作者单人非盲评分；自评仓库）。这些**不是**论文主结果：pilot 中 C2 对 C1 在 5/6 任务更低（中位差 −52,133 tokens，合计 −30.4%），C2 对 C0 方向混合（中位差 +2,974，3 低/3 高），C3 对 C2 在 4/6 任务更高（中位差 +65,055，合计 +42.1%，质量无提升、rubric 天花板 118/120）——但这些都不能写成普适的“自动新鲜图省 X% token”或“strict 守卫一定更贵/更准”，不能估算美元节省，也不能当作主实验结果。论文结果表在主实验、预注册、重复与盲评完成前保持空白；pilot 数字最多作为动机/假设与工程经济学的初步观察，并须标注 pilot 与单次重复。
 
 ## 1. 定位（先定调，避免过度声称）
 
@@ -160,10 +160,10 @@
 
 - [ ] arXiv 账号/个人资料/背书请求：**未开始**。
 - [ ] 预注册（OSF/AsPredicted）：未开始。
-- [x] Pilot harness 与 pilot：**部分完成**（2026-12-29）：`evaluation/scripts/` 已实现 prepare/run/summarize，pilot 任务/评分/结果在 `evaluation/pilot/`。**15/24 有效（C0 6/6、C1 6/6、C2 3/6、C3 0/6）**；9 个运行因 `ACCOUNT_QUOTA: Insufficient Balance` 失败并保留在 `results/`/`traces/`。缺的 9 个 cell 可用 `run-pilot.mjs --resume` 补跑（需先充值）；**不要**把残缺 pilot 当主结果。
+- [x] Pilot harness 与 pilot：**按设计完成（24/24 有效，2026-12-29）**：`evaluation/scripts/` 已实现 prepare/run/summarize（含 `--resume`），pilot 任务/评分/结果在 `evaluation/pilot/`。**C0 6/6、C1 6/6、C2 6/6、C3 6/6**。第一次电池完成 15 个后，9 个因 `ACCOUNT_QUOTA: Insufficient Balance` 失败；充值后 `--resume` 仅补跑那 9 个并全部成功，前 15 个结果未改动；最终无失败运行（历史见 RESULTS §3 / DESIGN §8）。**pilot 仍只是探索性、单次、自评、非盲评分，不能当主结果。**
 - [ ] 确认性主实验（24–30 任务、3 次重复、外部仓库、预注册、双盲评分）：**未开始**；预算/模型/规模/评分人力/载体/时间窗待用户拍板（`docs/EVALUATION.md` §13）。
 - [ ] 主实验任务/外部仓库/价格表/独立真值工具链：未创建；pilot 只有 6 个作者任务与手写真值（自评，已披露）。
 - [ ] 论文/LaTeX 骨架/图表/参考文献：未写。
 - [ ] Zenodo 归档：未开始。
 - [ ] FSE 2027 Tool Demos / AEE 2027 投稿：未提交；截止与政策需以官网为准。
-- [ ] 任何确证性结果数字：**没有**。仓库当前只有 pilot 描述性数据（见 `evaluation/pilot/RESULTS.md`），且 pilot 不完整（缺 C3、C2 缺 T4–T6）。论文结果表/摘要中的效应数字一律留空，直到主实验按协议完成。
+- [ ] 任何确证性结果数字：**没有**。仓库当前只有完整的 pilot 描述性数据（见 `evaluation/pilot/RESULTS.md`；24/24、6 题、单次、单评分者、非盲、自评仓库）。论文结果表/摘要中的效应数字一律留空，直到主实验按协议完成；pilot 的方向性观察（新鲜 vs 过期、strict vs soft）只可作为研究动机与待检验假设，不能作为论文主结论。

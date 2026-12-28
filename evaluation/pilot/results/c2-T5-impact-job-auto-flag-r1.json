@@ -7,38 +7,175 @@
   "model": "deepseek-account/deepseek-flash",
   "profile": "gwb-eval-c2",
   "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c2",
-  "startedAt": "2026-12-28T18:41:02.204Z",
-  "endedAt": "2026-12-28T18:41:10.168Z",
-  "durationMs": 7964,
-  "exitCode": 1,
+  "startedAt": "2026-12-28T18:52:25.640Z",
+  "endedAt": "2026-12-28T18:52:46.586Z",
+  "durationMs": 20946,
+  "exitCode": 0,
   "timedOut": false,
   "reason": {
-    "kind": "error",
-    "error": {
-      "message": "Insufficient Balance (request_id: de915bd7-b89b-456f-8ebd-3d69bfb0a9c5)",
-      "code": "ACCOUNT_QUOTA",
-      "status": 402,
-      "requestId": "de915bd7-b89b-456f-8ebd-3d69bfb0a9c5",
-      "traceId": "ae5bb339fa8a359d9ed17ce0a83760dc"
-    }
+    "kind": "completed"
   },
-  "steps": 0,
+  "steps": 6,
   "usage": {
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "cacheReadTokens": 0,
+    "inputTokens": 16284,
+    "outputTokens": 2078,
+    "cacheReadTokens": 120704,
     "cacheWriteTokens": 0,
-    "totalTokens": 0
+    "totalTokens": 139066
   },
-  "toolCalls": [],
-  "toolCounts": {},
+  "toolCalls": [
+    {
+      "tool": "graphify_status",
+      "input": {},
+      "status": "completed",
+      "resultChars": 736,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "BuildJobManager"
+      },
+      "status": "completed",
+      "resultChars": 6009,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "\\.start\\("
+      },
+      "status": "completed",
+      "resultChars": 254,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "\\.start\\("
+      },
+      "status": "completed",
+      "resultChars": 698,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 5948,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 3064,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/build-jobs.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2623,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/web-routes.ts"
+      },
+      "status": "completed",
+      "resultChars": 2025,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test",
+        "pattern": "reuseCachedPlan|Automatic run|auto: true|auto:true|LLM-free|LLM free|AI review"
+      },
+      "status": "completed",
+      "resultChars": 1265,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/build-jobs.ts",
+        "pattern": "auto\\??:|auto:|persist\\(|interface ActiveJob"
+      },
+      "status": "completed",
+      "resultChars": 583,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test/auto-index.test.ts",
+        "pattern": "planScope|scopeAi|auto"
+      },
+      "status": "completed",
+      "resultChars": 5176,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "test/auto-build-e2e.test.ts",
+        "pattern": "\\.start\\(|auto: true|Automatic run|reuseCachedPlan"
+      },
+      "status": "completed",
+      "resultChars": 16,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 960,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/auto-index.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 2296,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "graphify_status": 1,
+    "grep": 7,
+    "read": 7
+  },
   "deniedCount": 0,
-  "finalAnswer": "",
+  "finalAnswer": "**Production callers**\n- `src/auto-index.ts:913` — the only production caller passing `{ auto: true }`; it would need to become `this.jobs.start(request.projectRoot, request.mode as BuildJobMode)`. The comment at `src/auto-index.ts:911-912` also describes the lost behavior.\n- `src/web-routes.ts:1027` already calls `start(allowed.path, mode)` with two args, so it needs no change.\n\n**Tests**\n- `test/build-jobs.test.ts:413-446` — the dedicated auto-job test uses `manager.start(root, 'update', { auto: true })` (431), asserts `{ aiEnabled: false, reuse: true }` from `planScope` (434), the log regex (435), and compares against a manual start (437-441). It would need rework or removal.\n- `test/auto-index.test.ts:1216-1256` — mock `start` accepts `options` and records `auto` (1221-1222), and the assertion expects `auto: true` (1251). Both the mock signature and assertion need updating.\n- Other `start` calls in `test/build-jobs.test.ts` (97, 139, 168, 224, 258, 292, 311, 349) use only two arguments; `test/auto-build-e2e.test.ts` never calls `start` with the options argument.\n\n**Behavior lost** (when `job.auto` is always false)\n- The log line `[scope] Automatic run: reusing the cached scope plan without AI review.` at `src/build-jobs.ts:458-460`.\n- AI scope review suppression: `scopeAi = { ...scopeAi, enabled: false }` at `src/build-jobs.ts:457` disappears, so automatic runs use the configured reviewer (enabled by default, `test/build-jobs.test.ts:456-459`) and may call an LLM.\n- Cached scope reuse: `reuseCachedPlan: job.auto` at `src/build-jobs.ts:465` becomes false, so `planWorkspaceScope` refreshes the plan instead of reusing the cache, even when only the inventory drifted (documented at `src/build-jobs.ts:454-456`). Automatic runs therefore become potentially LLM-driven, matching the manual path.",
   "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphModified": false,
   "workspaceDirtyBefore": "",
   "workspaceDirtyAfter": "",
-  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: de915bd7-b89b-456f-8ebd-3d69bfb0a9c5)\n",
-  "eventsCount": 6
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 53
 }

@@ -8,8 +8,8 @@ This directory holds the **measured** side of the project. The full protocol is 
 | --- | --- |
 | Protocol (`docs/EVALUATION.md`) | Draft written; **not pre-registered** on OSF/AsPredicted yet |
 | Harness (`evaluation/scripts/`) | Working: `prepare-pilot.mjs`, `run-pilot.mjs`, `dsh-command.mjs`, `summarize-pilot.mjs` |
-| **Pilot** (`evaluation/pilot/`) | **Partially executed: 15 of 24 planned runs valid** — C0 6/6, C1 6/6, C2 3/6, **C3 0/6**. Planned 6 tasks × 4 conditions × 1 run on the plugin repository itself (head `3d327e2`, stale base `c694741`). 9 runs (`c2-T4`..`c2-T6`, all six `c3` runs) failed with `ACCOUNT_QUOTA: Insufficient Balance` and are retained but excluded from comparisons. Results, grading and a pilot report are in `evaluation/pilot/` |
-| Pilot completion | **Blocked on account balance.** Top up the DeepSeek account, then run `node evaluation/scripts/run-pilot.mjs --resume` to retry the 9 missing cells without overwriting the 15 valid ones. Do not start the confirmatory study on a partial pilot |
+| **Pilot** (`evaluation/pilot/`) | **Complete as planned: 24 of 24 runs valid** — C0 6/6, C1 6/6, C2 6/6, C3 6/6. 6 tasks × 4 conditions × 1 run on the plugin repository itself (head `3d327e2`, stale base `c694741`). The first battery stopped after 15 runs with `ACCOUNT_QUOTA: Insufficient Balance`; after a top-up the 9 failed cells (`c2-T4`..`c2-T6`, `c3-T1`..`c3-T6`) were resumed with `--resume` and completed, leaving the 15 earlier results unchanged (history in DESIGN §8 / RESULTS §3). Results, grading and the report are in `evaluation/pilot/` |
+| Pilot completion | **Done (24/24) as of 2026-12-29; pilot only.** No further cells are outstanding. The confirmatory study below has not started |
 | Confirmatory main study (24–30 tasks, 3 repeats, external repos, pre-registered, blind dual grading) | **Not started** — needs budget/model/raters decisions (see protocol §13) |
 | USD costs | Not computed for the pilot: the `deepseek-account/deepseek-flash` route exposes token usage but no per-token price sheet on this machine. Pilot reports token components only; **no dollar or percentage-savings headline is claimed** |
 
@@ -61,7 +61,7 @@ Notes:
 
 - `prepare-pilot.mjs` and `run-pilot.mjs` work under `%TEMP%\gwb-eval-home` and `%TEMP%\gwb-eval-work` by default (`--home-dir`, `--work-dir` override). The isolated home contains a copy of the credential file; delete both temp directories after use.
 - `run-pilot.mjs` backs up and restores the real `~/.dsh/graphify-workbench/auto-index-state.json` because the plugin's default baseline path resolves against the OS home, not `DSH_HOME`.
-- `run-pilot.mjs` writes each result immediately after the run and restores the condition graph if a run modified it. `--resume` skips a run only when its existing result JSON has `exitCode: 0`, no timeout and a non-empty final answer; failed runs are retried. The 9 quota failures from the 2026-12-29 battery were produced when the account route returned `ACCOUNT_QUOTA: Insufficient Balance`; they are listed in RESULTS.md §3 and are not zero-cost observations.
+- `run-pilot.mjs` writes each result immediately after the run and restores the condition graph if a run modified it. `--resume` skips a run only when its existing result JSON has `exitCode: 0`, no timeout and a non-empty final answer; failed runs are retried. The 2026-12-29 battery initially had 9 quota failures; after the account was topped up, `--resume` completed exactly those 9 cells. The final dataset has no failed runs; the history and the excluded partial tokens are recorded in RESULTS.md §3 and DESIGN.md §8.
 - The pilot **freezes `autoIndex.mode: "off"` in all graph conditions** so no background build can modify the graph or add files mid-run. Graphs are prepared and freshness-verified by the harness before each run. Auto-indexing itself is covered by the plugin's unit/integration tests and `verify/VERIFICATION-v0.3.0.md`, not by this agent-facing pilot.
 - Condition profiles (isolated `DSH_HOME/profiles/`):
   - `gwb-eval-c0`: graphify plugin **not** installed; no graph → no prompt guidance, no graph tools, no guard.
@@ -72,9 +72,9 @@ Notes:
 
 ## What this pilot is and is not
 
-It **is** a real end-to-end smoke/pilot of the measurement pipeline and an initial paired comparison on the author's 6 tasks — **as far as the 15 valid runs go**:
+It **is** a real end-to-end validation of the measurement pipeline and a complete paired pilot on the author's 6 tasks (24/24 runs):
 
-- It checks that the workspace states are actually different (fresh vs stale graph; C0 has no plugin surface), that token usage is captureable per step, and that tools/answers behave sanely.
-- It yields preliminary observed token/tool/correctness differences on this repository and model snapshot for C0, C1 and (T1–T3 only) C2. **C3 (strict guard) has no valid measured run**; the strict guard was only exercised by a separate harness probe, and no C3 cost/benefit claim is made.
+- It checks that the workspace states are actually different (fresh vs stale graph; C0 has no plugin surface) and that the guard manipulation fired (C3: one denial in each of 6 runs; C0/C1/C2: none), that token usage is captureable per step, and that tools/answers behave sanely.
+- It yields preliminary observed token/tool/correctness differences on this repository and model snapshot for all four conditions. The main descriptive patterns are: C2 fresh < C1 stale on 5/6 tasks (median −52,133 tokens; sum −30.4%); C2 vs C0 no consistent saving (median +2,974; 3 tasks each way); C3 strict > C2 soft on 4/6 tasks (median +65,055; sum +42.1%); rubric at ceiling (118/120 fact hits). See RESULTS.md and interpretation.md for the full, constrained reading.
 
 It is **not** the confirmatory study: 6 tasks on the plugin's own repository, one author-authored task set and one non-blind rater (the plugin author), one repeat, no pre-registration, no external repositories, no USD pricing. Results must be labelled **pilot / exploratory** and cannot support general claims such as “X% token savings”. See `pilot/DESIGN.md` and `pilot/RESULTS.md` for what is actually reported.

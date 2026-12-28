@@ -7,40 +7,23 @@
   "model": "deepseek-account/deepseek-flash",
   "profile": "gwb-eval-c2",
   "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c2",
-  "startedAt": "2026-12-28T18:40:51.998Z",
-  "endedAt": "2026-12-28T18:41:01.799Z",
-  "durationMs": 9801,
-  "exitCode": 1,
+  "startedAt": "2026-12-28T18:51:59.255Z",
+  "endedAt": "2026-12-28T18:52:25.351Z",
+  "durationMs": 26096,
+  "exitCode": 0,
   "timedOut": false,
   "reason": {
-    "kind": "error",
-    "error": {
-      "message": "Insufficient Balance (request_id: 649263ed-af6d-4215-a7e7-ffd1317406cb)",
-      "code": "ACCOUNT_QUOTA",
-      "status": 402,
-      "requestId": "649263ed-af6d-4215-a7e7-ffd1317406cb",
-      "traceId": "a46e0ed2d7810e72557fa654dbda9958"
-    }
+    "kind": "completed"
   },
-  "steps": 1,
+  "steps": 5,
   "usage": {
-    "inputTokens": 3794,
-    "outputTokens": 115,
-    "cacheReadTokens": 12032,
+    "inputTokens": 11815,
+    "outputTokens": 2706,
+    "cacheReadTokens": 103296,
     "cacheWriteTokens": 0,
-    "totalTokens": 15941
+    "totalTokens": 117817
   },
   "toolCalls": [
-    {
-      "tool": "graphify_lookup",
-      "input": {
-        "action": "def",
-        "name": "planWorkspaceScope"
-      },
-      "status": "completed",
-      "resultChars": 208,
-      "denied": false
-    },
     {
       "tool": "grep",
       "input": {
@@ -49,19 +32,118 @@
       "status": "completed",
       "resultChars": 6433,
       "denied": false
+    },
+    {
+      "tool": "graphify_status",
+      "input": {},
+      "status": "completed",
+      "resultChars": 736,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/scope.ts"
+      },
+      "status": "completed",
+      "resultChars": 6004,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 5001,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/web-routes.ts"
+      },
+      "status": "completed",
+      "resultChars": 4882,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/scope.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 4631,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/build-jobs.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 4048,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "auto: true|\\.start\\("
+      },
+      "status": "completed",
+      "resultChars": 1063,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "test/host-llm.test.ts"
+      },
+      "status": "completed",
+      "resultChars": 1703,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/scope.ts"
+      },
+      "status": "completed",
+      "resultChars": 2420,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src/scope.ts",
+        "pattern": "reuseCachedPlan"
+      },
+      "status": "completed",
+      "resultChars": 184,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1579,
+      "denied": false
     }
   ],
   "toolCounts": {
-    "graphify_lookup": 1,
-    "grep": 1
+    "grep": 3,
+    "graphify_status": 1,
+    "read": 8
   },
   "deniedCount": 0,
-  "finalAnswer": "",
+  "finalAnswer": "**Where `reuseCachedPlan` lives**\n\n- Declared in `ScopePlanOptions` at `src/scope.ts:80`; used only in the cache check at `src/scope.ts:630` (`options.reuseCachedPlan === true || cacheReusable(...)`), inside the `!options.force` block `src/scope.ts:628-633`. `lib/scope.js:500` is the built mirror.\n- Passed by `BuildJobManager.run`: `reuseCachedPlan: job.auto` at `src/build-jobs.ts:465` (mirror `lib/build-jobs.js:370`), with `ai.enabled` forced false for auto jobs at `src/build-jobs.ts:457-459`.\n- Auto jobs originate in `AutoIndex`/`execute` with `{ auto: true }` at `src/auto-index.ts:913`.\n- Manual paths never set it: the web build job `src/web-routes.ts:1027`, and `POST /api/scope/plan` passes `force: true` only, `src/web-routes.ts:1066-1070`.\n\n**What changes**\n\n- Automatic builds: still LLM-free (`ai.enabled=false`), but when the inventory signature changes, `planWorkspaceScope` no longer returns the cached plan; it reruns deterministic rules (`src/scope.ts:625-648`) and writes a new plan/signature (`src/scope.ts:535-541`), potentially dropping AI-derived excludes from the stale plan. The log at `src/build-jobs.ts:459` becomes misleading.\n- Manual builds: unchanged — `reuseCachedPlan` was already false; signature-unchanged still reuses via `cacheReusable` (`src/scope.ts:550-558`, `src/scope.ts:630`), signature-changed already recomputed rules+AI.\n\n**Tests affected**\n\n- `test/scope.test.ts:408-456` fails: assertions at `446` (model calls stay 1), `447` (stale signature), `448` (stale AI exclude).\n- `test/build-jobs.test.ts:413-446` still passes as long as the option is passed (it injects a fake `planScope` and only checks flags at `426`, `434`, `440`); it would break if the option were removed from the type.\n- Docs/verification claims would go stale: `CHANGELOG.md:13`, `docs/AUTO-INDEX.md:108`, `verify/VERIFICATION-v0.3.0.md:16,90-91`.",
   "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphModified": false,
   "workspaceDirtyBefore": "",
   "workspaceDirtyAfter": "",
-  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: 649263ed-af6d-4215-a7e7-ffd1317406cb)\n",
-  "eventsCount": 13
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 44
 }

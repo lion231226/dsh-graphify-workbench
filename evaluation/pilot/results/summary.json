@@ -381,30 +381,23 @@
       "taskId": "T4-impact-scope-cache",
       "family": "F2-impact",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 9801,
-      "steps": 1,
+      "durationMs": 26096,
+      "steps": 5,
       "usage": {
-        "inputTokens": 3794,
-        "outputTokens": 115,
-        "cacheReadTokens": 12032,
+        "inputTokens": 11815,
+        "outputTokens": 2706,
+        "cacheReadTokens": 103296,
         "cacheWriteTokens": 0,
-        "totalTokens": 15941
+        "totalTokens": 117817
       },
-      "toolCalls": 2,
+      "toolCalls": 12,
       "deniedCount": 0,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 1868,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: 649263ed-af6d-4215-a7e7-ffd1317406cb)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "649263ed-af6d-4215-a7e7-ffd1317406cb",
-          "traceId": "a46e0ed2d7810e72557fa654dbda9958"
-        }
+        "kind": "completed"
       }
     },
     {
@@ -413,30 +406,23 @@
       "taskId": "T5-impact-job-auto-flag",
       "family": "F2-impact",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 7964,
-      "steps": 0,
+      "durationMs": 20946,
+      "steps": 6,
       "usage": {
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "cacheReadTokens": 0,
+        "inputTokens": 16284,
+        "outputTokens": 2078,
+        "cacheReadTokens": 120704,
         "cacheWriteTokens": 0,
-        "totalTokens": 0
+        "totalTokens": 139066
       },
-      "toolCalls": 0,
+      "toolCalls": 15,
       "deniedCount": 0,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 1821,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: de915bd7-b89b-456f-8ebd-3d69bfb0a9c5)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "de915bd7-b89b-456f-8ebd-3d69bfb0a9c5",
-          "traceId": "ae5bb339fa8a359d9ed17ce0a83760dc"
-        }
+        "kind": "completed"
       }
     },
     {
@@ -445,30 +431,23 @@
       "taskId": "T6-impact-default-auto-mode",
       "family": "F2-impact",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 5894,
-      "steps": 0,
+      "durationMs": 21531,
+      "steps": 7,
       "usage": {
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "cacheReadTokens": 0,
+        "inputTokens": 40874,
+        "outputTokens": 4018,
+        "cacheReadTokens": 244736,
         "cacheWriteTokens": 0,
-        "totalTokens": 0
+        "totalTokens": 289628
       },
-      "toolCalls": 0,
+      "toolCalls": 25,
       "deniedCount": 0,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 1662,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: 4dd909a7-f453-4c58-89da-c303ed2fba98)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "4dd909a7-f453-4c58-89da-c303ed2fba98",
-          "traceId": "6d5fd33572104e9cba04a2e41b12dad0"
-        }
+        "kind": "completed"
       }
     },
     {
@@ -477,30 +456,23 @@
       "taskId": "T1-stale-attach",
       "family": "F1-architecture",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 5132,
-      "steps": 0,
+      "durationMs": 23680,
+      "steps": 8,
       "usage": {
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "cacheReadTokens": 0,
+        "inputTokens": 34539,
+        "outputTokens": 3624,
+        "cacheReadTokens": 216576,
         "cacheWriteTokens": 0,
-        "totalTokens": 0
+        "totalTokens": 254739
       },
-      "toolCalls": 0,
-      "deniedCount": 0,
+      "toolCalls": 15,
+      "deniedCount": 1,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 1566,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: 86501aa6-27de-46ab-87d4-a18450e62b4b)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "86501aa6-27de-46ab-87d4-a18450e62b4b",
-          "traceId": "068762895afc5b6ea61d6d589ea34177"
-        }
+        "kind": "completed"
       }
     },
     {
@@ -509,30 +481,23 @@
       "taskId": "T2-guard-and-prompt",
       "family": "F1-architecture",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 6843,
-      "steps": 0,
+      "durationMs": 16750,
+      "steps": 5,
       "usage": {
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "cacheReadTokens": 0,
+        "inputTokens": 25395,
+        "outputTokens": 2050,
+        "cacheReadTokens": 133632,
         "cacheWriteTokens": 0,
-        "totalTokens": 0
+        "totalTokens": 161077
       },
-      "toolCalls": 0,
-      "deniedCount": 0,
+      "toolCalls": 8,
+      "deniedCount": 1,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 2191,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: 2c4ec545-4905-4c9d-a303-ce1ce61aff49)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "2c4ec545-4905-4c9d-a303-ce1ce61aff49",
-          "traceId": "79d6872892d4d23dc58a620ac9219017"
-        }
+        "kind": "completed"
       }
     },
     {
@@ -541,30 +506,23 @@
       "taskId": "T3-freshness-eligibility",
       "family": "F1-architecture",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 4207,
-      "steps": 0,
+      "durationMs": 19127,
+      "steps": 7,
       "usage": {
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "cacheReadTokens": 0,
+        "inputTokens": 22006,
+        "outputTokens": 2191,
+        "cacheReadTokens": 157312,
         "cacheWriteTokens": 0,
-        "totalTokens": 0
+        "totalTokens": 181509
       },
-      "toolCalls": 0,
-      "deniedCount": 0,
+      "toolCalls": 12,
+      "deniedCount": 1,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 1518,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: 859c3f21-1761-4660-b641-e62dd37abb2e)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "859c3f21-1761-4660-b641-e62dd37abb2e",
-          "traceId": "c38e15c7c958ab94f1415e7c6bb2befe"
-        }
+        "kind": "completed"
       }
     },
     {
@@ -573,30 +531,23 @@
       "taskId": "T4-impact-scope-cache",
       "family": "F2-impact",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 4013,
-      "steps": 0,
+      "durationMs": 24544,
+      "steps": 10,
       "usage": {
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "cacheReadTokens": 0,
+        "inputTokens": 38175,
+        "outputTokens": 3125,
+        "cacheReadTokens": 304000,
         "cacheWriteTokens": 0,
-        "totalTokens": 0
+        "totalTokens": 345300
       },
-      "toolCalls": 0,
-      "deniedCount": 0,
+      "toolCalls": 18,
+      "deniedCount": 1,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 1837,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: 6b49409c-db67-4941-abe9-89d340825129)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "6b49409c-db67-4941-abe9-89d340825129",
-          "traceId": "998b399b92ea20bd2a664f26ac36605a"
-        }
+        "kind": "completed"
       }
     },
     {
@@ -605,30 +556,23 @@
       "taskId": "T5-impact-job-auto-flag",
       "family": "F2-impact",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 9463,
-      "steps": 0,
+      "durationMs": 28726,
+      "steps": 11,
       "usage": {
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "cacheReadTokens": 0,
+        "inputTokens": 18682,
+        "outputTokens": 4026,
+        "cacheReadTokens": 261632,
         "cacheWriteTokens": 0,
-        "totalTokens": 0
+        "totalTokens": 284340
       },
-      "toolCalls": 0,
-      "deniedCount": 0,
+      "toolCalls": 20,
+      "deniedCount": 1,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 1819,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: 37baa62c-97b4-4454-a230-cd65134e646a)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "37baa62c-97b4-4454-a230-cd65134e646a",
-          "traceId": "b6af8095712b16a50a9d071501216c83"
-        }
+        "kind": "completed"
       }
     },
     {
@@ -637,32 +581,25 @@
       "taskId": "T6-impact-default-auto-mode",
       "family": "F2-impact",
       "repeat": 1,
-      "exitCode": 1,
+      "exitCode": 0,
       "timedOut": false,
-      "durationMs": 4024,
-      "steps": 0,
+      "durationMs": 28202,
+      "steps": 9,
       "usage": {
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "cacheReadTokens": 0,
+        "inputTokens": 34268,
+        "outputTokens": 5544,
+        "cacheReadTokens": 285952,
         "cacheWriteTokens": 0,
-        "totalTokens": 0
+        "totalTokens": 325764
       },
-      "toolCalls": 0,
-      "deniedCount": 0,
+      "toolCalls": 28,
+      "deniedCount": 1,
       "graphModified": false,
-      "answerChars": 0,
+      "answerChars": 2196,
       "reason": {
-        "kind": "error",
-        "error": {
-          "message": "Insufficient Balance (request_id: 75d33ddc-49b5-4605-8e7c-0feeae863632)",
-          "code": "ACCOUNT_QUOTA",
-          "status": 402,
-          "requestId": "75d33ddc-49b5-4605-8e7c-0feeae863632",
-          "traceId": "2a7a91c9fedb5e76bab9f421abd8dcff"
-        }
+        "kind": "completed"
       }
     }
   ],
-  "generatedAt": "2026-12-28T18:41:51.665Z"
+  "generatedAt": "2026-12-28T18:55:30.758Z"
 }

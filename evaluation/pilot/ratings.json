@@ -3,9 +3,10 @@
   "gradedAt": "2026-12-29",
   "rule": "Per-fact 0/1; 1 only when the answer states the fact's substance and grounds it in the right file/function/line. Hits are recorded only for runs that completed (exitCode 0, non-empty answer, not timed out). See GRADING.md.",
   "coverage": {
-    "validRuns": 15,
-    "failedRuns": 9,
-    "note": "c2-T4..T6 and all six c3 runs failed with ACCOUNT_QUOTA: Insufficient Balance and were not graded."
+    "validRuns": 24,
+    "failedRuns": 0,
+    "gradedRuns": 24,
+    "note": "The 9 runs that had failed with ACCOUNT_QUOTA: Insufficient Balance (c2-T4..T6 and c3-T1..T6) were resumed after the account was topped up and completed on 2026-12-29; all 24 planned runs are now valid and graded. The 15 earlier runs were kept unchanged by --resume."
   },
   "runs": {
     "c0-T1-stale-attach-r1": {
@@ -67,6 +68,42 @@
     "c2-T3-freshness-eligibility-r1": {
       "hits": [1, 1, 1, 1, 1],
       "notes": "All five facts; freshness and eligibility rules correct. That checkGraphFreshness attaches autoUpdateEligible/BlockReason at 682-687 is not named explicitly; positive 'code-only -> eligible' branch is implied by 'every changed file must have a proven code extension'; status autoUpdateBlockReason not mentioned."
+    },
+    "c2-T4-impact-scope-cache-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; option declaration (scope.ts:80), fast-path condition (630), auto job effects and tests correct. Scheduler called 'AutoIndex/execute' (actual AutoIndexScheduler.execute); line 913 correct. Correctly notes auto-index.test.ts only checks auto:true propagation and would not fail from removing the scope fast path; manual planner binding at web-routes.ts:1060-1066 not named, routes 1027/1070 covered."
+    },
+    "c2-T5-impact-job-auto-flag-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; auto and manual callers, both affected tests and all three lost behaviors (log, AI suppression, cached-plan reuse) covered. start() signature at build-jobs.ts:297 and ActiveJob.auto at 312 are not cited explicitly; the question premise supplies the option removal."
+    },
+    "c2-T6-impact-default-auto-mode-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; defaults, NOOP, tests and graph-less consequence correct. Nested debounce/interval values not enumerated; auto-index.test.ts:1494 not cited (1298-1306 given); legacy watch mode not contrasted."
+    },
+    "c3-T1-stale-attach-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; strict guard recorded denied=1 on the first grep, then graphify_status/graphify_query_graph and source reads. autoUpdateEligible/BlockReason attachment cited at freshness.ts:683-688; the code-only vs non-code eligibility criteria are not restated in this answer (they are the subject of T3)."
+    },
+    "c3-T2-guard-and-prompt-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; enablePromptSection gate present, graph gating, soft/strict, target tools, inactive conditions, tools/pre-execute, awaits next() first, preserves non-allow and fails open. Write/edit and graphify_* exclusions not explicit, but target set and 'writes are never blocked' are stated."
+    },
+    "c3-T3-freshness-eligibility-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; freshness stages and all four eligibility requirements correct, non-code -> requires-full-refresh, user remedy thorough. That checkGraphFreshness attaches autoUpdateEligible/BlockReason at 682-687 is not named; positive 'code-only -> eligible' branch implied; status autoUpdateBlockReason not mentioned."
+    },
+    "c3-T4-impact-scope-cache-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; fast path at scope.ts:630, BuildJobManager.run, AutoIndexScheduler.execute (named correctly, line 913), manual route behavior and tests. Source declaration at scope.ts:80 not cited (compiled type mirror cited instead). Correctly marks auto-index.test.ts:1251 unaffected by removing the scope fast path; manual planner binding at 1060-1066 not named."
+    },
+    "c3-T5-impact-job-auto-flag-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; start signature 297 and ActiveJob.auto 312 cited; auto/manual callers, both tests, and all three behaviors (AI suppression, log line, cached-plan reuse) covered. waitForJob not mentioned."
+    },
+    "c3-T6-impact-default-auto-mode-r1": {
+      "hits": [1, 1, 1, 1, 1],
+      "notes": "All five facts; defaults, NOOP, auto-only paths (bootstrap/attach/baseline), tests, graph-less and edit-update consequences, and legacy watch contrast. auto-index.test.ts:1494 not cited; nested debounce values not enumerated."
     }
   }
 }

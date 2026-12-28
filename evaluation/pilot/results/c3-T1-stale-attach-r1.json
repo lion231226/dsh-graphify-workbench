@@ -7,38 +7,174 @@
   "model": "deepseek-account/deepseek-flash",
   "profile": "gwb-eval-c3",
   "workspace": "C:\\Users\\81521\\AppData\\Local\\Temp\\gwb-eval-work\\workspaces\\c3",
-  "startedAt": "2026-12-28T18:41:16.739Z",
-  "endedAt": "2026-12-28T18:41:21.871Z",
-  "durationMs": 5132,
-  "exitCode": 1,
+  "startedAt": "2026-12-28T18:53:08.597Z",
+  "endedAt": "2026-12-28T18:53:32.277Z",
+  "durationMs": 23680,
+  "exitCode": 0,
   "timedOut": false,
   "reason": {
-    "kind": "error",
-    "error": {
-      "message": "Insufficient Balance (request_id: 86501aa6-27de-46ab-87d4-a18450e62b4b)",
-      "code": "ACCOUNT_QUOTA",
-      "status": 402,
-      "requestId": "86501aa6-27de-46ab-87d4-a18450e62b4b",
-      "traceId": "068762895afc5b6ea61d6d589ea34177"
-    }
+    "kind": "completed"
   },
-  "steps": 0,
+  "steps": 8,
   "usage": {
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "cacheReadTokens": 0,
+    "inputTokens": 34539,
+    "outputTokens": 3624,
+    "cacheReadTokens": 216576,
     "cacheWriteTokens": 0,
-    "totalTokens": 0
+    "totalTokens": 254739
   },
-  "toolCalls": [],
-  "toolCounts": {},
-  "deniedCount": 0,
-  "finalAnswer": "",
+  "toolCalls": [
+    {
+      "tool": "pwsh",
+      "input": {
+        "command": "Get-ChildItem -Force | Select-Object Mode,Name"
+      },
+      "status": "completed",
+      "resultChars": 497,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "scope plan|incremental auto|auto-update|auto_update|reused its scope|reuse.*scope"
+      },
+      "status": "error",
+      "resultChars": 362,
+      "denied": true
+    },
+    {
+      "tool": "graphify_status",
+      "input": {},
+      "status": "completed",
+      "resultChars": 736,
+      "denied": false
+    },
+    {
+      "tool": "graphify_query_graph",
+      "input": {
+        "mode": "bfs"
+      },
+      "status": "completed",
+      "resultChars": 8132,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "reused|scope plan|scopePlan|incremental"
+      },
+      "status": "completed",
+      "resultChars": 4958,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 7709,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/auto-index.ts"
+      },
+      "status": "completed",
+      "resultChars": 8192,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "observeWorkspaceRegistry|observeAgents|observeRoot|observeAgentPayload|AutoIndexScheduler|autoIndex"
+      },
+      "status": "completed",
+      "resultChars": 5563,
+      "denied": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "path": "src",
+        "pattern": "registerAutoIndex"
+      },
+      "status": "completed",
+      "resultChars": 463,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 7659,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/freshness.ts"
+      },
+      "status": "completed",
+      "resultChars": 5567,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/index.ts"
+      },
+      "status": "completed",
+      "resultChars": 1740,
+      "denied": false
+    },
+    {
+      "tool": "read",
+      "input": {
+        "file_path": "src/build-jobs.ts"
+      },
+      "status": "completed",
+      "resultChars": 5367,
+      "denied": false
+    }
+  ],
+  "toolCounts": {
+    "pwsh": 1,
+    "grep": 4,
+    "graphify_status": 1,
+    "graphify_query_graph": 1,
+    "read": 8
+  },
+  "deniedCount": 1,
+  "finalAnswer": "**Automatic refresh path (existing stale graph):**\n\n1. Plugin start/reload registers auto-index: `src/index.ts:190`. Startup calls `discover()` (`src/auto-index.ts:1286`), which observes workspaces/agents (`src/auto-index.ts:1220`, `src/auto-index.ts:1225`). For roots that already have a graph in `auto` mode, `observeRoot` calls `checkAttachFreshness` (`src/auto-index.ts:547-548`, also `src/auto-index.ts:510-512`).\n\n2. **Freshness/eligibility check:** `checkAttachFreshness` (`src/auto-index.ts:873`) calls `checkFreshness` (`src/auto-index.ts:878`), which in production calls `checkGraphFreshness` (`src/auto-index.ts:441-460`; `src/freshness.ts:651`). For stale graphs, `checkGraphFreshness` calls `evaluateAutoUpdateEligibility` (`src/freshness.ts:683-688`; function at `src/freshness.ts:1358`) and reports `autoUpdateEligible`/`autoUpdateBlockReason`.\n\n3. **Ineligible:** if `autoUpdateEligible === false`, it logs an info message and returns without scheduling a job (`src/auto-index.ts:884-892`). **Eligible:** it logs that the graph is stale and schedules an auto update (`src/auto-index.ts:894-896`).\n\n4. **Job mode:** `startRun` selects `'update'` because the graph exists (`src/auto-index.ts:940-943`), builds the request with `mode: 'update'` (`src/auto-index.ts:986`), and `execute` starts the shared job with `{ auto: true }` (`src/auto-index.ts:913`).\n\n5. **Exact log line:** `[scope] Automatic run: reusing the cached scope plan without AI review.` — `src/build-jobs.ts:459` (with AI disabled and cached-plan reuse at `src/build-jobs.ts:457-465`).",
   "graphHashBefore": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphHashAfter": "a3b93a4bc5267bb605cee3527a1ad36f65e6955914b1b8e78275b26df790dcef",
   "graphModified": false,
   "workspaceDirtyBefore": "",
   "workspaceDirtyAfter": "",
-  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\ndsh: ACCOUNT_QUOTA: Insufficient Balance (request_id: 86501aa6-27de-46ab-87d4-a18450e62b4b)\n",
-  "eventsCount": 6
+  "stderrTail": "[llm-deepseek-account] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)\n",
+  "eventsCount": 59
 }
