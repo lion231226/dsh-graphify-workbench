@@ -39,7 +39,7 @@
 
 1. 安装 Graphify 引擎：`uv tool install "graphifyy[mcp]==0.9.133"`。
 2. 安装本插件（Release tarball 或 `github:lion231226/dsh-graphify-workbench`）：
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz"`。
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz"`。
 3. 在会话里运行 `/graphify build code`，或打开 DSH 侧栏 **Graphify** 点 **开始构建**。图谱写入项目的 `graphify-out/`。
 
 ## 安装
@@ -47,7 +47,7 @@
 **DSH Desktop / `dsh web` 插件管理**
 
 1. 插件 → 安装插件 → 填入 GitHub Release tarball 或仓库源：
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz`
    - 或 `github:lion231226/dsh-graphify-workbench`
 2. 若不开 `autoProvision: true`，先安装上面的 Graphify 引擎。
 3. 重启/重载 DSH；对 Agent 说 `graphify_status`，或打开侧栏 **Graphify**。
@@ -55,7 +55,7 @@
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz"
 ```
 
 首次使用：让 Agent“给这个项目建图”，或跑 `/graphify build code`，或打开侧栏 **Graphify** 点 **开始构建**。
@@ -127,10 +127,10 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 
 | 组件 | 已验证 |
 | --- | --- |
-| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code` |
+| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code`；v0.2.1：在 5.5 万文件 / 35 GB 工作区上验证整工作区自动范围 + DSH 宿主模型 AI 复核、166.4 秒后台构建与切页重连、大图统计（39,410 节点 / 66 MiB） |
 | graphifyy 0.9.133 | 代码建图 / 增量更新、Wiki 导出、`graph.html` 产物、经 DSH 工具调用 `graphify_export` 与 `graphify_lookup` |
-| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（392 个测试：387 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
-| 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、CSP sandbox 下的交互图、使用真实 key 的 LLM `full` 抽取 |
+| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（394 个测试：389 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
+| 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、CSP sandbox 下的交互图、整工作区的 LLM `full` 语义抽取（大工作区上已验证纯代码建图与宿主模型范围复核，未跑文档/图片抽取） |
 
 ## 开发
 

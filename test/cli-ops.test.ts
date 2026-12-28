@@ -893,6 +893,21 @@ describe('runGraphifyCli (fake CLI child process)', () => {
     assert.ok(elapsed < 5000, `timed-out child should be killed promptly; took ${elapsed}ms`)
   })
 
+  it('treats timeoutMs 0 as no timeout instead of falling back to the short config timeout', async () => {
+    const fake = installFakeCli({ delayMs: 300 })
+    const dir = makeTempDir('gf-proj-')
+    const result = await runGraphifyCli(makeConfig(fake, { timeoutMs: 80 }), {
+      operation: 'long-running-build',
+      args: [],
+      cwd: dir,
+      timeoutMs: 0,
+    })
+    assert.equal(result.ok, true)
+    assert.equal(result.exitCode, 0)
+    assert.doesNotMatch(result.text, /timed out/)
+    assert.equal(starts(fake.logPath).length, 1)
+  })
+
   it('kills the child on abort and skips spawning for a pre-aborted signal', async () => {
     const fake = installFakeCli({ delayMs: 6000 })
     const dir = makeTempDir('gf-proj-')

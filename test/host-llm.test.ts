@@ -52,10 +52,28 @@ describe('DSH host LLM adapter', () => {
     assert.equal(calls[0].model, 'deepseek-flash')
     assert.equal(calls[0].system, 'SYSTEM PROMPT')
     assert.equal(calls[0].maxTokens, 500)
+    assert.equal(calls[0].reasoningEffort, 'low')
     assert.equal(calls[0].messages[0].role, 'user')
     assert.equal(calls[0].messages[0].content[0].text, 'USER PROMPT')
     assert.equal(calls[0].messages[0].source.kind, 'plugin')
     assert.equal(calls[0].messages[0].source.plugin, 'dsh-graphify-workbench')
+  })
+
+  it('omits the DeepSeek-only reasoning effort for other providers and gives reasoning-capable calls a visible-text budget', async () => {
+    const other = fakeStreamCtx(() => [
+      { type: 'text-delta', index: 0, text: '{"summary":"ok","decisions":[]}' },
+      { type: 'finish', reason: { kind: 'completed' } },
+    ])
+    const originalGet = other.ctx.get as (name: string) => unknown
+    other.ctx.get = (name: string) =>
+      name === 'agentDefaultModel'
+        ? { currentSelection: () => ({ provider: 'openai-account', model: 'gpt-4o-mini' }) }
+        : originalGet(name)
+    const generate = createHostLlmText(other.ctx)!
+    await generate({ system: 's', user: 'u' })
+    assert.equal(other.calls[0].provider, 'openai-account')
+    assert.equal(other.calls[0].reasoningEffort, undefined)
+    assert.equal(other.calls[0].maxTokens, 4096)
   })
 
   it('falls back to text-delta only or block-end only, and rejects error/aborted/empty streams', async () => {

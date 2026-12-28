@@ -2283,7 +2283,13 @@ export async function runGraphifyCli(config: Config, request: CliOpRequest): Pro
       args.push(rawArg)
     }
     const signal = request?.signal
-    const timeoutMs = positiveNumber(request?.timeoutMs, positiveNumber(config?.timeoutMs, DEFAULT_CLI_TIMEOUT_MS))
+    // `0` is the explicit "no timeout" sentinel used by background build jobs;
+    // `positiveNumber` would treat it as missing and fall back to the short
+    // per-tool-call timeout, killing long workspace builds early.
+    const timeoutMs =
+      request?.timeoutMs === 0
+        ? 0
+        : positiveNumber(request?.timeoutMs, positiveNumber(config?.timeoutMs, DEFAULT_CLI_TIMEOUT_MS))
     const extraEnv: Record<string, string> = {}
     if (request?.env && typeof request.env === 'object') {
       for (const [key, value] of Object.entries(request.env)) {

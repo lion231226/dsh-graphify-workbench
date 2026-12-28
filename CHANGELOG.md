@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.1] - 2026-12-28
+
+### Fixed
+
+- **AI scope review on the DSH host model no longer comes back empty.** Reasoning-capable models spend part of the output budget on hidden reasoning before emitting visible text; the host path asked for 1200 tokens, which `deepseek-flash` consumed entirely as reasoning. Host calls now allow 4096 output tokens and pass `reasoningEffort: 'low'` on DeepSeek routes only (other providers keep their own defaults). Real-host: AI scope reviews through `deepseek-official/deepseek-flash` now succeed in about 5–8 s (`test/host-llm.test.ts`).
+- **Background workspace builds are no longer killed at 60 s.** `runGraphifyBuild` passes `timeoutMs: 0` to mean "no timeout", but `runGraphifyCli` treated `0` as missing and fell back to the 60 s per-tool-call timeout. The sentinel is now preserved (`test/cli-ops.test.ts`). Real-host: a 7.5k-file workspace build that had failed at 79 s completed in 166.4 s.
+- **Workbench graph stats handle whole-workspace graphs.** The route cap for reading `graph.json` stats was 64 MiB; whole-workspace graphs can be larger. The verified workspace produced a 69,289,130-byte `graph.json` (39,410 nodes / 70,794 edges / 2,429 communities). The cap is now 256 MiB and the stats tiles render real counts (`src/web-routes.ts`, `docs/UI.md`).
+- Version fallback updated to `0.2.1`; install links point at the v0.2.1 tarball.
+
+### Tests
+
+- 394 tests (389 pass, 5 env-gated real-CLI skipped, 0 fail): one new host-LLM test (non-DeepSeek provider omits reasoning effort and host calls default to a 4096-token budget) and one new CLI timeout-sentinel test.
+
+### Verified on a real workspace (Dokimel AI, 55,491 files / 35 GB)
+
+- **Automatic scope**: 6 directories indexed (7,462 files / 699 MB / 1,603 code files), 17 skipped (48,029 files / 34 GB). Rules skipped `_tools` (30.9 GB), `_backups` (2.94 GB), six `_wt-*` worktrees and `.archify`; AI review excluded dated snapshots, migration scratch and delivery/demo outputs.
+- **AI review via the DSH host model**: `deepseek-official/deepseek-flash`, 5.2–7.5 s, no separate API key.
+- **Background build**: 166.4 s with live log; switching to another session and back re-attached to the running job and replayed the log; the build kept running server-side.
+- **Output**: `graph.json` 69,289,130 bytes; workbench tiles show 39,410 nodes, 70,794 edges, 2,429 communities, 66 MB.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

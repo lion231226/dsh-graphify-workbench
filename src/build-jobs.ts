@@ -84,7 +84,7 @@ export function scopeAiFromConfig(config: Config, hostLlm?: HostLlmText): ScopeA
         hostLlm({
           system: input.system,
           user: input.user,
-          maxTokens: 1200,
+          maxTokens: 4096,
           temperature: 0,
           timeoutMs: scope?.aiTimeoutMs,
         }),

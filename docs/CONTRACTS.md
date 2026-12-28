@@ -1,4 +1,4 @@
-# Architecture and module contracts (v0.2.0)
+# Architecture and module contracts (v0.2.1)
 
 `dsh-graphify-workbench` is a DeepSeek Harness (DSH) plugin for DSH `0.4.0-rc.1` (Cordis 4.3). It exposes the Graphify knowledge-graph engine as native tools, a `/graphify` slash command, a sidebar workbench page, prompt guidance, a read-first guard, an optional auto-index watcher and a runtime `graphify` skill.
 
@@ -105,7 +105,7 @@ Boundary: paths must be absolute existing directories; after realpath they must 
 pnpm install
 pnpm run typecheck
 pnpm run build
-pnpm test                                   # CI mode: 392 tests, 5 env-gated real-CLI tests skipped
+pnpm test                                   # CI mode: 394 tests, 5 env-gated real-CLI tests skipped
 GRAPHIFY_E2E=1 node --test "test/*.test.ts" # full suite with real graphify 0.9.133
 npx -y dsh-standards@1.7.0 check . --scope entry --entry-claim static --no-exec --host-version 0.4.0-rc.1
 ```

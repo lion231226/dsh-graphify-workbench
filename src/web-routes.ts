@@ -91,7 +91,9 @@ const ANALYSIS_FILE = '.graphify_analysis.json'
 export const WEB_LIMITS = {
   reportBytes: 2 * 1024 * 1024,
   htmlBytes: 20 * 1024 * 1024,
-  graphBytes: 64 * 1024 * 1024,
+  // A whole-workspace graph can be much larger than a single-repo graph
+  // (the 7.5k-file Dokimel AI workspace produced a ~69 MB graph.json).
+  graphBytes: 256 * 1024 * 1024,
   analysisBytes: 2 * 1024 * 1024,
   bodyBytes: 1024 * 1024,
 } as const

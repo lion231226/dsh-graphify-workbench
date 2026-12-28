@@ -146,7 +146,7 @@ DSH 0.4.0-rc.1 的 `dsh-app-boot` 以 `locale/en.json` 为入口，扫描同一�
   - `process.cwd()` **仅当**既没有已注册 workspace、也没有 `config.cwd` 时作为回退根；不再无条件加入允许列表，避免宿主启动目录（可能是 home 或盘根）被隐式放开。
 - 规范化：`path.resolve` → 必须存在且为目录 → `fs.realpathSync.native`；Windows 下按小写比较；相对路径直接 `400 graphify/invalid-path`；含 NUL 同样 400；不存在/非目录 `404 graphify/project-not-found`；`..` 穿越后若落到非允许目录即 403。
 - **产物路径固定**在 `<project>/graphify-out/` 下：`graph.json`、`GRAPH_REPORT.md`、`graph.html`、`wiki/index.md`、`.graphify_analysis.json`。请求不能指定文件名；Web 路由不读取 `config.graphPath` 自定义路径，也不跟随 `graphify-out` 指向项目外的符号链接（realpath 后必须以项目根为前缀，否则 403；graph.json 越界按不可读处理，`graphError` 说明）。
-- **大小上限**：报告 2 MiB、graph.html 20 MiB、graph.json 统计读取 64 MiB、分析 sidecar 2 MiB、JSON 请求体 1 MiB。读取前先 `stat` 判断（报告/HTML），避免大文件进内存；超限返回 413 JSON（JSON 路由）或对应错误码。
+- **大小上限**：报告 2 MiB、graph.html 20 MiB、graph.json 统计读取 256 MiB、分析 sidecar 2 MiB、JSON 请求体 1 MiB。读取前先 `stat` 判断（报告/HTML），避免大文件进内存；超限返回 413 JSON（JSON 路由）或对应错误码。整工作区建图可能产出数十 MB 的 graph.json（实测 7.5k 文件工作区约 69 MB），因此统计读取上限按整工作区规模设定。
 - **不执行 shell**：路由只把校验后的 `mode`/`format` 与 canonical `projectRoot` 传给 `runGraphifyBuild`/`runGraphifyExport`；无字符串拼接命令、无 `child_process` 调用、无任意参数透传。构建/导出被限制在允许的项目根内。
 - **graph.html 隔离**：`graphify` 生成的 HTML 含内联脚本并会从 `unpkg.com` 加载 `vis-network`。路由以 `Content-Security-Policy: sandbox allow-scripts allow-popups allow-downloads allow-forms` 返回，使页面处于不透明源（无法读取 DSH 源的 API/凭据/存储），同时保留脚本执行与外链脚本加载；`target=_blank` 打开。残余风险：页面仍可在浏览器中向外部发起网络请求（如 CDN）；如需完全离线，请用 graphify 的离线资源版本或联系上游。
 - **鉴权**：路由不设 `auth: 'anonymous'`，沿用 webServer 默认 `required`（需已认证 Peer）；未带凭据的请求由 webServer/Connection 拒绝并附 `no-store`。页面 fetch 使用 `credentials: 'same-origin'`。

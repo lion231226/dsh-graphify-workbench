@@ -39,7 +39,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 
 1. Install the Graphify engine: `uv tool install "graphifyy[mcp]==0.9.133"`.
 2. Install this plugin from the release tarball (or `github:lion231226/dsh-graphify-workbench`):
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz"`.
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz"`.
 3. In a session run `/graphify build code`, or open **Graphify** in the DSH sidebar and click **Build now** (`开始构建` in Chinese). A graph is written to `graphify-out/` of the project.
 
 ## Install
@@ -47,7 +47,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **DSH Desktop / `dsh web` plugin manager**
 
 1. Plugins → Add plugin → install the GitHub release tarball URL or the repository:
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz`
    - or `github:lion231226/dsh-graphify-workbench`
 2. Install the Graphify engine (above) if you do not set `autoProvision: true`.
 3. Restart/reload DSH; ask the agent for `graphify_status`, or open **Graphify** in the sidebar.
@@ -55,7 +55,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz"
 ```
 
 First run: ask the agent to “build the graph for this project”, run `/graphify build code`, or open **Graphify** in the sidebar and click **Build now** (`开始构建`).
@@ -144,10 +144,10 @@ Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside 
 
 | Component | Tested |
 | --- | --- |
-| DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code` |
+| DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code`; v0.2.1: whole-workspace auto scope + host-model AI review on a 55k-file / 35 GB workspace, 166.4 s background build with switch-away re-attach, large-graph stats (39,410 nodes / 66 MiB) |
 | graphifyy 0.9.133 | code build / incremental update, wiki export, `graph.html` artifact, `graphify_export` and `graphify_lookup` through DSH tools |
-| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (392 tests: 387 passed, 5 env-gated real-CLI skipped, 0 failed) |
-| Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, interactive graph inside the CSP sandbox, LLM `full` extraction with a real key |
+| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (394 tests: 389 passed, 5 env-gated real-CLI skipped, 0 failed) |
+| Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, interactive graph inside the CSP sandbox, LLM `full` semantic extraction of a whole workspace (code-only builds and host-model scope review were verified on the large workspace; its doc/image extraction pass was not run) |
 
 ## Development
 
