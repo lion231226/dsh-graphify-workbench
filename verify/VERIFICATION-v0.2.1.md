@@ -103,3 +103,11 @@ node --test "test/*.test.ts"
 | 工作区侧计划、忽略与构建日志 | `D:\MyProject\Dokimel AI\.graphifyignore`、`graphify-out/.dsh-graphify-scope.json`、`graphify-out/.dsh-graphify-job.json`、`graphify-out/.dsh-graphify-build.log` |
 | 修复代码与测试 | `src/host-llm.ts`、`src/build-jobs.ts`、`src/cli-ops.ts`、`src/web-routes.ts`、`test/host-llm.test.ts`、`test/cli-ops.test.ts` |
 | 发布记录与变更日志 | `CHANGELOG.md`（[0.2.1]）、GitHub Release v0.2.1 |
+
+## 7. 发布记录
+
+- 提交：`62e395b`（`fix: host-model scope review, long background builds, and large-graph stats (v0.2.1)`），已推送 `main`。
+- 标签：`v0.2.1`，已推送。
+- Release：<https://github.com/lion231226/dsh-graphify-workbench/releases/tag/v0.2.1>
+- 资产：`dsh-graphify-workbench-0.2.1.tgz`，715,156 bytes，SHA-256 `4ad97b9d690cde4a15a2327c9b264aff7a8e94b27c588320ed2834eb0079b941`。
+- CI：GitHub Actions `ci` run `52324300271`（push `62e395b`）**success**；日志确认 `tests 394` / `pass 389` / `fail 0` / `skipped 5`。
