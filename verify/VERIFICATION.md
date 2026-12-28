@@ -1,4 +1,4 @@
-# dsh-graphify-workbench v0.1.0 — 交付与验收报告（Verification Record）
+# dsh-graphify-workbench v0.1.1 — 交付与验收报告（Verification Record）
 
 > 本文件记录 2026-12-28 的交付范围、验证证据、独立评审与处置、发布结果和已知限制。详细原始评审见 [VERIFIER-REPORT.md](./VERIFIER-REPORT.md) 与 [UI-REVIEW.md](./UI-REVIEW.md)；真实宿主截图分两组：`verify/screenshots/`（评审快照 + 恢复原会话证明）与 `assets/screenshots/`（随包分发的发布截图）。
 
@@ -9,19 +9,20 @@
 | 插件功能与 DSH 0.4.0-rc.1 适配 | ✅ 完成并真机验证 |
 | 测试 | ✅ 本地 `GRAPHIFY_E2E=1`：**365 / 365 通过**；GitHub Actions（干净 Linux runner）：**365 tests / 360 pass / 5 env-gated skipped / 0 fail** |
 | 静态规范 | ✅ `dsh-standards@1.7.0`：Passed 11、NA 2、非阻塞 WARN 2（C-11.2 / C-11.5，能力声明类） |
-| 独立验证（verifier） | ✅ 初评 PASS WITH NOTES（1 P1 + 4 P2）→ 全部修复；复验**可发布 v0.1.0**，无 still-open 的 P1/P2 |
+| 独立验证（verifier） | ✅ 初评 PASS WITH NOTES（1 P1 + 4 P2）→ 全部修复；复验**可发布 v0.1.0**，无 still-open 的 P1/P2（评审针对 v0.1.0 内容；v0.1.1 仅追加版本解析回退与测试/URL 更新，见 §7 第 10 条） |
 | 独立 UI/文档评审 | ✅ 初评「通过（有建议）」（2 P1 + 8 P2）→ 全部关闭；复评维持「通过（有建议）」 |
-| GitHub 仓库与 Release | ✅ `https://github.com/lion231226/dsh-graphify-workbench`，tag **v0.1.0**，Release 附件 `dsh-graphify-workbench-0.1.0.tgz` |
-| 市场提交（awesome-dsh-plugin） | ✅ PR 已提交：见 §8。仓库创建未满 1 天，Submission gate 的自动年龄门槛需等到 **2026-12-29 19:21:42（UTC+8）** 后由 regate 自动转绿；合并/收录由维护者决定 |
+| GitHub 仓库与 Release | ✅ `https://github.com/lion231226/dsh-graphify-workbench`，最新 tag **v0.1.1**，Release 附件 `dsh-graphify-workbench-0.1.1.tgz`（v0.1.0 为同一内容的首次发布，已被 v0.1.1 取代） |
+| 市场提交（awesome-dsh-plugin） | ✅ PR **#27587** 已提交（OPEN）：见 §8。仓库创建未满 1 天，Submission gate 的自动年龄门槛需等到 **2026-12-29 19:21:42（UTC+8）** 后由 regate 自动转绿；合并/收录由维护者决定 |
 | 本机安装源 | ✅ 已从本地 `link:` 切换为 GitHub 源，见 §9 的 `package.json` 依赖与安装副本哈希 |
 
-**验收口径**：`v0.1.0` 内容与工程验收通过；市场「列入」还取决于上游维护者评审与仓库满 1 天的自动门禁，本报告如实区分「已提交」与「已收录」。
+**验收口径**：`v0.1.1` 内容与工程验收通过；市场「列入」还取决于上游维护者评审与仓库满 1 天的自动门禁，本报告如实区分「已提交」与「已收录」。**v0.1.1 相对 v0.1.0 的唯一运行时代码改动**是 `src/version.ts` 的版本解析回退（修复 GitHub 源安装时状态工具显示 `vunknown`；含单测），另有 README 安装 URL 与 CHANGELOG 更新。
 
 ## 2. 交付物
 
 - **仓库**：`https://github.com/lion231226/dsh-graphify-workbench`（MIT；GitHub `licenseInfo` 识别为 `MIT License`；topics：`dsh-plugin`、`dsh`、`deepseek-harness`、`graphify`、`knowledge-graph`、`code-intelligence`）。
-- **Release**：`v0.1.0`，附件 `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz`。
-  - tarball：227 KB 级（以 Release 附件为准），SHA-256 见 §8。
+- **Release（最新）**：`v0.1.1`，附件 `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz`。
+  - tarball：**678,146 字节**，SHA-256 `2c1ebfa6667a17f3cc878a797ce7a81b9b1ba09b4c998aa02228c4b8a0fc3f2d`；74 个文件（含 `LICENSE-MIT`、`assets/screenshots/` 4 张、`assets/icon-180.png`）。
+  - `v0.1.0`（历史）：`dsh-graphify-workbench-0.1.0.tgz`，677,091 字节，SHA-256 `f04ca9622947c9f79c51dcb72e0aebc374f032ca22c19bea4d510787baad6a23`；已被 v0.1.1 取代。
 - **源码**：`src/` 21 个 TS 模块、`client.js`（自包含页面）、`locale/{zh,en}.json`、`icon.svg`、`skills/graphify/`（DSH 适配 runbook + 10 个参考/署名文件）、`docs/{CONTRACTS,DESIGN,UI}.md`、README 中英、CHANGELOG、LICENSE / LICENSE-APACHE-2.0 / LICENSE-MIT / NOTICE、`assets/`（icon-180 + 4 张真实截图）、`screenshots.json`、`verify/`、`.github/workflows/ci.yml`。
 - **产品面**（默认 `toolMode: full`）：
   - **22 个模型工具** = 13 个 Graphify MCP 工具 + 5 个插件自有工具（`graphify_status`、`graphify_capabilities`、`graphify_call`、`graphify_resource`、`graphify_project_resource`）+ 4 个 CLI 工具（`graphify_build`、`graphify_export`、`graphify_lookup`、`graphify_advanced`）；`compact` 模式 12 个。
@@ -44,7 +45,7 @@
 
 - Windows 11，Node `v24.12.0`，pnpm `11.22.0`，Python 3.14.2，uv 0.9.18。
 - DSH Desktop **0.4.0-rc.1**（Cordis 4.3）；`graphify 0.9.133`（`uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"`）；`graphify-mcp.exe` 同目录。
-- 检查点：`d1b3a6e` 之后的文档提交（tag **v0.1.0**）；评审快照：`ab6b187` → 修复批次 `dcecb4b` / `f358730` → 计数与子目录测试 `d1b3a6e`。
+- 检查点：**`c67912d`**（tag **v0.1.1**；其父 `a74d7aa` 为 v0.1.0）；评审快照：`ab6b187` → 修复批次 `dcecb4b` / `f358730` → 计数与子目录测试 `d1b3a6e` → v0.1.0 `a74d7aa` → v0.1.1 `c67912d`。
 - 日期：2026-12-28（Asia/Shanghai）。
 
 ## 4. 测试与构建证据
@@ -79,6 +80,7 @@
 | 页面真实渲染（修复前快照） | `verify/screenshots/00-original-session.jpg`（原会话+侧栏 Graphify 入口）、`01-graphify-empty-state.jpg`、`02-workbench-populated.jpg`（1,615/3,463/93/1.3 MB/99%）、`03-page-build-running.jpg`、`04-page-build-complete.jpg`（日志“完成”，1,615/3,465/98） |
 | 页面真实渲染（修复后发布截图） | `assets/screenshots/workbench-populated.jpg`（琥珀“已过期”+ 绿/琥珀/灰置信度点 + 内联“已过期：22 个非代码文件…”）；`workbench-build-complete.jpg`（点击“构建索引”→日志“完成”，1,684 nodes / 3,570 edges / 95 communities，内联“24 个非代码文件…”）；`workbench-build-running.jpg`（运行中）；`graphify-empty-state.jpg`（与 01 同图） |
 | 页面→Host→CLI 闭环 | 页面“构建索引”→ `POST /graphify-workbench/api/build {mode:'code'}` → `runGraphifyBuild` → `graphify update`（真实日志 `Updating code graph … (no LLM needed)`），统计刷新、日志显示完成 |
+| GitHub 源安装（v0.1.1）真机验证 | profile 依赖 `github:lion231226/dsh-graphify-workbench#v0.1.1`；`graphify_status` 返回 **`Plugin: dsh-graphify-workbench v0.1.1`**（修复 v0.1.0 从 GitHub 源安装时显示 `vunknown`）；页面从安装副本正常加载（`verify/screenshots/06-github-install-v0.1.1.jpg`：1,684 nodes / 3,570 edges / 95 communities、内联“28 个非代码文件…”说明）；MCP 连接与运行时正常 |
 | 原会话已恢复 | 检查结束已切回用户原会话“同爱医院医保与经营分析Demo设计”；`verify/screenshots/05-restored-original-session.jpg` 与 `00` 为同一会话 |
 | 截图与最新代码 | `assets/screenshots` 为修复后重拍；`verify/screenshots/01–04` 是评审时审过的历史快照，保留作审计轨迹（其中 02/04 的“已过期”圆点灰色问题已在 `assets/screenshots` 修复） |
 
@@ -111,25 +113,26 @@
 7. **许可与署名**：新增上游 `LICENSE-MIT`；`LICENSE` 纯 MIT；`NOTICE` 逐字记录上游版权（含基线 LICENSE 的 `Copyright (c) 2026 DeepSeek`）；`ATTRIBUTION.md` 更正。
 8. **文档**：README/README.zh 重写（快速开始、22/12、8 导出、配置全表、精确写路径、网络/上传风险、验证范围、截图）；`docs/CONTRACTS.md` 重写为公开架构契约；`docs/UI.md` 更新为真实宿主验收状态；locale 描述含子目录/cwd 口径；`CHANGELOG` 完整记录。
 9. **测试可移植性**：coalescer/状态/MCP 发现测试不再依赖本机 graphify/uv；`DSH_GRAPHIFY_HOME` 在 `cli-ops` 运行时发现中同样生效；`prompt` 无图测试使用独立 OS 临时目录（仓库自身含 `graphify-out/` 时不误判）。
+10. **v0.1.1 版本显示修复**（`src/version.ts`）：从 GitHub 源安装后，宿主加载器下 `getPackageVersion()` 无法按模块 URL 找到 `package.json`，状态工具显示 `vunknown`。新增 Node 包自解析、DSH profile 安装副本查找与构建常量回退（`FALLBACK_PACKAGE_VERSION`，单测断言与 `package.json` 同步），且失败不再永久缓存；真机从 GitHub 安装 v0.1.1 后 `graphify_status` 显示 `v0.1.1`。
 
 ## 8. 发布与市场提交（最终记录）
 
-- **GitHub Release**：`v0.1.0` — `https://github.com/lion231226/dsh-graphify-workbench/releases/tag/v0.1.0`。
-  - 附件：`dsh-graphify-workbench-0.1.0.tgz`；URL：`https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz`；SHA-256、字节数：见下方「发布时回填」。
-  - README（中英）的安装 URL 与市场条目的 `tarball` 均指向该 URL。
-- **市场提交**：`awesome-dsh-plugin/awesome-dsh-plugin` PR — 见下方「发布时回填」；分支 `lion231226:add-dsh-graphify-workbench`；只新增 `data/plugins/lion231226__dsh-graphify-workbench.yml`（`category: tools`、`icon`、`tarball`、EN 195 / ZH 79 文案）。
-  - 自动门禁：`Submission gate` 要求仓库创建满 1 天；本仓库 `createdAt=2026-12-28T11:21:42Z`，门槛满足时间 **2026-12-29 19:21:42（UTC+8）**；定时 `regate` 会自动重跑，无需空提交。合并与收录由维护者评审决定。**提交 ≠ 已收录**。
+- **GitHub Release（最新）**：`v0.1.1` — `https://github.com/lion231226/dsh-graphify-workbench/releases/tag/v0.1.1`。
+  - 附件 `dsh-graphify-workbench-0.1.1.tgz`：`https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz`；**678,146 字节**；SHA-256 `2c1ebfa6667a17f3cc878a797ce7a81b9b1ba09b4c998aa02228c4b8a0fc3f2d`（GitHub Release 记录的 digest 与本地计算一致；`HEAD` 跟随重定向返回 200）。
+  - README（中英）安装 URL 与市场条目 `tarball` 均指向该 URL。
+  - 历史 `v0.1.0`（`https://github.com/lion231226/dsh-graphify-workbench/releases/tag/v0.1.0`，`dsh-graphify-workbench-0.1.0.tgz`，677,091 字节，SHA-256 `f04ca9622947c9f79c51dcb72e0aebc374f032ca22c19bea4d510787baad6a23`）保留作历史，不再被 README/市场引用。
+- **市场提交**：**PR #27587** — `https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27587`（OPEN；分支 `lion231226:add-dsh-graphify-workbench`；条目提交 `d28f671d`；只新增 `data/plugins/lion231226__dsh-graphify-workbench.yml`）。
+  - 条目：`category: tools`；`icon` → `assets/icon-180.png`（HTTP 200）；`tarball` → v0.1.1 Release 附件；EN 195 / ZH 79 字符（与 UI 评审建议一致）；本地 `node scripts/generate-readme.mjs` 校验通过（17894 entries），未提交生成物。
+  - 自动门禁：`Submission gate` 要求仓库创建满 1 天；本仓库 `createdAt=2026-12-28T11:21:42Z`，门槛最早在 **2026-12-29 19:21:42（UTC+8）** 满足；提交时 `check` 仍在运行，预计因仓库年龄被拦下，定时 `regate` 会在满足后自动重跑（无需空提交）。合并与收录由维护者评审决定。**提交 ≠ 已收录**。
+- **v0.1.0 → v0.1.1**：v0.1.0 发布后按计划从 GitHub 源实装，发现 `graphify_status` 显示 `vunknown`（宿主加载器下模块 URL 无法解析 `package.json`）；随即修复版本解析并发布 v0.1.1（含单测），市场条目、PR 说明与 README 全部更新到 v0.1.1，并重新从 GitHub 源安装验证。v0.1.0 仍在 Release 列表作为历史版本。
 
-### 发布时回填
+## 9. 本机安装源切换到 GitHub（最终记录）
 
-- Release：待创建后回填。
-- tarball SHA-256 / 字节数：待计算后回填。
-- 市场 PR：待提交后回填。
-- 本机 GitHub 源安装证据：待切换后回填（§9）。
-
-## 9. 本机安装源切换到 GitHub（记录）
-
-最终状态：profile `~/.dsh/profiles/desktop/package.json` 中 `dsh-graphify-workbench` 的依赖不再是 `link:` 本地目录，而是 GitHub 源；`node_modules/dsh-graphify-workbench` 不再是本地工作区符号链接；插件 reload 后 `graphify_status` / 页面仍可用。具体依赖字符串、安装副本真实路径、`lib/index.js` 哈希与仓库对比、真实工具探针，见下方「发布时回填」。
+- 操作：`plugin_manager remove_bundle dsh-graphify-workbench`（移除本地 `link:` 安装）→ `plugin_manager install_bundle github:lion231226/dsh-graphify-workbench#v0.1.1` → `application: "applied"`、`changed: true`、0 warnings。（v0.1.0 首次切换时同样成功，随后发现版本显示问题并升级到 v0.1.1。）
+- profile 依赖（`~/.dsh/profiles/desktop/package.json`）：`"dsh-graphify-workbench": "github:lion231226/dsh-graphify-workbench#v0.1.1"`（不再是 `link:D:/...`）。
+- 安装位置：`C:\Users\81521\.dsh\profiles\desktop\node_modules\dsh-graphify-workbench`，为**普通目录**（`LinkType` 为空，不再是 `SymbolicLink`）；`package.json` version=0.1.1。pnpm `.modules.yaml` 记录解析源为 `https://codeload.github.com/lion231226/dsh-graphify-workbench/tar.gz/c67912d46332da5aa7dc35749a34a03021576f5d`（即 tag v0.1.1 的提交）。
+- 安装副本哈希与仓库一致（SHA-256）：`lib/index.js` = `14aec80a47c5924a7309046a9383ab7b66b0e466a149794549e5b36da776511f`；`lib/version.js` 与仓库一致（含回退修复）；`client.js` = `4b1ceeed62aa7a62baf85df36073520ad3d741be2700d4617ad67d9f4322527d`。
+- 真机探针（reload 后）：`graphify_status` → **`Plugin: dsh-graphify-workbench v0.1.1`**，图谱 1,684 nodes / 3,570 edges / 95 communities，MCP connected，图谱 STALE（非代码文件变更，含内联解释）；工作台页面正常渲染（`verify/screenshots/06-github-install-v0.1.1.jpg`）；原会话已恢复。
 
 ## 10. 已知限制与未验证项（如实披露）
 
@@ -140,8 +143,9 @@
 5. **高级动作/导出**：`wiki`、`html` 真实导出已跑；`svg/graphml/obsidian/callflow-html/neo4j/falkordb`、`tree/reflect/save-result/merge-graphs/global-*/hook-*/clone-repo/add-url/prs/benchmark/diagnose/provider-*` 的真实执行未逐一跑（argv 规划与上游 0.9.133 解析器对照 + fake CLI 单测；`git hooks`/`provider`/`clone` 等具有项目外副作用，已在 README 披露）。
 6. **上游写点**：`graphify_advanced` 的显式动作会写 `raw/`、项目内指定输出、`.git/hooks`、`~/.graphify` 等（README 已逐项说明）；`autoIndex` 在途更新不随 dispose 取消（只写 `graphify-out/`）。
 7. **P3 保留项**：guard 对下游 `next()` 抛错返回 allow（fail-open 设计）；工具侧 `graphify_project_resource` 的 report/wiki 边界以 `realpath(graphDir)` 校验、弱于 Web 路由的项目根校验；子目录路径时工作区下拉显示占位文本；禁用按钮 tooltip 不可达；置信度 chips 计数含“边+节点”的口径未在 UI 文案说明。
-8. **市场**：PR 待维护者评审；仓库年龄门禁需 2026-12-29 19:21:42 +08 后自动转绿；在此之前 PR 的 Submission gate 预计为红/待定（不是插件缺陷）。
+8. **市场**：PR #27587 待维护者评审；仓库年龄门禁需 2026-12-29 19:21:42 +08 后自动转绿；在此之前 PR 的 Submission gate/check 预计为红/待定（不是插件缺陷）；提交时 `check` 仍在运行，最终状态以 PR 页面为准。**已提交 ≠ 已收录**。
 9. **验证文档**：`verify/` 不入 npm 包（仅仓库内证据）；随包的发布截图在 `assets/screenshots/`。
+10. **v0.1.1 版本修复的验证范围**：`src/version.ts` 的回退逻辑有单测（`FALLBACK_PACKAGE_VERSION` 与 `package.json` 同步）并在真实 GitHub 源安装的宿主中验证（`v0.1.1` 正确显示）；该增量未再送独立评审复验，评审结论针对 v0.1.0 内容（`ab6b187` / `f358730`）。
 
 ## 11. 复现命令
 
@@ -162,9 +166,9 @@ npx -y dsh-standards@1.7.0 check . --scope entry --entry-claim static --no-exec 
 pnpm pack --pack-destination <dir>
 
 # 安装到 DSH profile（CLI）
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"
 # 或 GitHub 源
-dsh plugin --profile <profile> add -w "github:lion231226/dsh-graphify-workbench#v0.1.0"
+dsh plugin --profile <profile> add -w "github:lion231226/dsh-graphify-workbench#v0.1.1"
 ```
 
 ## 12. 证据索引
@@ -173,7 +177,7 @@ dsh plugin --profile <profile> add -w "github:lion231226/dsh-graphify-workbench#
 |---|---|
 | 独立验证报告（初评 + 复验 Addendum） | `verify/VERIFIER-REPORT.md` |
 | UI/文档评审报告（初评 + 复核 Addendum） | `verify/UI-REVIEW.md` |
-| 真实宿主截图（评审快照：原会话/空态/有图/运行/完成/恢复原会话） | `verify/screenshots/00–05-*.jpg` |
+| 真实宿主截图（评审快照：原会话/空态/有图/运行/完成/恢复原会话；GitHub 源 v0.1.1 页面） | `verify/screenshots/00–06-*.jpg` |
 | 随包发布截图（修复后重拍） | `assets/screenshots/*.jpg`；`screenshots.json` |
 | 评审驱动的测试 | `test/build-freshness.test.ts`、`test/freshness.test.ts`（子目录）、`test/commands.test.ts`、`test/web-routes.test.ts`、`test/client.test.ts` |
 | 架构/契约、UI/API、设计 | `docs/CONTRACTS.md`、`docs/UI.md`、`docs/DESIGN.md` |
