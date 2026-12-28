@@ -246,7 +246,9 @@ describe('Graph Freshness and Coalescing', () => {
     }
 
     const coalescer = new ProjectUpdateCoalescer({ spawn: mockSpawn as any })
-    const config = Config({})
+    // Pin a custom cliCommand so command resolution never depends on a real
+    // graphify/uv install on the test machine (the spawn is mocked below).
+    const config = Config({ cliCommand: 'graphify-test-stub' })
 
     // 3 concurrent calls for root1 should trigger only 1 spawn
     const root1 = '/mock/root1'
@@ -1078,7 +1080,8 @@ describe('Graph Freshness and Coalescing', () => {
 
     const customSpawn = () => fakeChild
     const coalescer = new ProjectUpdateCoalescer({ spawn: customSpawn as any })
-    const config = Config({})
+    // Resolve deterministically without a real graphify/uv install.
+    const config = Config({ cliCommand: 'graphify-test-stub' })
 
     const controllerA = new AbortController()
     const controllerB = new AbortController()

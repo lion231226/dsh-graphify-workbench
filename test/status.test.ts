@@ -115,7 +115,9 @@ describe('graphify_status doctor tool', () => {
 
   it('collects missing status when graph.json is absent', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-no-graph-'))
-    const config = Config({ cwd: tempDir })
+    // Pin an explicit (custom) runtime so the "missing graph" state does not
+    // depend on a real graphify/uv install being present on the test machine.
+    const config = Config({ cwd: tempDir, command: process.execPath, args: [serverPath] })
     const client = new GraphifyMcpClient({
       command: process.execPath,
       args: [serverPath],

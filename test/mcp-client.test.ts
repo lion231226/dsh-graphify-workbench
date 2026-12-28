@@ -45,13 +45,42 @@ describe('GraphifyMcpClient', () => {
     assert.deepEqual(resolveGraphifyCommand(config), { command: process.execPath, args: [serverPath] })
   })
 
-  it('discovers graphify-mcp or python runtime when auto command is specified', () => {
-    const config = Config({ command: 'auto' })
-    const graphPath = path.join(fixtureDir, 'graphify-out', 'graph.json')
-    const resolved = resolveGraphifyCommand(config, graphPath)
-    assert.ok(resolved.command.length > 0)
-    if (resolved.command.includes('graphify-mcp')) {
+  it('discovers graphify-mcp when auto command is specified', () => {
+    // Isolate runtime discovery from whatever is installed on the test machine:
+    // an empty PATH, a temporary home containing a mock graphify-mcp launcher,
+    // and an empty uv tool bin. This works the same on Windows and POSIX CI.
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mcp-discover-'))
+    const fakeHome = path.join(tempRoot, 'home')
+    const fakeBin = path.join(fakeHome, '.local', 'bin')
+    const emptyPath = path.join(tempRoot, 'empty-path')
+    const emptyUvBin = path.join(tempRoot, 'empty-uv-bin')
+    fs.mkdirSync(fakeBin, { recursive: true })
+    fs.mkdirSync(emptyPath, { recursive: true })
+    fs.mkdirSync(emptyUvBin, { recursive: true })
+    const fakeLauncher = path.join(fakeBin, 'graphify-mcp')
+    fs.writeFileSync(fakeLauncher, '#!/bin/sh\necho "graphify 0.9.133"\n', { mode: 0o755 })
+    const saved = {
+      PATH: process.env.PATH,
+      DSH_GRAPHIFY_HOME: process.env.DSH_GRAPHIFY_HOME,
+      DSH_GRAPHIFY_UV_BIN: process.env.DSH_GRAPHIFY_UV_BIN,
+    }
+    process.env.PATH = emptyPath
+    process.env.DSH_GRAPHIFY_HOME = fakeHome
+    process.env.DSH_GRAPHIFY_UV_BIN = emptyUvBin
+    try {
+      const config = Config({ command: 'auto' })
+      const graphPath = path.join(fixtureDir, 'graphify-out', 'graph.json')
+      const resolved = resolveGraphifyCommand(config, graphPath)
+      assert.equal(resolved.command, fakeLauncher)
       assert.deepEqual(resolved.args, [graphPath])
+    } finally {
+      if (saved.PATH === undefined) delete process.env.PATH
+      else process.env.PATH = saved.PATH
+      if (saved.DSH_GRAPHIFY_HOME === undefined) delete process.env.DSH_GRAPHIFY_HOME
+      else process.env.DSH_GRAPHIFY_HOME = saved.DSH_GRAPHIFY_HOME
+      if (saved.DSH_GRAPHIFY_UV_BIN === undefined) delete process.env.DSH_GRAPHIFY_UV_BIN
+      else process.env.DSH_GRAPHIFY_UV_BIN = saved.DSH_GRAPHIFY_UV_BIN
+      fs.rmSync(tempRoot, { recursive: true, force: true })
     }
   })
 

@@ -99,6 +99,16 @@ Example patch row:
 - **Export**: `/graphify export wiki`, `graphify_export` tool, or `graphify_advanced` for the remaining formats.
 - **Page**: sidebar Graphify → pick/enter a registered workspace path → inspect or build.
 
+## Screenshots
+
+Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside the DSH sidebar slot:
+
+![Graphify workbench with a populated graph](verify/screenshots/02-workbench-populated.jpg)
+
+| Empty project | Build completes |
+| --- | --- |
+| ![Empty state](verify/screenshots/01-graphify-empty-state.jpg) | ![Build complete](verify/screenshots/04-page-build-complete.jpg) |
+
 ## Security and limits
 
 - The plugin never edits your source; Graphify writes under `graphify-out/`.

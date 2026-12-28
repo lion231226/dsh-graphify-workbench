@@ -82,6 +82,16 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 - **导出**：`/graphify export wiki`、`graphify_export` 工具，其余格式走 `graphify_advanced`。
 - **页面**：侧栏 Graphify → 选/填已注册工作区路径 → 查看或构建。
 
+## 界面截图
+
+以下为 DSH Desktop 0.4.0-rc.1 真实宿主实拍——工作台页面直接渲染在 DSH 侧栏槽位中：
+
+![Graphify 知识图谱工作台（有图状态）](verify/screenshots/02-workbench-populated.jpg)
+
+| 空项目 | 构建完成 |
+| --- | --- |
+| ![空态](verify/screenshots/01-graphify-empty-state.jpg) | ![构建完成](verify/screenshots/04-page-build-complete.jpg) |
+
 ## 安全与限制
 
 - 插件不改源码；Graphify 只写 `graphify-out/`。
