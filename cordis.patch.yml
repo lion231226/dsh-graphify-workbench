@@ -1,0 +1,7 @@
+- insert:
+    - id: dsh-graphify-workbench
+      name: dsh-graphify-workbench
+      config:
+        autoDetect: true
+        enablePromptSection: true
+        timeoutMs: 60000
