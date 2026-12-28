@@ -1,5 +1,5 @@
 [
-  "verify/screenshots/02-workbench-populated.jpg",
-  "verify/screenshots/01-graphify-empty-state.jpg",
-  "verify/screenshots/04-page-build-complete.jpg"
+  "assets/screenshots/workbench-populated.jpg",
+  "assets/screenshots/graphify-empty-state.jpg",
+  "assets/screenshots/workbench-build-complete.jpg"
 ]
