@@ -26,6 +26,7 @@ v0.2.0 在真实宿主上暴露了 3 个单元测试无法覆盖的问题，均�
 - 规则直接跳过：`_tools`（30.9 GB，0.6% 代码、97% 二进制）、`_backups`（2.94 GB）、六个 `_wt-*` git worktree / 重复检出、`.archify`（隐藏配置目录）。
 - AI 复核排除：`_local-data-20261212`（日期化数据快照）、`_local-hand-edits-20261212`（手工编辑快照）、`_migrate-final`（迁移临时产物）、`交付库`（交付包）、`huadong-retail-demo` / `tongai-demo-web`（演示素材）、`tongai-v31-visuals`（生成视觉稿）、`tongai-v32-tool`（一次性打印小工具）、`%SystemDrive%`（空占位目录）。
 - AI 复核通过 DSH 宿主模型完成：`deepseek-official/deepseek-flash`，**5.2 s / 7.0 s / 7.5 s**，无独立 API key；范围卡显示 AI 结论与每个跳过目录的理由。初次计划为 5 目录 / 5,641 文件 / 464 MB / 1,401 代码文件（截图 13），验收期间工作区被外部修改后再分析变为 6 目录 / 7,462 文件 / 699 MB / 1,603 代码文件（截图 14、16）。
+- 换成 GitHub 安装副本（v0.2.1）后再次点击「重新分析范围」（工作区仍在被其他会话修改）：纳入 6 目录 / 7,655 文件 / 728 MB / 1,644 代码文件，跳过 17 目录 / 48,029 文件 / 34 GB，AI 复核 6.8 s，仍然成功（截图 18）。
 - `.graphifyignore` 由插件写入受管块（17 条排除），位于 `D:\MyProject\Dokimel AI\.graphifyignore`；计划与签名缓存于 `graphify-out/.dsh-graphify-scope.json`（`ai.used=true`、`ai.durationMs=7466`、23 条决策 = 6 include + 17 exclude）。
 
 **注意**：AI 只收到目录名、文件数、大小、目录标记与少量示例文件名，不读文件内容、不发送绝对路径。
@@ -100,6 +101,8 @@ node --test "test/*.test.ts"
 | 构建中切走再切回，任务与日志重连 | `verify/screenshots/14-v0.2.1-build-reattach.jpg` |
 | 166.4 s 构建完成（统计上限修复前） | `verify/screenshots/15-v0.2.1-build-complete-before-stats-cap.jpg` |
 | 大图统计修复后的最终页面（39,410 / 70,794 / 2,429 / 66 MB / 96%） | `verify/screenshots/16-v0.2.1-large-graph-stats.jpg` |
+| GitHub 安装副本 v0.2.1 加载后的页面（统计正常） | `verify/screenshots/17-v0.2.1-github-install-stats.jpg` |
+| GitHub 安装副本 v0.2.1 上再次 AI 复核成功（6.8 s，6 目录 / 7,655 文件 / 728 MB） | `verify/screenshots/18-v0.2.1-github-install-ai-review.jpg` |
 | 工作区侧计划、忽略与构建日志 | `D:\MyProject\Dokimel AI\.graphifyignore`、`graphify-out/.dsh-graphify-scope.json`、`graphify-out/.dsh-graphify-job.json`、`graphify-out/.dsh-graphify-build.log` |
 | 修复代码与测试 | `src/host-llm.ts`、`src/build-jobs.ts`、`src/cli-ops.ts`、`src/web-routes.ts`、`test/host-llm.test.ts`、`test/cli-ops.test.ts` |
 | 发布记录与变更日志 | `CHANGELOG.md`（[0.2.1]）、GitHub Release v0.2.1 |
@@ -111,3 +114,4 @@ node --test "test/*.test.ts"
 - Release：<https://github.com/lion231226/dsh-graphify-workbench/releases/tag/v0.2.1>
 - 资产：`dsh-graphify-workbench-0.2.1.tgz`，715,156 bytes，SHA-256 `4ad97b9d690cde4a15a2327c9b264aff7a8e94b27c588320ed2834eb0079b941`。
 - CI：GitHub Actions `ci` run `52324300271`（push `62e395b`）**success**；日志确认 `tests 394` / `pass 389` / `fail 0` / `skipped 5`。
+- 本机 profile 最终安装源：`github:lion231226/dsh-graphify-workbench#v0.2.1`（不再是本地 link）；`node_modules/dsh-graphify-workbench` 为真实安装副本，包版本 `0.2.1`，`lib/web-routes.js` 含 256 MiB 上限，`lib/version.js` 回退 `0.2.1`。`graphify_status` 在真实宿主报 **v0.2.1**；工作台页面正常渲染 39,410 / 70,794 / 2,429 / 66 MB / 96%（截图 17）；在该安装副本上「重新分析范围」由宿主模型 6.8 s 成功完成（截图 18）。
