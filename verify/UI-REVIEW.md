@@ -279,3 +279,101 @@ English:
 ---
 
 *本报告为只读评审产物；除本文件外未改动仓库、profile、桌面端、市场镜像或任何其它文件。*
+
+---
+
+# Addendum — 复核记录（检查点 `f3587303`，2026-12-28 19:48–19:52 +08:00）
+
+> **只读复核；追加于原文之后，原文未改一字。** 评审对象：新检查点 `f3587303ff898a6afbec7726a5c21d9e3b699d5d`（父提交 `dcecb4b` 为运行时/文档修复，`f358730` 仅新增重拍截图、`screenshots.json` 与 README 引用更新）。工作树复核时 clean；`HEAD` 与 `origin/main` 均为 `f358730`。核对方式：通读 `ab6b187..f358730` 全量 diff；逐项读实际文件；查看新截图并局部取色；复核 `assets/screenshots` 与 README 引用；只读查询 GitHub Release / CI run / 许可 / 市场分支状态。未重跑测试（verifier 在做），但读取了 `f358730` 的 CI 运行日志（run `52288510779`）；未改 profile/桌面端/市场镜像；仅向本文件追加本 Addendum。
+
+## A1. 复核结论
+
+**通过（有建议）—— 维持。** 上一轮的 **P1-2 与 P2-1…P2-8 全部关闭**；新发现 **1 项 P2（P2-9，测试数写错）** 需在打 tag/发布前一行修正；**P1-1 仍为 open**，性质是发布步骤（Release/tarball 尚未创建、PR 未开、仓库 1 天年龄门禁未到），不是内容缺陷。旧 P3 中 4 项仍 open（不阻塞发布），另有 2 项新 P3（`docs/CONTRACTS.md:109` 引用了不存在的 `verify/VERIFICATION.md`；README Quickstart 与 Requirements 的 extras 安装命令不一致）。
+
+| 项 | 复核后状态 |
+|---|---|
+| P1-1 Release/tarball/PR | **open（发布步骤）**——19:51 实测 `releases=0`、README 的 tarball HEAD 404、open PR=0 |
+| P1-2 `LICENSE-MIT` | **关闭** |
+| P2-1 状态色类 | **关闭** |
+| P2-2 “已过期”解释 | **关闭** |
+| P2-3 README 导出说明 | **关闭** |
+| P2-4 README 写路径/安全声明 | **关闭** |
+| P2-5 截图打包 | **关闭** |
+| P2-6 `docs/CONTRACTS.md` | **关闭**（残留 1 处 P3-14） |
+| P2-7 `docs/UI.md` 验收状态 | **关闭** |
+| P2-8 市场文案 | **关闭（内容）；PR 待 Release 后开（外部顺序）** |
+| **P2-9（新）** README/CONTRACTS 测试数 354 | **open**——CI 实测 364 tests / 359 pass / 5 skipped / 0 fail |
+| 旧 P3-4 / P3-5 / P3-6 / P3-7 | 仍 open（不阻塞 v0.1.0） |
+| 新 P3-14 / P3-15 | open（文档 nit，可随 P2-9 一并修） |
+
+## A2. 逐项复核（证据）
+
+| 项 | 结论与证据 |
+|---|---|
+| **P2-1** 状态色类 | **关闭。** `client.js:245` `.gwb-warn{color:var(--gwb-warn)}`、`:246` `.gwb-off{color:var(--gwb-idle)}`；`test/client.test.ts:433-438` 静态断言 `.gwb-ok/.gwb-warn/.gwb-off` 必须有规则。只读脚本复核：CSS 引用到的 `gwb-*` 类 0 个未定义；无 hex；无危险 HTML/外链。新截图 `assets/screenshots/workbench-populated.jpg` 取色：`已提取` 圆点 ≈ `#1DC25C`（绿）、`推断` ≈ `#FFA400`（琥珀）、`新鲜度: 已过期` 圆点 ≈ `#FD9903`（琥珀）、`存疑` 圆点无彩度（灰）——四者已可区分，告警不再被缩成黑点；`04` 完成截图同样。 |
+| **P2-2** “已过期”解释 | **关闭。** `client.js:548-565` 新增 `FreshnessNote`（仅 `state==='stale'` 渲染；`autoUpdate.kind==='eligible'` → “可用增量更新”；`requires-full-refresh` → 带 `unsupportedCount` 的“N 个非代码文件…”；否则通用提示）；zh/en 各加 6 个键（`client.js:81-84,167-170`；总键 76→82，82/82 对齐，字面 `t()` 键 0 缺失）；`:1035` 插在 badges 与 chips 之间；`role="status"` + `aria-live="polite"`。服务端 `src/web-routes.ts:578-625` `freshnessWithEligibility` 在 stale 时附 `freshness.autoUpdate`（`kind/eligible/changedCount/unsupportedCount/unsupportedSample/reason`），`:695` 接入 status；`freshness.ts:1394-1404` 的 `unsupportedSources` 即非 safe-code 变更，`unsupportedCount` 语义与“非代码文件”一致；`test/web-routes.test.ts` 新增结构化 `autoUpdate` 用例。**截图核验**：`workbench-populated.jpg` 内联“已过期：22 个非代码文件在索引后发生变更，代码增量更新无法刷新它们；请运行“全面抽取”重建基线（需要 LLM 后端与 API Key）。”；`workbench-build-complete.jpg` 日志“完成”+ 内联“24 个非代码文件…”；两者不再自相矛盾。`docs/UI.md:131` 与 `docs/CONTRACTS.md:86` 同步。`unknown`/`unsupported-target` 走通用提示（可接受的下限；不改判缺陷）。 |
+| **P2-3** 导出说明 | **关闭。** `README.md:110` / `README.zh.md:93` 改为“`graphify_export` 支持全部 8 种格式；`/graphify export <format>` 同一实现；页面下拉提供 5 种”；与 `src/cli-ops.ts:105`（8 种）及 `ADVANCED_ACTIONS` 无 export 一致。 |
+| **P2-4** 写路径/安全声明 | **关闭。** `README.md:125-131` / `README.zh.md:108-114` 重写。逐条对照代码：extras `mcp/svg/pdf/office/watch/video/leiden` 在本机 `graphifyy 0.9.133` METADATA 中均为有效 `Provides-Extra`（`svg`→matplotlib、`watch`→watchdog）；`provider-add` 只传 `--env-key`（环境变量名，不传 key）；`add-url` 写项目 `raw/` 或项目内 `--dir`；`graphify_export`/`graphify_advanced` 路径参数经 `resolvePathInsideProject` → `isPathInside` → `canonicalizePathForContainment`（`realpathSync.native` + 缺失尾段，**符号链接感知**，`src/cli-ops.ts:400-436`）；`--dir/--output/--out/--memory-dir` 走 `kind:'path'` 或 `inside(...)`（`:758-762,1203-1205,1231-1234,1282-1285,1353-1359`）；`hook-*` 写项目 `.git/hooks`、`global-*`/`provider-*` 写 `~/.graphify`、`clone-repo` 默认 `~/.graphify/repos`、`autoProvision` 执行 `uv tool install`；`process.cwd()` 仅在无任何已注册工作区/`config.cwd` 时成为允许根（`web-routes.ts:248` + `test/web-routes.test.ts` 新增用例），`locale/*.json` 同步；unpkg 与 `--code-only` 不写全量基线（`commands.ts:366-382`，并删旧基线）均已披露；`autoIndex` 在途更新不随 dispose 取消（`runImpl` 无 signal，dispose 仅忽略完成，`auto-index.ts:412-430,634`）与 README 一致；`export obsidian` 默认输出在 `graphify-out/obsidian`（上游 `cli.py:4336`），故“默认导出产物在 `graphify-out/`”成立、显式 `--dir` 已列为例外。 |
+| **P2-5** 截图打包 | **关闭。** 三张 README 截图与 `screenshots.json` 均改到 `assets/screenshots/`（`workbench-populated.jpg`、`graphify-empty-state.jpg`、`workbench-build-complete.jpg`）；`assets` 在 `package.json.files` 内（另含 `workbench-build-running.jpg`）；脚本核对：README.md / README.zh.md 图片引用 3/3 存在，`screenshots.json` 3/3 存在；`graphify-empty-state.jpg` 与 `verify/screenshots/01-graphify-empty-state.jpg` SHA-256 完全相同（复用合理）；`docs/UI.md:63` 已更新说明。包内 README 不再引用 `verify/`。 |
+| **P2-6** `docs/CONTRACTS.md` | **关闭。** 重写为 109 行公开架构/模块契约（`Architecture and module contracts (v0.1.0)`）：模块表、工具计数（22/12）、`/graphify` 表、新鲜度基线规则、Guard、Auto-index、Web 路由（含 `/api/workspaces`）、Disposal、开发与验证。扫描确认：无本机绝对路径/`_repos`/负责人写域表/`tsdown.config.ts`/`python/**`/`src/web-client.ts`/“only via host-dev? — see task” 等旧内容；22/12、路由、`process.cwd()` 回退、`--code-only` 规则与代码一致。README 链接保留并标注 `docs/UI.md` 为中文。**唯一残留**：`:109` 提到 `verify/VERIFICATION.md`，该文件不存在 → 新 P3-14。 |
+| **P2-7** `docs/UI.md` | **关闭。** `:30` 改为“先读 workspaces，再请求 status（顺序执行，不并行）”；`:150` 记录真实 DSH Desktop 0.4.0-rc.1 宿主已完成浅色/中文/1638×1042 验收；`:180-181` 列出已验/未验（深色、英文、≤900/640、CSP sandbox 交互、真实 key full、macOS/本地 Linux）；`:131` 补 `autoUpdate` 结构化资格；`:56` 字典键清单 79 = 实有 82 − 3 个未用键；`:63` 截图位置更新。旧“尚未在真实 profile 挂载验收”表述已不存在。 |
+| **P2-8** 市场文案 | **关闭（内容）。** 本地市场分支 `_repos/awesome-dsh-plugin` 现为 commit `df79d882`（`Shorten dsh-graphify-workbench market description`）：EN 195 字符 / ZH 79 字符，与 §4.1 建议逐字一致（单引号包裹，EN 的 `DSH: ` 已正确转义为 YAML 字符串）；`category: tools`、`icon`、`tarball` 保持。**PR 仍未开**（open PR=0）——待 Release 与仓库年龄门禁，见 A4。 |
+| **P1-2** `LICENSE-MIT` | **关闭。** 根目录 `LICENSE-MIT` 与上游 `_repos/graphify/LICENSE-MIT` SHA-256 完全相同（`3B89CDF3…D2A1B`，1,089 B，`Copyright (c) 2026 Safi Shamsi`）；`package.json.files` 已含 `LICENSE-MIT`；`LICENSE` 改为纯 MIT（只留项目版权行，三个 “Portions copyright” 移入 NOTICE）；`NOTICE` 重写：逐字保留 QuantumKuba 上游许可声明 `Copyright (c) 2026 DeepSeek`（与基线提交 `06b37b2:LICENSE` 一致）、clrockrock、Jov3c 版权行、Graphify NOTICE 原文并指向 `LICENSE-APACHE-2.0` / `LICENSE-MIT`；`ATTRIBUTION.md:11` 更正为“`LICENSE-MIT` 逐字保留在 `LICENSE-MIT`”。`gh repo view --json licenseInfo` 现为 **`MIT License`**（原为 Other）；README/zh Credits 同步。 |
+| **其他 P3 修复** | 已核对：`.gwb-input:focus-visible`（`client.js:231`）；`ArtifactBadge` 加 `title` + `aria-label`（“报告: 已生成 / 未生成”，`client.js:506-516`，键 `artifactPresent/Missing`）；置信度 `role="group"`（`:1038`）；配置表补 `toolPrefix`/`autoDetect`/`freshness.updateTimeoutMs`/`reconnect.*`（`README.md:68-84` / `README.zh.md:68-84`）；首次按钮文案统一为“开始构建 / Build now”（`README.md:59`、`README.zh.md:59`、Quickstart）；`src/config.ts:66-67` 注释更新为 22/12；README 安全节补 `cwd` 与 unpkg 披露。 |
+
+## A3. 新截图审阅（版式/可读性/数据一致性）
+
+| 截图 | 观察 | 结论 |
+|---|---|---|
+| `assets/screenshots/workbench-populated.jpg`（1638×1042） | 统计 1,615 / 3,465 / 98 / 1.3 MB / 99%；脚注“已提取 3432 · 推断 34 · 存疑 0”；产物徽章三绿；`新鲜度: 已过期`（琥珀点）；内联提示**单行**（12px、琥珀 0.5px 边框、白底、深色正文、左右与内容同轴），文案“22 个非代码文件…”；chips：绿/琥珀/灰三色可辨；工具条、两栏列表、页脚无遮挡/无溢出 | 版式干净；提示层级介于 badges 与 chips 之间合理；**P2-1/P2-2 关闭** |
+| `assets/screenshots/workbench-build-complete.jpg` | 统计 1,684 / 3,570 / 95 / 1.3 MB / 99%；“已提取 3535 · 推断 36 · 存疑 0”；与当前 `graphify-out/graph.json` 完全一致（1,684 节点 / 3,570 边 / 95 社区；边 EXTRACTED 3,534 + INFERRED 36，节点 EXTRACTED 1 → 3,535/36/0）；日志“完成”+ 内联“已过期：24 个非代码文件…”；日志区底部在首屏折叠线处可滚动（与旧版一致） | “完成 + 已过期”已有内联解释，不再矛盾；数据一致；**关闭** |
+| `assets/screenshots/workbench-build-running.jpg` | 头部按钮禁用、主按钮“正在执行…”；旧统计保留；内联提示保留；日志“正在执行…”；无布局跳动 | 运行态完整、无回归 |
+| `assets/screenshots/graphify-empty-state.jpg` | 与旧 `verify/screenshots/01-graphify-empty-state.jpg` SHA-256 相同（复用旧空态） | 可接受（空态未改动；P3-6 也仍在） |
+| `verify/screenshots/05-restored-original-session.jpg` | 与 `00-original-session.jpg` 同一会话视图（“同爱医院医保与经营分析 Demo…”会议记录、相同消息与输入区），侧栏仍有 Graphify 入口 | 已切回用户原会话；实测证据完整 |
+
+**版式小观察（不阻塞）**：① 内联提示中文在 1638px 下恰好单行；英文文案更长（约 190+ 字符）在 944px 内容宽下会折 2 行，未实拍——预计可正常折行（`.gwb-notice` 子元素 `flex:1 1 220px;min-width:0`），建议英文界面复验一次。② 旧 P3-5（tile 脚注与 chips 重复计数、“版本 0.9.133”位于“节点”tile 下）与 P3-6（空态双“开始构建”主按钮）在**新截图中仍然可见**，按 P3 保留。③ P3-4（禁用按钮 `pointer-events:none` 使 `title` 不可达，`client.js:219`）与 P3-7（`font-weight:600`、11px 绿色“完成”胶囊偏浅）仍在，不阻塞。
+
+## A4. 仍 open 的项与 v0.1.0 前建议
+
+### P1-1（open，发布步骤——非内容缺陷）
+
+- 19:51 复核：`gh api .../releases` 仍为 **0**；README tarball URL `HEAD` 仍 **404**；awesome open PR = **0**。
+- 仓库 `createdAt = 2026-12-28T11:21:42Z` → awesome 的“仓库满 1 天”门禁最早在 **2026-12-29 11:21:42 UTC = 19:21:42 +08:00** 满足。
+- 关闭顺序（与 Lead 计划一致）：修正 P2-9（+可选 P3-14/15）→ CI 重跑绿 → 在最终提交上打 `v0.1.0` tag 并创建 GitHub Release、上传 `dsh-graphify-workbench-0.1.0.tgz` → `HEAD` 验证 README 与市场 YAML 的 tarball URL 均 200 → `pnpm pack` 解包核对 `LICENSE-MIT`、`assets/screenshots/`、`assets/icon-180.png`、`lib/`、`skills/`、`docs/` → 切本机插件源到 GitHub 并在干净 profile 实装 → 推送市场分支、开 PR（不早于 2026-12-29 19:21:42 +08）。
+
+### P2-9（新，open，发布前一行修正）——测试数写错
+
+- 声明：`README.md:139`、`README.zh.md:122`、`docs/CONTRACTS.md:104` 均写 **354 tests / 354 个测试**。
+- 事实（`f358730` 的 CI run `52288510779` 日志）：**`ℹ tests 364` / `ℹ pass 359` / `ℹ fail 0` / `ℹ skipped 5`**（`ci.yml` 仅跑 Node 24、无 `GRAPHIFY_E2E`；5 个真实 CLI 测试按环境跳过）。verifier 报告的 354 是 `ab6b187`（`dcecb4b` 之前）的数字；`dcecb4b` 新增 `test/build-freshness.test.ts` 等 10 个用例后应为 364。
+- 建议文案：EN “`pnpm test` (364 tests: 359 passed, 5 env-gated real-CLI skipped, 0 failed)”；ZH “`pnpm test`（364 个测试：359 通过、5 个真实 CLI 测试按环境跳过、0 失败）”；`docs/CONTRACTS.md:104` 改 “CI mode: 364 tests, 5 env-gated real-CLI tests skipped”。这是本轮新增的唯一公开数字错误；修后 CI 重跑、再 tag（或确认数字后把 tag 指到修复提交）。
+- 说明：awesome 的贡献指南明确“描述里的数字会被对着代码/日志核”；此处虽不在市场一句话描述里，但 README“Verified on”表对评审可见，建议发布前改正。
+
+### 新 P3（可随 P2-9 一并修）
+
+- **P3-14**：`docs/CONTRACTS.md:109` 引用 `verify/VERIFICATION.md`，但 `verify/` 现只有 `UI-REVIEW.md`、`VERIFIER-REPORT.md`、`screenshots/`（`git ls-files verify` 已核）。补上该文件或删掉引用。
+- **P3-15**：`README.md:31` / `README.zh.md:31` Requirements 用 `uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"`，而 Quickstart（`:38`）与 `autoProvision` 用 `[mcp]`。前者含 SVG/PDF/Office extras，后者是最小安装；建议在 Quickstart 注明“最小安装，SVG 导出等见 Requirements/extras”，或统一命令，避免按 Quickstart 装完点 SVG 导出时才发现缺 matplotlib。
+
+### 旧 P3 仍 open（不阻塞）
+
+- **P3-4**：禁用按钮 `pointer-events:none`（`client.js:219`），`htmlMissing`/`reportMissing` 的 `title` 仍不可达。
+- **P3-5**：置信度计数在 tile 脚注与 chips 重复；“置信度含边 + 节点”在 UI 未说明（`docs/CONTRACTS.md:86` 已写，但界面仍可能让用户对 3,571 vs 边 3,570 产生疑问）；“版本 0.9.133”仍在“节点”tile 下。
+- **P3-6**：空态 header 与空态块各一个“开始构建”主 CTA；页脚提示偏远左对齐（空态图复用，未改）。
+- **P3-7**：`font-weight:600`（`client.js:213,238,254,263,269`）与 DSH UI 基线 ≤500 的差异；11px 绿色“完成”胶囊对比度仍建议核对（新 04 截图仍偏浅）。
+
+### 残余未验证（与 `docs/UI.md:181` 一致）
+
+深色主题；英文界面（含新内联提示折行）；≤900/640px 响应式；`graph.html` 在 CSP sandbox 下 vis-network 交互；真实 key 的 LLM `full` 抽取；macOS / 本地 Linux 手动运行。未重跑测试（verifier 负责）；CI 结论取自 `f358730` 的运行日志。
+
+## A5. Release 后开 PR 的最终建议
+
+1. **先修 P2-9（+ 可选 P3-14/P3-15）→ CI 绿 → 打 tag / Release**；`v0.1.0` 资产名与 README、市场 YAML 的 `tarball` 三者一致（当前均为 `dsh-graphify-workbench-0.1.0.tgz`）。Release 后 `HEAD` 验两个 URL 200；干净 profile 实装一次（Lead 计划切源到 GitHub 后验证）并确认插件详情页/包内 README 的截图可显示（现在图片在 `assets/screenshots/`，已随包）。
+2. **开 PR 的时机**：市场条目内容已就绪（`df79d882`，EN 195 / ZH 79、`category: tools`、`icon` 200）；**建议等 Release 完成且仓库满 1 天（≥ 2026-12-29 19:21:42 +08）再开 PR**。若提前开，Submission gate 会因 repo age 失败并自动重跑（无需空提交），但等满 1 天更稳；`tarball` 字段在 Release 前同样会 404，最好一并避免。
+3. **PR 形态**：只改 `data/plugins/lion231226__dsh-graphify-workbench.yml` 一个文件（不改生成的 README）；标题可用 `Add lion231226/dsh-graphify-workbench`；PR 内注明 CI 结果（`f358730` 绿：364 tests / 359 pass / 5 skipped / 0 fail——修 P2-9 后以新 run 为准）。
+4. **口径表述**：“仓库创建于 2026-12-28T11:21:42Z，awesome-dsh-plugin 的 1 天仓库年龄门槛最早 2026-12-29 19:21:42（+08:00）满足；该门禁是列表的自动检查，不涉及插件内容质量。Release 与 PR 均需在此之后完成。”
+5. **文案核对**：`22 tools` 指默认 `toolMode: full`（compact 12，README 已述）；`read-first guard`、`optional auto-index`、`code builds locally`、`full extraction needs a model key and the graphify CLI` 均与 `f358730` 代码/文档一致；awesome 评审若要求工具计数，以 `test/build.test.ts:46` 与 `src/tools.ts`/`src/cli-tools.ts` 为准。
+
+## A6. 复核限制
+
+本次仅只读核对（diff、源码、文档、截图、CI 日志、GitHub 状态）；未重跑测试/typecheck/打包（verifier 在做），未改 DSH profile、未重装、未操作桌面端、未改市场镜像；除本 Addendum 追加外未改任何文件。原文第 0–6 节保留为上一轮（`308fe72`/`ab6b187`）的记录，其中已关闭项的“open”结论以本 Addendum 为准。
+
+*Addendum 结束。*

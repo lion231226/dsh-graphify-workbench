@@ -28,9 +28,9 @@
 - DSH **0.4.0-rc.1**（0.4 线，`engines.dsh: ^0.4.0-rc.1`），Node.js ≥ 22.18（CI 使用 Node 24）。
 - Graphify 引擎 **0.9.133**（默认固定版本）：
   ```sh
-  uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"
+  uv tool install "graphifyy[mcp]==0.9.133"
   ```
-  可选 extras：`mcp`（必需）、`svg`（SVG 导出依赖 matplotlib）、`pdf`、`office`、`video`、`leiden`、`watch`。代码图不需要 API key；`graphify_build full` 需要 LLM 后端 key（如 `DEEPSEEK_API_KEY`；`graphify extract --backend` 也接受 Gemini/Kimi/Claude/OpenAI/Ollama）。
+  按需把可选 extras 加到同一次安装里：`svg`（SVG 导出依赖 matplotlib）、`pdf`、`office`、`video`、`leiden`、`watch`；例如本项目验收时使用的是 `uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"`。代码图不需要 API key；`graphify_build full` 需要 LLM 后端 key（如 `DEEPSEEK_API_KEY`；`graphify extract --backend` 也接受 Gemini/Kimi/Claude/OpenAI/Ollama）。
 - Python 3.11.5–3.14 + uv（仅用于安装/运行 Graphify 引擎）。
 
 ## 快速开始
@@ -119,7 +119,7 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 | --- | --- |
 | DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code` |
 | graphifyy 0.9.133 | 代码建图 / 增量更新、Wiki 导出、`graph.html` 产物、经 DSH 工具调用 `graphify_export` 与 `graphify_lookup` |
-| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（354 个测试，0 失败；5 个真实 CLI 测试需 `GRAPHIFY_E2E=1`，未设时跳过） |
+| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（364 个测试：359 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
 | 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、CSP sandbox 下的交互图、使用真实 key 的 LLM `full` 抽取 |
 
 ## 开发

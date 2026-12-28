@@ -681,6 +681,27 @@ describe('project allowlist and validation', () => {
     )
     assert.equal(res.statusCode, 403)
   })
+
+  it('allows a directory inside a registered workspace (e.g. a monorepo package) but not an unrelated sibling', async () => {
+    const workspaceRoot = makeTempDir('gwb-ws-root-')
+    const packageRoot = path.join(workspaceRoot, 'packages', 'pkg')
+    writeFile(packageRoot, 'graphify-out/graph.json', JSON.stringify({ nodes: [{ id: 'a' }], links: [] }))
+    writeFile(packageRoot, 'graphify-out/GRAPH_REPORT.md', '# Package report\n')
+    const outsider = makeProject()
+    const config = makeConfig(makeTempDir('gwb-cwd-'))
+    const { ctx } = makeFakeCtx([{ id: 'w1', title: 'Workspace', mainDir: workspaceRoot }])
+    const access = (target: string) =>
+      call(makeDeps(config), ctx, 'GET', `${WEB_ROUTE_PREFIX}/api/status?path=${encodeURIComponent(target)}`)
+
+    const nested = await access(packageRoot)
+    assert.equal(nested.statusCode, 200)
+    assert.equal(nested.json().value.project, fs.realpathSync.native(packageRoot))
+    assert.equal(nested.json().value.hasGraph, true)
+
+    const forbidden = await access(outsider)
+    assert.equal(forbidden.statusCode, 403)
+    assert.equal(forbidden.json().error.code, 'graphify/path-not-allowed')
+  })
 })
 
 describe('GET /graphify-workbench/api/report and /graphify-workbench/graph.html', () => {

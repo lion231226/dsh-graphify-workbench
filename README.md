@@ -28,9 +28,9 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 - DSH **0.4.0-rc.1** or the 0.4 line (`engines.dsh: ^0.4.0-rc.1`), Node.js ≥ 22.18 (CI runs Node 24).
 - Graphify engine **0.9.133** (pinned default):
   ```sh
-  uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"
+  uv tool install "graphifyy[mcp]==0.9.133"
   ```
-  Optional extras: `mcp` (required), `svg` (SVG export via matplotlib), `pdf`, `office`, `video`, `leiden`, `watch`. Code graphs need no API key; `graphify_build full` needs an LLM backend key (for example `DEEPSEEK_API_KEY`; `graphify extract --backend` also accepts Gemini/Kimi/Claude/OpenAI/Ollama).
+  Optional extras (add to the same install as needed): `svg` (SVG export via matplotlib), `pdf`, `office`, `video`, `leiden`, `watch` — for example `uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"` is what this project's own acceptance testing used. Code graphs need no API key; `graphify_build full` needs an LLM backend key (for example `DEEPSEEK_API_KEY`; `graphify extract --backend` also accepts Gemini/Kimi/Claude/OpenAI/Ollama).
 - Python 3.11.5–3.14 + uv (only needed to install/run the Graphify engine).
 
 ## Quickstart
@@ -136,7 +136,7 @@ Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside 
 | --- | --- |
 | DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code` |
 | graphifyy 0.9.133 | code build / incremental update, wiki export, `graph.html` artifact, `graphify_export` and `graphify_lookup` through DSH tools |
-| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (354 tests, 0 failed; 5 real-CLI tests are env-gated and skipped without `GRAPHIFY_E2E=1`) |
+| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (364 tests: 359 passed, 5 env-gated real-CLI skipped, 0 failed) |
 | Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, interactive graph inside the CSP sandbox, LLM `full` extraction with a real key |
 
 ## Development

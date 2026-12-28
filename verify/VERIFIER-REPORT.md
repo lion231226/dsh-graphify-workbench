@@ -12,6 +12,32 @@
 - 环境：Windows 11；Node `v24.12.0`；pnpm `11.22.0`；DSH `0.4.0-rc.1`（`dsh --version`）；真实 `graphify 0.9.133`（`C:\Users\81521\.local\bin\graphify.exe`）与 `uv`（Python313 Scripts）；仓库 `D:\MyProject\研究学习\DSH插件\dsh-graphify-workbench`；审计日期 **2026-12-28（Asia/Shanghai）**。
 - 审查者：verifier（独立只读子代理）。
 
+> **复验处置状态（2026-12-28，检查点 `f3587303ff898a6afbec7726a5c21d9e3b699d5d`，父 `dcecb4b`）** — 原报告正文与原始发现保持不变，仅在此更新每条发现的处置状态；复验命令、证据与新增观察见文末「6. 复验 Addendum（f358730）」。
+>
+> | ID | 原级别 | 处置状态 | 一句话 |
+> |---|---|---|---|
+> | V-01 | P1 | **fixed** | `/graphify build`、`/graphify build code` 改走 `runGraphifyBuild({mode:'code'})` → `graphify update`；真实 CLI 无 key 探针：success、写 `graph.json`、freshness=`fresh`（metadata v3） |
+> | V-02 | P2 | **fixed** | 4 处 `git diff` 加 `--relative`；子目录探针：修改跟踪文件→stale 且 sample=`src/a.ts`；脏基线→`baselineComplete:true` 且后续改动可检测 |
+> | V-03 | P2 风险 | **accepted-with-note** | `process.cwd()` 仅在无 workspace 且无 `config.cwd` 时成根；仍保留"根+子目录"；README/docs/UI/locale/测试已一致披露，残余风险可接受（见 Addendum §2） |
+> | V-04 | P2 文档 | **fixed** | README/README.zh 重写写路径与网络风险，逐项与上游源码核对一致 |
+> | V-05 | P2 文档 | **fixed**（残留 2 个 P3 小疵：V-17、V-18） | `docs/CONTRACTS.md` 重写为公开架构契约；`docs/UI.md` 更新到真机验收状态 |
+> | V-06 | P3 | **fixed** | `locale/en.json`、`locale/zh.json` 描述已含子目录与 `cwd` 回退 |
+> | V-07 | P3 | **fixed** | `LICENSE-MIT` 与上游逐字一致（SHA-256 相同）；`NOTICE` 含各上游版权原文；`LICENSE` 纯 MIT 且 GitHub 识别为 MIT；`ATTRIBUTION.md` 更新 |
+> | V-08 | P3 | **accepted-with-note** | `screenshots.json` 仍不在 npm `files`（设计为仓库级市场清单）；`assets/screenshots/` 4 张已入包且清单路径可解析；市场 PR 时确认 |
+> | V-09 | P3 | **fixed** | 按子命令收窄 flag（update 仅 `--force/--no-cluster`；build/full 加 `--code-only`；`--no-viz` 移除） |
+> | V-10 | P3 | **fixed** | `config.ts`、`version.ts`、`commands.ts` 过期注释/计数已更新 |
+> | V-11 | P3 | **accepted-with-note** | 代码未改；README 安全节已明确"watch 在途更新不随插件 dispose 取消" |
+> | V-12 | P3 | **still-open**（P3，低风险，未改） | `guard.ts` 对下游 `next()` 抛错仍返回 allow；有意 fail-open，不阻塞 |
+> | V-13 | P3 | **still-open**（P3，低风险，未改） | 工具侧 report/wiki 符号链接校验仍弱于 Web 路由；不阻塞 |
+> | V-14 | P3 风险 | **accepted-with-note** | 代码未改；README 安全节已显式披露 `add-url` 出站抓取（含 localhost/内网）与 `provider-add`+`full --backend` 外发路径 |
+> | V-15 | P3 | **fixed** | 新增 `test/build-freshness.test.ts`（5 条确定性测试，CI 常跑）+ 子目录 freshness / argv / autoUpdate 测试；仓库图 stale 现由页面内联解释 |
+> | V-16 | P3 UX | **still-open**（P3 外观，未改） | 手动输入子目录时下拉显示"选择工作区…"、空态下拉文字截断；观感问题，可后续打磨 |
+> | V-17 | P3 文档（新） | **still-open**（非阻塞） | README.md:139、README.zh.md:122、docs/CONTRACTS.md:104 仍写 354 个测试；`f358730` 实为 364（359 pass + 5 skipped） |
+> | V-18 | P3 文档（新） | **still-open**（非阻塞） | docs/CONTRACTS.md:109 引用 `verify/VERIFICATION.md`，该文件不存在 |
+> | V-19 | P3 观察（新） | **accepted-with-note / 非缺陷** | `FreshnessNote` 对 `autoUpdate.kind='unknown'` 回退通用"增量更新或全面抽取"文案；常见子情形（缺 metadata/旧版）页面 Update 实际会写新基线而转 fresh，仅 inventory 不完整等边缘下提示略宽；无发布影响 |
+>
+> **复验总评（2026-12-28）**：**可发布 v0.1.0**。原 1 个 P1 与 4 个 P2 已全部关闭（fixed / accepted-with-note），无 still-open 的 P0/P1/P2；未发现修复批次引入的新回归。仍余 P3 级文档/测试/外观备注（V-12、V-13、V-16、V-17、V-18 等），均不阻塞 tag；建议发布前顺手把 README/CONTRACTS 的测试计数改为 364、并处理 `VERIFICATION.md` 悬空引用。
+
 ---
 
 ## 1. 执行的命令与结果
@@ -173,3 +199,123 @@
 - 仓库状态：验证结束时 `git status --short --untracked-files=all` 仅会出现本报告 `?? verify/VERIFIER-REPORT.md`（撰写前为空）；HEAD=`ab6b187a3aeff363d4c91b015ba67422bb279d5e`。
 - 验证产生的临时文件全部位于 `%TEMP%`（干净克隆 `gwb-verify-a08bd296`、探针项目/脚本 `gwb-*`、日志 `gwb-*.log`），可随时删除；仓库内 `graphify-out/` 未被读写（mtime 保持 2026-12-28 19:13/19:14）。
 - 说明：在验证过程中 Lead 更新了检查点（`308fe72` → `ab6b187`，仅测试隔离 + 资产 + README 截图段，运行时零改动）；本报告结论基于 `ab6b187`，并记录了 `308fe72` 上的干净克隆复现结果。
+
+---
+
+## 6. 复验 Addendum（f358730）
+
+> 复验日期：2026-12-28（Asia/Shanghai）；复验对象：`f3587303ff898a6afbec7726a5c21d9e3b699d5d`（父 `dcecb4b`）；复验方式：只读独立复核 + 临时目录探针；本节仅为追加，不改写原报告与原始发现。
+
+### 6.1 检查点与改动范围
+
+- **检查点**：`f3587303ff898a6afbec7726a5c21d9e3b699d5d`（`main`）。`f358730` 仅新增/更新 `assets/screenshots/*`、`verify/screenshots/05-restored-original-session.jpg` 与 `screenshots.json`；运行时/文档修复在父提交 `dcecb4b`，相对 `ab6b187`。
+- **工作树**：复验开始时 `git status --short --untracked-files=all` 为空；`ab6b187..f358730` 共 43 个文件变化（见 `git diff --stat ab6b187 f358730`），其中运行时代码：`src/{commands,freshness,cli-ops,web-routes,config,version}.ts`、`client.js`、`lib/*`（已重新构建并提交）、`locale/{en,zh}.json`；文档/许可：`README.md`、`README.zh.md`、`CHANGELOG.md`、`docs/{CONTRACTS,UI}.md`、`LICENSE`、`LICENSE-MIT`(新)、`NOTICE`、`skills/graphify/references/ATTRIBUTION.md`；打包：`package.json`（`files` 增 `LICENSE-MIT`）、`screenshots.json`、`assets/{icon-180.png,screenshots/*}`；验证资产：`verify/{UI-REVIEW.md,VERIFIER-REPORT.md,screenshots/05-*.jpg}`；测试：`test/build-freshness.test.ts`(新)、`commands`、`freshness`、`web-routes`、`client`、`graphify-e2e`、`manifest`、`packed-install`。
+- **环境**：同原报告（Windows 11、Node `v24.12.0`、pnpm `11.22.0`、真实 `graphify 0.9.133`、DSH `0.4.0-rc.1`）。
+
+### 6.2 复验命令与结果
+
+| # | 命令 / 操作 | 作用域 | 结果 |
+|---|---|---|---|
+| 1 | `git rev-parse HEAD`、`git status --short --untracked-files=all` | 仓库 | HEAD=`f358730…`；工作树空（仅本报告追加后变为 `M verify/VERIFIER-REPORT.md`） |
+| 2 | `pnpm run typecheck`；`pnpm run build`；随后 `git status --short` / `git diff --stat` | 仓库（f358730） | typecheck exit 0；build exit 0；**build 后工作树仍 clean、`git diff --stat` 为空**（`lib/` 与已提交一致） |
+| 3 | `GRAPHIFY_E2E=1 node --test "test/*.test.ts"` | 仓库（f358730，真实 graphify 0.9.133） | **364 tests / 62 suites / 364 pass / 0 fail / 0 skipped / 0 cancelled**，57.2 s（与 Lead 预期 364/364 一致） |
+| 4 | `git clone --no-hardlinks` 到 `%TEMP%\gwb-reverify-fec9f385` → `git checkout f358730` → `pnpm install --frozen-lockfile` → typecheck/build → `node --test "test/*.test.ts"`（PATH 移除 graphify/uv 与 gh，`DSH_GRAPHIFY_HOME`=空临时目录，无 `DSH_GRAPHIFY_UV_BIN`，API key 全清，`GRAPHIFY_E2E` 未设） | 干净克隆（f358730），CI 模式 | install exit 0（2 s）；typecheck 0；build 0；**364 tests / 62 suites / 359 pass / 5 skipped / 0 fail / 0 cancelled**，56.2 s（5 个 skip = `GRAPHIFY_E2E` 门控的 build-e2e×2 + graphify-e2e×3；与 Lead 预期 359 pass / 5 skipped / 0 fail 一致） |
+| 5 | `gh run view 52288510779 -R lion231226/dsh-graphify-workbench --log`；`gh run list -R … -L 5` | GitHub Actions（只读） | `f358730` 的 `ci` 运行 **completed success**（30 s）；日志：`ℹ tests 364` / `ℹ pass 359` / `ℹ fail 0` / `ℹ cancelled 0` / `ℹ skipped 5`；`ab6b187` 运行 success，`308fe72` 运行 failure（历史）；`gh repo view --json licenseInfo` → `{key:"mit", name:"MIT License"}` |
+| 6 | `npx -y dsh-standards@1.7.0 check . --scope entry --entry-claim static --no-exec --host-version 0.4.0-rc.1` | 干净克隆（f358730） | exit 0；**Passed 11**（DSC-01,02,04–10,12,13）；**NA 2**（DSC-03、DSC-14）；**非阻塞 WARN 2**（C-11.2、C-11.5）——与上轮一致 |
+| 7 | `npm pack --dry-run --ignore-scripts --json` | 干净克隆（f358730） | **74 个文件**；**含** `LICENSE`、`LICENSE-MIT`、`LICENSE-APACHE-2.0`、`NOTICE`、`README.md`、`README.zh.md`、`CHANGELOG.md`、`docs/{CONTRACTS,DESIGN,UI}.md`、`assets/icon-180.png`、`assets/screenshots/{workbench-populated,graphify-empty-state,workbench-build-running,workbench-build-complete}.jpg`、`lib/`（21 js + 21 d.ts）、`locale`、`skills`、`client.js`、`icon.svg`、`cordis.patch.yml`、`package.json`；**不含** `test/`、`src/`、`verify/`、`graphify-out/`、`node_modules/`、`screenshots.json`、`assets/dsh-graphify-overview.png`。README 的 3 个图片引用（`assets/screenshots/workbench-populated.jpg`、`graphify-empty-state.jpg`、`workbench-build-complete.jpg`）**全部在包内**；README 的本地链接（`docs/CONTRACTS.md`、`docs/UI.md`、`LICENSE`、`LICENSE-APACHE-2.0`、`LICENSE-MIT`、`NOTICE`）**全部在包内** |
+| 8 | `LICENSE-MIT` 与上游 `_repos/graphify/LICENSE-MIT` 对比 | 文件 | 两者均 1,089 B，SHA-256 同为 `3B89CDF398ADAC954ABAE52DEC007446C50564DBEF239E0D48AF883D094D2A1B`（**逐字一致**） |
+| 9 | **V-01 探针**：导出 `registerGraphifyCommand` handler + 真实 graphify 0.9.133，临时 git 项目（`hello.ts` + `README.md`），清空全部 LLM key | `%TEMP%\gwb-v01-*` | 见 §6.3 V-01（全部符合预期） |
+| 10 | **V-02 探针**：真实 `lib/freshness.js`，临时 git 仓库，项目根 `packages/pkg`（无独立 `.git`） | `%TEMP%\gwb-v02*` | 见 §6.3 V-02（两种子场景均修复） |
+| 11 | 只读调用 `checkGraphFreshness` / `evaluateAutoUpdateEligibility` / `getChangedSourceInventory` 于仓库本身 | 仓库（f358730） | 基线 head=`9eae562`，当前 HEAD=`f358730`；inventory 完整：53 个变更文件，其中 **27 个非代码文件** → `stale`、`requires-full-refresh`（截图里 22/24 为各自拍摄时刻的快照；该数字是动态的，当前为 27，与截图不矛盾） |
+| 12 | 逐张查看新截图（read_image） | `assets/screenshots/{workbench-populated,workbench-build-running,workbench-build-complete,graphify-empty-state}.jpg`、`verify/screenshots/05-restored-original-session.jpg` | 见 §6.4 |
+
+### 6.3 逐项复核（处置依据）
+
+**V-01（P1）→ fixed.** `src/commands.ts:333-350`：`handleBuildOrUpdate` 在 `operation === 'build' && !flags.includes('--code-only')` 时调用 `runGraphifyBuild(config, {mode:'code', projectRoot, flags, signal})` → `graphify update <root> [...flags]`；`--no-viz` 已从所有允许集移除，`update` 仅 `--force/--no-cluster`，`build`/`full` 为 `--force/--no-cluster/--code-only`（`commands.ts:83-121`）。`handleFullBuild` 仍走 `extract`。真实 CLI 探针（临时项目含 `README.md`、无 key）：
+- `/graphify build code` → **success**，首行 `Updating code graph in … (no LLM needed)...`，`graph.json` 生成，freshness = **`fresh` / strategy=`metadata` / metaVersion=3 / baselineComplete=true**（reason：`Graph matches current Git HEAD (9f6b60c) and working tree fingerprint`）；干净项目只跑一次 `/graphify build code` 同样 success + metadata fresh。
+- `/graphify build`、`/graphify build --force`、`/graphify update` → 均 **success**（`update` 路径）。
+- `/graphify build --no-viz` → `error: Only --force, --no-cluster and --code-only are accepted by /graphify build (got --no-viz).`
+- `/graphify update --no-viz`、`/graphify update --code-only` → 对应 `Only --force and --no-cluster ...` 拒绝。
+- `/graphify build --code-only` → success（`[graphify extract] … --code-only: skipping 1 non-code file(s) … no LLM extraction`），metadata 被删除（`metaVersion:null`），freshness 为 `git-heuristic`（干净工作树→fresh；不建立全量基线，与 README/CONTRACTS 的新表述一致）。
+- 新测试 `test/commands.test.ts:134-161`：对 `build .`、`build code .`、`build --force .` 断言 fake CLI `argv[0] === 'update'`、含项目根、不含 `extract`；`test/commands.test.ts:36-58` 断言 update 拒绝 `--code-only`/`--no-viz`、build 拒绝 `--no-viz`、`--no-viz` 已不在语法内。`test/graphify-e2e.test.ts:142,224` 同步去掉 `--no-viz`。**原 P1 关闭。**
+
+**V-02（P2）→ fixed.** `src/freshness.ts` 四处 git diff 均加 `--relative`：`computeWorkingTreeFingerprint`（`:305`，`git diff --binary --relative HEAD`）、`captureIndexedPathStates`（`:394`，`--name-status -z -M --relative HEAD`）、`getChangedSourceInventory` 旧元数据分支（`:1140`）与主分支（`:1177`，`--relative indexedHead`）；`git ls-files --others` 在子目录 cwd 本就输出 cwd 相对路径，无需改。真实探针（`packages/pkg` 为项目根）：
+- **Case A（干净基线）**：`writeGraphifyIndexMetadata(projectRoot)` → `baselineComplete:true`、`indexedPaths:{}`；干净时 `fresh`；**修改已跟踪 `packages/pkg/src/a.ts` → `stale`**（`1 file(s) modified`，**sample=`["src/a.ts"]`**）；`getChangedSourceInventory` → `complete:true, [{path:"src/a.ts", status:"modified"}]`；修改项目根之外的仓库顶层 `README.md` 不计入（仍 1 file）；新增未跟踪 `src/new.ts` → 2 files（`src/a.ts`、`src/new.ts`）。**不再假 fresh。**
+- **Case B（脏基线）**：建图时已有脏跟踪文件 → `baselineComplete:true`、`indexedPaths={"src/a.ts":{kind:"modified",hash:…}}`；刚建完 `fresh`；再改该文件 → `stale`（sample=`["src/a.ts"]`）；改回索引时内容 → `fresh`；**不再永久 stale**。补充：父仓库任意新提交（即使只改项目根之外的 `README.md`）会因 repo 级 HEAD 变化被判 `stale`（保守假 stale，无害；非缺陷，仅记录）。
+- 新测试 `test/freshness.test.ts:1502-1610`（`Freshness when the project root is a subdirectory of a git repository`，2 个用例）覆盖上述全部断言。**原 P2 关闭。**
+
+**V-03（P2 风险）→ accepted-with-note.** `src/web-routes.ts:241-252`：`allowedProjects` 仅当 `seen.size === 0`（无已注册 workspace 且无 `config.cwd`）时才 `add(process.cwd())`；`defaultProject = configured ?? 首个允许根 ?? process.cwd()`。`:293-303` 保留"允许根 = 已注册 workspace 主目录 + 配置的 cwd（+ 无任何根时的 process.cwd()）"，且每个根覆盖其内部任意子目录，并写明"Deliberate boundary … See README Security and limits and docs/UI.md"。文档/代码/测试一致性已核对：
+- 代码：上述 `web-routes.ts:241-252,293-303`；测试：`test/web-routes.test.ts:310-352`（registry 存在时不再列出 `process.cwd()`；有 `config.cwd` 时不再追加 `process.cwd()`；仅当两者皆无才列出 `process.cwd()`）、`:529-567`（stale + `autoUpdate` 结构化资格）、既有 403/404 越界测试仍通过。
+- 文档：`README.md:127` / `README.zh.md:112`（"registered workspace roots and directories inside them, plus a configured cwd; process.cwd() only when neither exists … prefer narrow workspace roots for least privilege"）；`docs/UI.md:136-143`（同样规则 + 子目录说明）；`locale/en.json:4` / `locale/zh.json:4`（描述含子目录与 cwd 回退）；`docs/CONTRACTS.md:85,92`；`docs/DESIGN.md` 未受影响。
+- **风险判断：v0.1.0 可接受（accepted-with-note）。** 残余风险 = 已注册工作区（如本机 "DSH 插件"=`D:\MyProject\研究学习\DSH插件`）内任意嵌套目录仍可被 `/api/status|report|graph.html` 读取既有的 `graphify-out/` 产物，并可被 `POST /api/build|export` 在其下写 `graphify-out/`（`full` 会把该目录文档发给已配置后端）；但：需已认证同源 Peer（webServer `required`）、无 CORS、`no-store`、只允许固定 5 个产物名（realpath 包含 + 大小上限）、build/export 只接受校验后的 `mode`/`format`/`path`（无 flag/命令注入）、`process.cwd()` 不再隐式成为根、文档已要求用窄工作区根。建议后续版本加 `web.allowSubdirectories`（默认 false）或把写操作限制为精确根；当前披露充分，不阻塞。**小备注**：`test/web-routes.test.ts` 尚无"已注册根的子目录应允许（200）"的显式单测（`process.cwd()` 回退与外部 403 均已测；真实宿主截图 02 以 `DSH插件\dsh-graphify-workbench` 子目录成功渲染即为运行时证据），后续可补一条。
+
+**V-04（P2 文档）→ fixed.** `README.md:119-127` / `README.zh.md:106-114` 重写安全节，逐项对照上游 0.9.133 源码核对为真：`add-url` 写 `raw/` 或项目内 `dir`（`cli.py` add 分支、`cli-ops.ts:1333-1342`）；`tree --output` / `reflect --out` / `merge-graphs --out` / `save-result --memory-dir` / `export obsidian --dir` / `export callflow-html --output` 只写项目内传入路径（`cli-ops.ts` 对应 plan）；`hook-install`/`hook-uninstall` 写项目 git hooks（上游 `hooks.py` 用 `GIT_DIR` 的 hooks）；`global-*`/`provider-*` 写 `~/.graphify`（上游 `global_graph.py:10` `_GLOBAL_DIR = Path.home()/".graphify"`；`llm.py:268-271` `~/.graphify/providers.json`）；`clone-repo` 缺省写 `~/.graphify/repos/<owner>/<repo>`（上游 `_clone_repo` 文档与实现）；`autoProvision` 执行 `uv tool install` 到 uv 工具目录；`provider-add` 只存 `base_url`/模型/环境变量名，不存 key；`add-url` 会出站抓取（含传入的 localhost/内网）；`graphify_export` + `/graphify export` 走同一 `buildExportArgs` 且 8 种格式一致；页面下拉 5 种（`client.js:94-98`：Wiki/交互 HTML/SVG/GraphML/Obsidian）；extras 列表 `mcp/svg/pdf/office/video/leiden/watch` 均存在于上游 `pyproject.toml`（另还有 neo4j/falkordb/google/postgres，README 未列但非错误）；`uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"` 语法有效。**原 P2 关闭。**
+
+**V-05（P2 文档）→ fixed（残留 2 个 P3 小疵，见 V-17/V-18）.** `docs/CONTRACTS.md` 已整体重写为公开架构契约（109 行）：模块表与实际 `src/` 一一对应（无 `python/**`、`tsdown.config.ts`、`web-client.ts`/`web-command.ts`）；`/graphify` 行为表（build/build code=local AST；full=extract；`--code-only`=extract code-only 不写基线；update 仅 `--force/--no-cluster`）；freshness 基线规则、guard、auto-index、Web API、边界、disposal、开发/验证命令与真实一致。`docs/UI.md` 更新：§2.1 改为"先 `/api/workspaces` 再 status（顺序执行）"（与 `client.js:607-650` 的 `booted` 门控一致）；§2.3 字典键补入 6 个新键；§2.4 五种页面导出；§3.1 `autoUpdate` 结构化资格；§3.2 允许根与 `process.cwd()` 回退；§4 更新为"2026-12-28 已在真实 DSH Desktop 0.4.0-rc.1 完成验收"，§5 更新真实宿主验收记录与未验证项。残留：`docs/CONTRACTS.md:104` 仍写 "354 tests"（V-17）；`:109` 引用不存在的 `verify/VERIFICATION.md`（V-18）。**原 P2 关闭（附 2 个 P3 文档小疵）。**
+
+**V-06（P3）→ fixed.** `locale/en.json:4` 现为 "…registered workspaces and their subdirectories, plus a configured cwd (falling back to the current working directory only when neither exists)"；`locale/zh.json:4` 同步为"已注册工作区及其子目录、配置的 cwd（两者都没有时回退到当前工作目录）"。与 `web-routes.ts:241-252,294` 行为一致。
+
+**V-07（P3）→ fixed.** ① `LICENSE` 现为纯标准 MIT 文本（仅 `Copyright (c) 2026 dsh-graphify-workbench contributors`，原 `Portions copyright …` 三行移除），`gh repo view --json licenseInfo` 返回 `{key:"mit", name:"MIT License"}`；② `LICENSE-MIT` 为上游 Graphify `LICENSE-MIT` 逐字复制（1,089 B，SHA-256 与上游一致）；③ `NOTICE` 逐字保留各上游版权行：QuantumKuba 上游 `Copyright (c) 2026 DeepSeek`、clrockrock `Copyright (c) 2026 clrockrock`、Jov3c `Copyright (c) 2026 DSH-Graphify contributors`、Graphify NOTICE 原文，并说明 Apache-2.0 与 pre-relicensing MIT 的对应文件；④ `skills/graphify/references/ATTRIBUTION.md:11` 更新为 `LICENSE-APACHE-2.0` + `LICENSE-MIT` + `NOTICE` 三件套；⑤ `package.json.files` 增 `LICENSE-MIT`，`test/manifest.test.ts:37` 与 `test/packed-install.test.ts:41` 断言其入包，`npm pack` 实测含 `LICENSE-MIT`。**原 P3 关闭。**
+
+**V-08（P3）→ accepted-with-note（按设计保持）.** `screenshots.json` 仍不在 npm `files`（根文件仅作仓库级市场清单/元数据）；但清单指向的 3 张图 `assets/screenshots/{workbench-populated,graphify-empty-state,workbench-build-complete}.jpg` 均在包内（另含 `workbench-build-running.jpg`）。若市场从 GitHub 仓库读 `screenshots.json` 并按仓库路径取图则完整可用；若市场要求清单本身随 tarball 分发，则需把 `screenshots.json` 加入 `files`——属市场 PR 阶段确认项（Lead 计划中，非阻塞）。
+
+**V-09（P3）→ fixed.** `src/commands.ts:83-121` 定义 `BUILD_FLAGS = ['--force','--no-cluster','--code-only']`、`UPDATE_FLAGS = ['--force','--no-cluster']`、`FULL_FLAGS = ['--force','--no-cluster','--code-only']`、`ALLOWED_GRAPHIFY_FLAGS`（导出面）= 前三者去掉 `--no-viz`；`parseBuildLike` 按 kind 校验并给出精确错误；`--no-viz` 从命令语法移除并在 `docs/CONTRACTS.md:56` 说明其仅为 export flag。真实 CLI 探针确认 `update --no-viz`、`update --code-only`、`build --no-viz` 均在规划层被拒（不再落到上游报 `unknown update option`）；`build --code-only`、`full --code-only` 可用。测试 `test/commands.test.ts:36-58` 覆盖。**原 P3 关闭。**
+
+**V-10（P3）→ fixed.** `src/config.ts:66-67` 改为 "22 tools: 13 MCP-backed + 5 plugin-owned + 4 CLI-backed" / "12 tools: 6 MCP-backed + 5 plugin-owned + graphify_build"；`src/version.ts:8` 改为 `dsh-graphify-workbench`；`src/commands.ts:105-145,209-213,480-486` 的 JSDoc/描述/hint 更新为 build/update=local AST、full=semantic、`--code-only` 语义；`src/cli-ops.ts:26-58` 的 `recordBuildFreshness` 注释补 `--code-only` 语义。未发现新的过期注释。
+
+**V-11（P3）→ accepted-with-note.** 代码未改（`src/auto-index.ts:412-438` 的 `dispose` 仍不取消在途 `runGraphifyBuild`）；但 `README.md:131` / `README.zh.md:118` 安全节已明确写入："`autoIndex.mode: "watch"` updates in-flight runs are not cancelled on plugin dispose (they finish under the per-project queue and only write `graphify-out/`)." 行为已披露、影响限于 `graphify-out/`，可接受。
+
+**V-12（P3）→ still-open（P3，低风险，未改，非阻塞）.** `src/guard.ts:747-760` 未改：下游 `next()` 抛错仍被捕获并返回 `{kind:'allow'}`。属有意 fail-open（代码注释与 CONTRACTS 的 fail-open 描述一致）；风险仅在"其他策略监听器抛错时其本意可能是阻止工具执行"。不影响发布；后续可考虑记录后 rethrow。
+
+**V-13（P3）→ still-open（P3，低风险，未改，非阻塞）.** `src/tools.ts:648-661`（report/wiki 以 `realpath(graphDir)` 做边界）与 `src/status.ts:52-80`（`graphify_status` 直接读 `graph.json`）未改；Web 路由侧校验仍更严格。需异常/恶意项目布局（`graphify-out` 为指向外部的符号链接）才能触发，低风险。
+
+**V-14（P3 风险）→ accepted-with-note.** 代码未改；`README.md:128` / `README.zh.md:113` 已显式披露：`add-url` 会对你给出的 URL 发起出站 HTTP(S) 请求（包括传入的 localhost/内网地址）；`provider-add` + `graphify_build full --backend <name>` 可把内容发到该 provider 的 `base_url` 并使用其环境变量中的 key，要求显式、谨慎调用。`provider-add` 仍只传 `--env-key <变量名>`、不存 key 字面量。披露充分，可接受。
+
+**V-15（P3）→ fixed.** 新增 `test/build-freshness.test.ts`（160 行，5 条确定性测试，fake CLI 写最小 `graph.json` + 真实临时 git 仓库，CI 常跑）：① code 无基线 → 写可信 v3 基线并 fresh；② 仅代码变更的 code 构建 → 基线推进（indexedAt 变化、inventory 为空、fresh）；③ 非代码变更时的 code 构建 → 不推进（indexedAt 不变、inventory 含 README.md、stale）；④ full extract → 即使有非代码变更也推进并 fresh；⑤ full `--code-only` → 删除既有基线且不写新基线（`strategy !== 'metadata'`）。对应 `src/cli-ops.ts:38-66,2365-2367`（`flags.includes('--code-only')` → 删 metadata 并返回；`recordBuildFreshness(projectRoot, mode, flags.tokens)`）。另新增：`test/freshness.test.ts:1502-1610`（子目录项目根 2 例）、`test/web-routes.test.ts:529-567`（stale → `autoUpdate.kind='requires-full-refresh'`、`unsupportedCount=1`、`unsupportedSample=['README.md']`）、`test/commands.test.ts:134-161`（build argv）、`test/client.test.ts:329-336,433-440`（新字典键、`.gwb-warn/.gwb-off/.gwb-ok` CSS 与 `focus-visible`）。CI 测试数由 354 增至 364，全部在干净环境/CI 实跑通过。仓库自身图状态（stale）现由页面内联解释（不再只靠 tooltip）；`autoUpdate` 数据由 `src/web-routes.ts:571-626,691-696` 的 `freshnessWithEligibility`（结构化 `kind/eligible/changedCount/unsupportedCount/unsupportedSample/reason`）提供。**原 P3 关闭。**
+
+**V-16（P3 UX）→ still-open（P3 外观，未改，非阻塞）.** 新截图 `assets/screenshots/workbench-populated.jpg` 中手动输入子目录路径时工作区下拉仍显示占位"选择工作区…"；`graphify-empty-state.jpg`（与旧 `verify/screenshots/01` 哈希相同）下拉长文本仍被截断。属观感打磨，不影响功能/发布。
+
+**V-17（新发现，P3 文档，非阻塞）→ still-open.** 测试计数已过期：`README.md:139`（"…`pnpm test` (354 tests, 0 failed; 5 real-CLI tests …)"）、`README.zh.md:122`（"354 个测试"）、`docs/CONTRACTS.md:104`（"CI mode: 354 tests, 5 env-gated real-CLI tests skipped"）。`f358730` 的实测与 GitHub Actions 均为 **364 tests（359 pass + 5 skipped + 0 fail）**。建议把三处 `354` 改为 `364`（`README` 的 "5 real-CLI tests skipped" 保持正确）。不阻塞发布。
+
+**V-18（新发现，P3 文档，非阻塞）→ still-open.** `docs/CONTRACTS.md:109` 写 "Acceptance evidence lives under `verify/` (`VERIFICATION.md`, `VERIFIER-REPORT.md`, `UI-REVIEW.md`, `screenshots/`)"，但仓库 `verify/` 下不存在 `VERIFICATION.md`（实际为 `UI-REVIEW.md`、`VERIFIER-REPORT.md`、`screenshots/`）。建议补该文件或删去引用。不阻塞发布。
+
+**V-19（新观察，P3，非缺陷；accepted-with-note）.** `client.js` 新增的 `FreshnessNote` 对 `freshness.state === 'stale'` 分三种展示：`autoUpdate.kind === 'eligible'` → "可增量刷新的代码变更，请运行增量更新"；`requires-full-refresh` → "n 个非代码文件…请运行全面抽取"；其余（含 `kind === 'unknown'`）回退通用 `freshnessStaleHint`（"运行增量更新或全面抽取以刷新图谱"）。对 `kind === 'unknown'` 的常见来源（无 metadata / 旧 v2 / 不完整基线），页面"增量更新"走 `recordBuildFreshness`，在 prior 不可信时会写入新 v3 基线并转 fresh，故该提示在页面路径上通常成立；仅当 `getChangedSourceInventory` 因 git 失败等不完整时 Update 不会推进（提示略宽）。属边缘措辞问题，不影响发布；另 `freshnessNeedFullUnknown` 目前仅在 `requires-full-refresh` 且 `unsupportedCount<=0` 时使用（后端构造下恒 >0，实际为兜底键）。
+
+**补充观察（非缺陷）**：
+- V-02 修复后，父仓库任意新提交（即使只改项目根之外的文件）仍会让子目录项目因 repo 级 HEAD 变化判 `stale`（保守假 stale，不会假 fresh）；可接受。
+- `/graphify build --code-only` 与 `graphify_build {mode:"full", flags:["--code-only"]}` 成功后不写 metadata（删除旧的），freshness 退回 git/文件系统启发式——干净树会显示 fresh 但 `strategy` 非 `metadata`；与 README/CONTRACTS 的"不建立全量基线"一致。
+- 新截图 `assets/screenshots/workbench-populated.jpg` 的"22 个非代码文件"与 `workbench-build-complete.jpg` 的"24 个非代码文件"是各自拍摄时刻的快照；当前 `f358730` 仓库实测为 53 个变更 / 27 个非代码（`stale`、`requires-full-refresh`），动态数字，不矛盾。
+
+### 6.4 新截图核验（逐张查看）
+
+| 图片 | 结果 |
+|---|---|
+| `assets/screenshots/workbench-populated.jpg`（135,514 B，新，SHA-256 前 16 位 `504414C2DFE84213`） | 有图工作台（本项目仓库，1,615 节点 / 3,465 边 / 98 社区 / 1.3 MB / 99%：已提取 3,432、推断 34、存疑 0）。**新鲜度徽章为琥珀色"已过期"**，下方出现琥珀描边内联说明："已过期：22 个非代码文件在索引后发生变更，代码增量更新无法刷新它们；请运行"全面抽取"重建基线（需要 LLM 后端与 API Key）。"；置信度 chips 三点可区分：已提取=绿、推断=琥珀、存疑=灰。无溢出/遮挡/错位。 |
+| `assets/screenshots/workbench-build-running.jpg`（132,664 B，新，`D43DCF1B86A5AAA6`） | 构建中：按钮置灰、"正在执行…"、打开交互图/生成 Wiki 禁用；仍显示琥珀"已过期"与内联说明（22 个非代码文件）、三色 chips；构建日志"正在执行…"。 |
+| `assets/screenshots/workbench-build-complete.jpg`（145,630 B，新，`24E46C68B3D49990`） | 构建完成：1,684 节点 / 3,570 边 / 95 社区 / 1.3 MB / 99%（3,535 提取 + 36 推断）；内联说明更新为"24 个非代码文件在索引后发生变更…"；日志"完成"，内容 `Updating code graph … (no LLM needed)… [graphify watch] 5 file(s) not classified … skipped: .gitignore, LICENSE, LICENSE-APACHE-2.0, …`，证明页面"构建索引"走 AST 更新路径，且"构建完成但仍过期"的原因已被解释。 |
+| `assets/screenshots/graphify-empty-state.jpg`（89,126 B，`1EF234B9492C26F4`） | 与旧 `verify/screenshots/01-graphify-empty-state.jpg` **哈希相同**（空态未受 CSS 修复影响，复用原图）；画面同原报告 §3：空态文案"索引只做本地 AST 解析，不消耗 API Key，也不会修改源码"与 `graphify update` 实际行为一致。 |
+| `verify/screenshots/05-restored-original-session.jpg`（176,863 B，新，`953B6C290B108A5B`） | 原始会话已恢复：侧栏含 Graphify 入口，主区域回到原始对话（与原 `00` 同一会话，时间推进到 43 分钟），证明截图/验证后宿主状态已还原。 |
+
+`verify/screenshots/02–04` 保留的是修复前历史实拍（旧 CSS 缺陷可见），README、`screenshots.json` 与 `docs/UI.md` 均已指向 `assets/screenshots/*`（入包）；旧图仅作历史证据，不构成误导。
+
+### 6.5 复验结论与仍开项
+
+- **结论：可以发布 v0.1.0。** 原 1 个 P1、4 个 P2 全部关闭（V-01/V-02/V-04/V-05=**fixed**；V-03=**accepted-with-note** 且已充分披露）；原 P3 中 V-06/V-07/V-09/V-10/V-15=**fixed**，V-08/V-11/V-14/V-19=**accepted-with-note**，V-12/V-13/V-16=**still-open（低风险/外观，非阻塞）**；新发现 V-17、V-18 均为 **P3 文档小疵（非阻塞）**。
+- **仍 must-fix 的问题：无。** 建议（不阻塞 tag）在发布前顺手修：① 三处测试计数 `354 → 364`（V-17）；② `docs/CONTRACTS.md:109` 的 `verify/VERIFICATION.md` 悬空引用（V-18）；可选补充"已注册根的子目录允许"单测（V-03 备注）与 `FreshnessNote` 的 `unknown` 分支文案（V-19）。其中 ① 即 UI 评审复验中的 **P2-9**（两报告独立收敛到同一处）；UI 评审另提"README Quickstart 用 `[mcp]==0.9.133`、Requirements 用 `[mcp,svg,pdf,office]==0.9.133` 两处安装命令写法不一致"——经核对两者都是合法安装命令（Quickstart 为最小安装；`svg/pdf/office` 确为上游 extras，见 `_repos/graphify/pyproject.toml:62-99`），属可选文案统一，不是事实错误。
+- **回归检查**：修复批次未引入新回归——364/364 全绿（真实 CLI）、CI 模式 359 pass + 5 skipped、`build` 后工作树 clean、standards 同前、pack 内容符合预期、README 图片与本地链接在包内均可解析、GitHub 识别 MIT。
+
+### 6.6 未验证 / 残留未知（复验）
+
+1. 真实 DSH 宿主内的交互未由我复跑（只读约束 + Lead 计划中；沿用 Lead 真机记录与 §6.4 新截图）。V-01 行为通过导出的真实 `registerGraphifyCommand` handler + 真实 `graphify 0.9.133` CLI 在临时 git 项目验证，与宿主调用路径等价；UI 的新 `FreshnessNote` 通过截图（真实宿主）+ `web-routes` 测试 + 静态代码核对，未做独立 headless 浏览器交互。
+2. LLM 语义链路（`full` 成功路径真实 key、skill 无 key 子代理流水线、cluster/label 命名）仍未实测（本机无 key）；只验证到接口/参数/错误提示与无 key 行为。
+3. 未实跑的高级动作/导出（callflow-html/obsidian/svg/graphml/neo4j/falkordb 真实导出、tree/reflect/save-result/merge-graphs/global/hook/clone/add-url/prs/benchmark/diagnose/provider-*）；沿用上轮结论（argv 与上游 0.9.133 对齐 + fake CLI 单测）。
+4. `autoProvision: true`、`autoIndex watch`、`guard.strict`、`freshness.mode: auto` 的真机端到端仍未实测（默认关闭/soft；逻辑层测试覆盖）。
+5. `graph.html` 在 CSP `sandbox` 下的真实浏览器渲染、深色主题、英文界面、≤900/640px 响应式、macOS 本机、Linux 手动运行、Node 22.18 仍未验证（README「Verified on」已如实列为 Not yet verified；Linux 由 GitHub Actions 覆盖）。
+6. Release tag / tarball 附件、awesome-dsh-plugin 市场 PR、切 GitHub 源安装：按 Lead 计划在复验通过后执行，属待办而非缺陷；本次未发现阻塞它们的仓库内容问题（`screenshots.json` 是否需入包取决于市场读取约定，见 V-08）。
+7. 我未逐条复验 `verify/UI-REVIEW.md` 中全部 P3（13 项）与部分 P2（市场文案长度等）的处置，仅复核了 Lead 点名的 UI P1-2、UI P2-1/P2-2 及与本报告重叠的项（许可、README/docs、截图、CSS、FreshnessNote）；其余以 Lead/UI 评审为准。
+
+### 6.7 复验变更声明
+
+- 本次复验**仅修改 `verify/VERIFIER-REPORT.md`**（在结论后插入「复验处置状态」总览表 + 文末追加本节 Addendum；原报告结论、发现表、详情与通过项保持原文不变；`git diff --numstat` = `145 0 verify/VERIFIER-REPORT.md`，原文零删除）。
+- 复验期间另一协作者（UI 评审）也向 `verify/UI-REVIEW.md` 追加了复核记录（`+98` 行，mtime 19:52，**非本次改动，我未触碰**）；因此复验结束时 `git status --short` 为 `M verify/UI-REVIEW.md` + `M verify/VERIFIER-REPORT.md`（两份未提交的报告追加），其余文件无变化。UI 复核 addendum 的 P2-9（README/docs 测试数写错）与本报告 V-17 指向同一处；其"CONTRACTS 引用不存在的 VERIFICATION.md"与 V-18 一致。
+- 未 commit、未 push、未打 tag、未改 profile/已安装副本/`~/.graphify`；未安装全局包；`pnpm install --frozen-lockfile`、`npm pack --dry-run`、探针脚本与干净克隆全部位于 `%TEMP%`（`gwb-reverify-fec9f385`、`gwb-v01-*`、`gwb-v02*`、`gwb-*.mjs`、`gwb-ci-f358.log`、`gwb-pack-f358.json` 等）；仓库内 `graphify-out/` 未被读写。
