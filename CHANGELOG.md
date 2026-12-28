@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.2] - 2026-12-29
+
+### Fixed
+
+- **"Open interactive graph" now opens inside the DSH window.** The old `target="_blank"` link was handed to the system browser by Electron's window-open handler; the external browser has no Desktop session cookie, so the protected `/graphify-workbench/graph.html` route appeared dead. The workbench now renders a modal `.gwb-viewer` with a same-origin sandboxed `iframe` (loading overlay, reload, close, Esc). Real host: `graph.html` for the 39,410-node workspace rendered 2,429 community nodes / 2,519 cross-community edges inside DSH.
+- **Export feedback is visible next to the toolbar.** HTML/Wiki/GraphML/Obsidian exports were already running server-side, but the only result appeared in the log card at the very bottom of the page. A `.gwb-export-notice` status banner (`role=status` running/done, `role=alert` failed, `aria-live=polite`) now appears directly below the toolbar, scrolls into view, shows a one-line summary of the CLI output, and keeps the full output in the log. Real host: HTML running → done ("graph.html written (aggregated: 2429 community nodes, 2519 cross-community edges)"), Wiki done ("Wiki: 2439 articles written to graphify-out/wiki/…").
+- **SVG export no longer hangs on large graphs, and explains missing `scipy`.** Upstream `graphify export svg` runs a networkx spring layout over every node with no node limit; on the 39,410-node graph it had not finished after 4+ minutes. `runGraphifyExport` / `/graphify export svg` now skip before spawning when the graph exceeds 5,000 nodes and say so in English and Chinese, pointing at HTML/Wiki/GraphML/Obsidian. Missing `scipy` (the `svg` extra only declares matplotlib) now returns an actionable hint with the `uv tool install … --with scipy --force` command. With scipy 1.18.1 installed, a 1,684-node graph exported `graph.svg` (4,576,869 bytes) in 27.5 s. `graphify_export` description updated.
+- **Hot-reload / plugin disable–enable no longer breaks the workbench route with 404.** Reloading the plugin mounts the new module before the old one is disposed; registering the same `/graphify-workbench` prefix twice fails, the new mount lost, and the old mount then released the route. `registerGraphifyWebRoutes` now keeps one prefix registration per `webServer` in a process-wide hub and swaps the active handler; the route is released only when the last mount is disposed, with retries for overlapping registration. Real host: disable → enable → F5 → click Graphify → page loads with 39,410 nodes / 70,794 edges / 2,429 communities.
+- Version fallback updated to `0.2.2`; install links point at the v0.2.2 tarball.
+
+### Tests
+
+- 397 tests (392 pass, 5 env-gated real-CLI skipped, 0 fail): new coverage for scipy remediation, the >5,000-node SVG skip (no CLI spawn), overlapping route remount, and client checks for the in-app viewer and export notice.
+
+### Verified on a real workspace (Dokimel AI, 39,410 nodes / 70,794 edges)
+
+- In-app viewer: loading overlay then interactive graph renders 2,429 community nodes / 2,519 edges; close returns to the workbench.
+- Export banner: HTML `graph.html` re-exported (aggregated view) with running and done states; Wiki export completed with 2,439 articles; SVG on the 39,410-node graph fails fast with the bilingual limit message and no CLI process spawned.
+- Route: disable → enable → reload → Graphify page works again (route hub).
+
 ## [0.2.1] - 2026-12-28
 
 ### Fixed

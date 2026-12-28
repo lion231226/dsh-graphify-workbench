@@ -86,6 +86,18 @@ window.__ModuleLoader__.load({
       artifactMissing: '未生成',
       openHtml: '打开交互图',
       htmlMissing: '还没有 graph.html，可在导出格式中选择 HTML 后导出。',
+      viewerTitle: '交互图',
+      viewerHint: '在窗口内打开 graph.html 交互视图；关闭后回到工作台。',
+      viewerClose: '关闭',
+      viewerReload: '重新加载',
+      viewerLoading: '正在加载交互图…',
+      viewerLoadSlow: '加载较慢时请检查网络：交互视图需要从 unpkg.com 获取 vis-network。',
+      exporting: '正在导出 {format}…',
+      exportWorkingHint: '大型图谱可能需要数十秒，完成后会在这里显示结果；完整日志保留在页面底部。',
+      exportDone: '导出完成：{format}',
+      exportFailed: '导出失败：{format}',
+      exportHint: '结果已写入项目的 graphify-out/ 目录；详细输出见下方“构建日志”。',
+      exportFailedHint: '完整错误输出见下方“构建日志”。',
       showReport: '查看报告',
       hideReport: '收起报告',
       exportLabel: '导出格式',
@@ -202,6 +214,18 @@ window.__ModuleLoader__.load({
       artifactMissing: 'missing',
       openHtml: 'Open interactive graph',
       htmlMissing: 'No graph.html yet — choose HTML as the export format to generate it.',
+      viewerTitle: 'Interactive graph',
+      viewerHint: 'Opens graph.html inside this window; close it to return to the workbench.',
+      viewerClose: 'Close',
+      viewerReload: 'Reload',
+      viewerLoading: 'Loading interactive graph…',
+      viewerLoadSlow: 'If loading is slow, check the network: the interactive view fetches vis-network from unpkg.com.',
+      exporting: 'Exporting {format}…',
+      exportWorkingHint: 'Large graphs can take tens of seconds; the result appears here when done. The full log stays at the bottom of the page.',
+      exportDone: 'Export complete: {format}',
+      exportFailed: 'Export failed: {format}',
+      exportHint: 'Output was written under the project graphify-out/ directory; see the build log below for full details.',
+      exportFailedHint: 'See the build log below for the full error output.',
       showReport: 'Show report',
       hideReport: 'Hide report',
       exportLabel: 'Export format',
@@ -333,6 +357,10 @@ window.__ModuleLoader__.load({
 .gwb-notice strong{font-weight:600;color:var(--gwb-fg);display:block}
 .gwb-notice-error{border:.5px solid var(--gwb-error);background:transparent}
 .gwb-notice-warn{border:.5px solid var(--gwb-warn);background:transparent}
+.gwb-notice-ok{border:.5px solid var(--gwb-success);background:transparent}
+.gwb-notice-running{border:.5px solid var(--gwb-brand);background:transparent}
+.gwb-export-notice{margin:0 0 14px}
+.gwb-export-detail{word-break:break-word;color:var(--gwb-fg);margin-top:2px;font-size:12px;line-height:18px;white-space:pre-wrap}
 .gwb-error-text{word-break:break-word;color:var(--gwb-fg2)}
 .gwb-code{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:var(--gwb-surface2);border:.5px solid var(--gwb-border);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--gwb-fg);overflow-x:auto;max-height:120px}
 .gwb-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:56px 20px;color:var(--gwb-fg2)}
@@ -348,8 +376,17 @@ window.__ModuleLoader__.load({
 .gwb-phase-running{color:var(--gwb-brand);border-color:var(--gwb-brand)}
 .gwb-phase-done{color:var(--gwb-success);border-color:var(--gwb-success)}
 .gwb-phase-failed{color:var(--gwb-error);border-color:var(--gwb-error)}
+.gwb-viewer{position:fixed;inset:0;z-index:1000;display:flex;padding:clamp(8px,2vw,24px);background:color-mix(in srgb,var(--gwb-fg) 45%,transparent)}
+.gwb-viewer-panel{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--gwb-bg);border:.5px solid var(--gwb-border2);border-radius:14px;overflow:hidden;box-shadow:0 18px 48px color-mix(in srgb,var(--gwb-fg) 25%,transparent)}
+.gwb-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-bottom:.5px solid var(--gwb-border);background:var(--gwb-surface)}
+.gwb-viewer-title{font-size:14px;font-weight:600}
+.gwb-viewer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gwb-viewer-body{position:relative;flex:1;min-height:0;background:var(--gwb-surface)}
+.gwb-viewer-frame{display:block;width:100%;height:100%;border:0;background:var(--gwb-surface)}
+.gwb-viewer-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--gwb-fg2);font-size:13px;background:var(--gwb-surface);pointer-events:none}
+.gwb-viewer-foot{padding:7px 14px;border-top:.5px solid var(--gwb-border);background:var(--gwb-surface);font-size:11px;line-height:16px;color:var(--gwb-fg2)}
 @media (max-width:900px){.gwb-row{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:640px){.gwb-heading{padding-top:18px}.gwb-heading h1{font-size:18px}.gwb-select{max-width:none;flex:1 1 100%}.gwb-input{flex:1 1 100%}.gwb-toolbar .gwb-select{flex:1 1 100%}.gwb-notice{flex-direction:column}.gwb-notice .gwb-btn{align-self:flex-start}}
+@media (max-width:640px){.gwb-heading{padding-top:18px}.gwb-heading h1{font-size:18px}.gwb-select{max-width:none;flex:1 1 100%}.gwb-input{flex:1 1 100%}.gwb-toolbar .gwb-select{flex:1 1 100%}.gwb-notice{flex-direction:column}.gwb-notice .gwb-btn{align-self:flex-start}.gwb-viewer{padding:6px}.gwb-viewer-head{padding:8px 10px}}
 @media (prefers-reduced-motion:reduce){.gwb-spinner{animation:none}}
 `;
 
@@ -658,6 +695,9 @@ window.__ModuleLoader__.load({
       const [log, setLog] = React.useState({ text: '', phase: '' });
       const [report, setReport] = React.useState({ open: false, phase: 'idle', text: '', error: '' });
       const [exportFormat, setExportFormat] = React.useState('wiki');
+      const [exportNotice, setExportNotice] = React.useState({ phase: '', format: '', text: '' });
+      const [viewer, setViewer] = React.useState({ open: false, reload: 0, loading: false });
+      const exportNoticeRef = React.useRef(null);
       const reportAbortRef = React.useRef(null);
       const reportSeqRef = React.useRef(0);
       const statusAbortRef = React.useRef(null);
@@ -703,6 +743,36 @@ window.__ModuleLoader__.load({
           }
         };
       }, []);
+
+      // Close the in-app interactive graph with Escape while it is open.
+      React.useEffect(() => {
+        if (!viewer.open) return undefined;
+        const onKeyDown = (event) => {
+          if (event && event.key === 'Escape') setViewer((previous) => ({ ...previous, open: false }));
+        };
+        try {
+          window.addEventListener('keydown', onKeyDown);
+        } catch {
+          return undefined;
+        }
+        return () => {
+          try {
+            window.removeEventListener('keydown', onKeyDown);
+          } catch {
+            // Ignore.
+          }
+        };
+      }, [viewer.open]);
+
+      // Keep the export status visible after the user clicks Export.
+      React.useEffect(() => {
+        if (exportNotice.phase === '') return;
+        try {
+          exportNoticeRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        } catch {
+          // Non-browser test shims have no layout.
+        }
+      }, [exportNotice.phase, exportNotice.format, exportNotice.text]);
 
       // First load: fetch the allowed workspace list and decide the initial project.
       // Precedence: URL ?path → remembered path → first registered workspace → server default.
@@ -975,6 +1045,8 @@ window.__ModuleLoader__.load({
         setLog({ text: '', phase: '' });
         setBusy('');
         setCancelling(false);
+        setExportNotice({ phase: '', format: '', text: '' });
+        setViewer((previous) => ({ ...previous, open: false }));
         setProjectPath(next);
       };
 
@@ -1055,10 +1127,54 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const exportFormatLabel = (format) => {
+        const key = `format${format ? format.charAt(0).toUpperCase() + format.slice(1) : ''}`;
+        const label = t(key);
+        return label !== key ? label : String(format || '');
+      };
+
+      const summarizeExportText = (text, ok) => {
+        const lines = String(text || '')
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        const clip = (value) => (value.length > 300 ? `${value.slice(0, 297)}…` : value);
+        if (ok) {
+          const match = lines.find(
+            (line) =>
+              !/^Tip:/i.test(line) &&
+              !/^Graph has /i.test(line) &&
+              /\b(written|articles|vault|canvas|exported|saved|generated|complete|done|emitted)\b/i.test(line),
+          );
+          if (match) return clip(match);
+          const fallback = lines.find((line) => !/^Tip:/i.test(line) && !/^Graph has /i.test(line));
+          return clip(fallback || '');
+        }
+        const match = lines.find((line) =>
+          /^(?:\[?Graphify\b|.*(?:failed|skipped|not installed|missing|unsupported))/i.test(line),
+        );
+        if (match) return clip(match);
+        const fallback = lines.find((line) => !/^Traceback\b/i.test(line) && !/^\^+$/.test(line) && !/^File "/i.test(line));
+        return clip(fallback || '');
+      };
+
+      const openViewer = () => {
+        setViewer((previous) => ({ open: true, reload: previous.reload + 1, loading: true }));
+      };
+
+      const closeViewer = () => {
+        setViewer((previous) => ({ ...previous, open: false }));
+      };
+
+      const reloadViewer = () => {
+        setViewer((previous) => ({ ...previous, reload: previous.reload + 1, loading: true }));
+      };
+
       const runExport = async () => {
         if (busy !== '') return;
         const format = exportFormat;
         setBusy('export');
+        setExportNotice({ phase: 'running', format, text: '' });
         setLog({ text: '', phase: 'running' });
         try {
           const result = await callApi('/api/export', {
@@ -1068,14 +1184,19 @@ window.__ModuleLoader__.load({
           });
           if (!aliveRef.current) return;
           const ok = result?.ok === true;
+          const rawText = typeof result?.text === 'string' ? result.text : '';
+          const summary = summarizeExportText(rawText, ok) || (ok ? t('buildDone') : t('buildFailed'));
+          setExportNotice({ phase: ok ? 'done' : 'failed', format, text: summary });
           setLog({
-            text: typeof result?.text === 'string' && result.text !== '' ? result.text : t('buildEmptyLog'),
+            text: rawText !== '' ? rawText : t('buildEmptyLog'),
             phase: ok ? 'done' : 'failed',
           });
           refresh();
         } catch (error) {
           if (!aliveRef.current) return;
-          setLog({ text: errorMessage(error), phase: 'failed' });
+          const message = errorMessage(error);
+          setExportNotice({ phase: 'failed', format, text: message });
+          setLog({ text: message, phase: 'failed' });
         } finally {
           if (aliveRef.current) setBusy('');
         }
@@ -1288,6 +1409,47 @@ window.__ModuleLoader__.load({
           )
         : null;
 
+      const exportFormatName = exportFormatLabel(exportNotice.format || exportFormat);
+      const exportNoticeNode =
+        exportNotice.phase !== ''
+          ? h(
+              'div',
+              {
+                className: `gwb-notice gwb-export-notice ${
+                  exportNotice.phase === 'failed'
+                    ? 'gwb-notice-error'
+                    : exportNotice.phase === 'done'
+                      ? 'gwb-notice-ok'
+                      : 'gwb-notice-running'
+                }`,
+                role: exportNotice.phase === 'failed' ? 'alert' : 'status',
+                'aria-live': 'polite',
+                ref: exportNoticeRef,
+              },
+              h(
+                'div',
+                null,
+                h(
+                  'strong',
+                  null,
+                  exportNotice.phase === 'running'
+                    ? t('exporting', { format: exportFormatName })
+                    : exportNotice.phase === 'done'
+                      ? t('exportDone', { format: exportFormatName })
+                      : t('exportFailed', { format: exportFormatName }),
+                ),
+                exportNotice.phase === 'running'
+                  ? h('div', { className: 'gwb-muted' }, t('exportWorkingHint'))
+                  : h('div', { className: 'gwb-export-detail' }, exportNotice.text),
+                exportNotice.phase === 'done'
+                  ? h('div', { className: 'gwb-muted' }, t('exportHint'))
+                  : exportNotice.phase === 'failed'
+                    ? h('div', { className: 'gwb-muted' }, t('exportFailedHint'))
+                    : null,
+              ),
+            )
+          : null;
+
       const metrics = graphReady
         ? h(
             'div',
@@ -1345,8 +1507,8 @@ window.__ModuleLoader__.load({
               { className: 'gwb-toolbar' },
               artifacts.html === true
                 ? h(
-                    'a',
-                    { className: 'gwb-btn', href: htmlHref, target: '_blank', rel: 'noreferrer' },
+                    'button',
+                    { type: 'button', className: 'gwb-btn', onClick: openViewer, title: t('viewerHint') },
                     t('openHtml'),
                   )
                 : h(
@@ -1401,6 +1563,7 @@ window.__ModuleLoader__.load({
                 busy === 'export' ? t('building') : exportFormat === 'wiki' ? t('exportWiki') : t('export'),
               ),
             ),
+            exportNoticeNode,
             h(
               'div',
               { className: 'gwb-row' },
@@ -1555,6 +1718,63 @@ window.__ModuleLoader__.load({
               h('div', { className: 'gwb-muted', style: { marginTop: '8px' } }, t('logFileHint')),
             )
           : null;
+
+      const viewerModal = viewer.open
+        ? h(
+            'div',
+            { className: 'gwb-viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('viewerTitle') },
+            h(
+              'div',
+              { className: 'gwb-viewer-panel' },
+              h(
+                'div',
+                { className: 'gwb-viewer-head' },
+                h(
+                  'div',
+                  { style: { minWidth: 0 } },
+                  h('div', { className: 'gwb-viewer-title' }, t('viewerTitle')),
+                  h('div', { className: 'gwb-muted' }, t('viewerHint')),
+                ),
+                h(
+                  'div',
+                  { className: 'gwb-viewer-actions' },
+                  h(
+                    'button',
+                    { type: 'button', className: 'gwb-btn gwb-btn-sm', onClick: reloadViewer },
+                    t('viewerReload'),
+                  ),
+                  h(
+                    'button',
+                    { type: 'button', className: 'gwb-btn gwb-btn-sm gwb-btn-primary', onClick: closeViewer },
+                    t('viewerClose'),
+                  ),
+                ),
+              ),
+              h(
+                'div',
+                { className: 'gwb-viewer-body' },
+                h('iframe', {
+                  key: `gwb-viewer-${viewer.reload}-${projectPath}`,
+                  className: 'gwb-viewer-frame',
+                  src: htmlHref,
+                  title: t('viewerTitle'),
+                  sandbox: 'allow-scripts allow-popups allow-downloads allow-forms',
+                  onLoad: () => setViewer((previous) => ({ ...previous, loading: false })),
+                  onError: () => setViewer((previous) => ({ ...previous, loading: false })),
+                }),
+                viewer.loading
+                  ? h(
+                      'div',
+                      { className: 'gwb-viewer-loading', role: 'status' },
+                      h('span', { className: 'gwb-spinner', 'aria-hidden': true }),
+                      t('viewerLoading'),
+                    )
+                  : null,
+              ),
+              h('div', { className: 'gwb-viewer-foot' }, t('viewerLoadSlow')),
+            ),
+          )
+        : null;
 
       const scopePlan = scope.plan !== null && typeof scope.plan === 'object' ? scope.plan : null;
       const scopeSkipped = scopePlan && Array.isArray(scopePlan.excluded) ? scopePlan.excluded : [];
@@ -1711,6 +1931,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'gwb-muted', style: { marginTop: '8px' } }, t('languageNote')),
           ),
         ),
+        viewerModal,
       );
     }
 

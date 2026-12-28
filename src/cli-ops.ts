@@ -107,6 +107,13 @@ export const BUILD_MODES = ['code', 'update', 'full'] as const
 export type BuildMode = (typeof BUILD_MODES)[number]
 
 export const EXPORT_FORMATS = ['html', 'svg', 'graphml', 'obsidian', 'wiki', 'callflow-html', 'neo4j', 'falkordb'] as const
+
+/**
+ * Upstream SVG export runs a networkx spring layout over every node without a
+ * node-limit flag. The 39k-node whole-workspace graph did not finish in 4+
+ * minutes, so skip it up front and point at the bounded export formats.
+ */
+export const SVG_EXPORT_MAX_NODES = 5000
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 
 export const LOOKUP_ACTIONS = ['def', 'callers', 'callees', 'chain', 'importers', 'tests', 'outline'] as const
@@ -2250,8 +2257,63 @@ const FULL_EXTRACT_HINT = [
   'Without an API key: use build mode "code"/"update" for AST-only indexing, or load the `graphify` skill and run semantic extraction through DSH subagents.',
 ].join('\n')
 
+const SVG_SCIPY_HINT = [
+  'Hint: SVG export lays out the graph through networkx, which needs `scipy`; the graphifyy `svg` extra only declares matplotlib.',
+  'Add scipy to the Graphify CLI environment, then retry the SVG export:',
+  '  uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133" --with scipy --force',
+].join('\n')
+
 function looksLikeMissingLlmKey(text: string): boolean {
   return MISSING_LLM_KEY_PATTERN.test(text)
+}
+
+function looksLikeMissingScipy(text: string): boolean {
+  return /No module named ['"]?scipy['"]?/i.test(text)
+}
+
+function graphPathFromExportArgs(args: readonly string[]): string | null {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]
+    if (arg === '--graph') return typeof args[index + 1] === 'string' ? args[index + 1] : null
+    if (typeof arg === 'string' && arg.startsWith('--graph=')) return arg.slice('--graph='.length) || null
+  }
+  return null
+}
+
+function countGraphNodes(graphPath: string): number | null {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(graphPath, 'utf8'))
+    if (parsed !== null && typeof parsed === 'object' && Array.isArray((parsed as { nodes?: unknown }).nodes)) {
+      return (parsed as { nodes: unknown[] }).nodes.length
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+function inspectSvgExportGuard(projectRoot: string, args: readonly string[]): CliOpResult | null {
+  const graphPath = graphPathFromExportArgs(args) ?? path.join(projectRoot, 'graphify-out', 'graph.json')
+  const nodeCount = countGraphNodes(graphPath)
+  if (nodeCount === null || nodeCount <= SVG_EXPORT_MAX_NODES) return null
+  return {
+    ok: false,
+    exitCode: null,
+    text:
+      `Graphify export svg skipped: ${nodeCount.toLocaleString()} nodes exceed the ${SVG_EXPORT_MAX_NODES.toLocaleString()}-node SVG layout limit; ` +
+      `use HTML, Wiki, GraphML, or Obsidian instead. ` +
+      `提示：节点数 ${nodeCount.toLocaleString()} 超过 ${SVG_EXPORT_MAX_NODES.toLocaleString()}，SVG 布局会极慢甚至超时，请改用 HTML、Wiki、GraphML 或 Obsidian。`,
+  }
+}
+
+function withSvgExportHint(format: string, result: CliOpResult): CliOpResult {
+  if (result.ok || format !== 'svg' || !looksLikeMissingScipy(result.text)) return result
+  return {
+    ...result,
+    text:
+      `Graphify export svg failed: missing Python dependency scipy (required by networkx layout). ` +
+      `提示：SVG 导出缺少 scipy。\n${SVG_SCIPY_HINT}\n\n${result.text}`,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2422,14 +2484,20 @@ export async function runGraphifyExport(
     const projectRoot = path.resolve(projectRootRaw)
     const plan = planExportArgs(projectRoot, request?.format, request?.flags)
     if (!plan.ok) return { ok: false, text: `Graphify export failed: ${plan.error}`, exitCode: null }
+    const format = String(request.format).trim().toLowerCase()
+    if (format === 'svg') {
+      const guard = inspectSvgExportGuard(projectRoot, plan.args)
+      if (guard) return guard
+    }
     const timeoutMs = Math.max(positiveNumber(config?.timeoutMs, DEFAULT_CLI_TIMEOUT_MS), EXPORT_TIMEOUT_MS)
-    return await runGraphifyCli(config, {
-      operation: `export ${String(request.format).trim().toLowerCase()}`,
+    const result = await runGraphifyCli(config, {
+      operation: `export ${format}`,
       args: plan.args,
       cwd: projectRoot,
       signal: request?.signal,
       timeoutMs,
     })
+    return withSvgExportHint(format, result)
   } catch (error) {
     return { ok: false, text: `Graphify export failed: ${errorMessage(error)}`, exitCode: null }
   }
@@ -2448,10 +2516,16 @@ export async function runGraphifyCliCommand(config: Config, input: string, proje
     const root = path.resolve(projectRootRaw)
     const plan = planGraphifyCliCommand(input, root)
     if (!plan.ok) return { ok: false, text: plan.error, exitCode: null }
+    const exportFormat = plan.args[0] === 'export' ? (plan.args[1] ?? '') : ''
+    if (exportFormat === 'svg') {
+      const guard = inspectSvgExportGuard(plan.cwd, plan.args)
+      if (guard) return guard
+    }
     const baseTimeout = positiveNumber(config?.timeoutMs, DEFAULT_CLI_TIMEOUT_MS)
     const slow = SLOW_CLI_OPERATIONS.has(plan.args[0] ?? '')
     const timeoutMs = slow ? Math.max(baseTimeout, ADVANCED_TIMEOUT_MS) : baseTimeout
-    return await runGraphifyCli(config, { operation: plan.operation, args: plan.args, cwd: plan.cwd, signal, timeoutMs })
+    const result = await runGraphifyCli(config, { operation: plan.operation, args: plan.args, cwd: plan.cwd, signal, timeoutMs })
+    return exportFormat === 'svg' ? withSvgExportHint('svg', result) : result
   } catch (error) {
     return { ok: false, text: `Graphify command failed: ${errorMessage(error)}`, exitCode: null }
   }

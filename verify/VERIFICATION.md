@@ -1,6 +1,6 @@
 # dsh-graphify-workbench v0.1.1 — 交付与验收报告（Verification Record）
 
-> 后续版本的真实宿主验收记录见 `VERIFICATION-v0.2.1.md`（整工作区自动范围、后台构建、宿主模型 AI 复核与大图统计）。
+> 最新版本的真实宿主验收记录见 `VERIFICATION-v0.2.2.md`（站内交互图查看器、导出状态条、SVG 大图守护与热重载路由修复）；上一版见 `VERIFICATION-v0.2.1.md`（整工作区自动范围、后台构建、宿主模型 AI 复核与大图统计）。
 
 > 本文件记录 2026-12-28 的交付范围、验证证据、独立评审与处置、发布结果和已知限制。详细原始评审见 [VERIFIER-REPORT.md](./VERIFIER-REPORT.md) 与 [UI-REVIEW.md](./UI-REVIEW.md)；真实宿主截图分两组：`verify/screenshots/`（评审快照 + 恢复原会话证明）与 `assets/screenshots/`（随包分发的发布截图）。
 

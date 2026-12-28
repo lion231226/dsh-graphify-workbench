@@ -1077,6 +1077,38 @@ describe('runGraphifyBuild / runGraphifyExport / runGraphifyCliCommand (fake CLI
     assert.ok(samePath(starts(fake.logPath)[0].cwd, dir))
   })
 
+  it('adds scipy remediation when SVG export fails on a missing optional dependency', async () => {
+    const fake = installFakeCli({
+      exitCode: 1,
+      stderr: "ModuleNotFoundError: No module named 'scipy'",
+    })
+    const dir = makeTempDir('gf-proj-')
+    const config = makeConfig(fake)
+    const result = await runGraphifyExport(config, { format: 'svg', projectRoot: dir })
+    assert.equal(result.ok, false)
+    assert.equal(result.exitCode, 1)
+    assert.match(result.text, /networkx/)
+    assert.match(result.text, /--with scipy/)
+    assert.match(result.text, /uv tool install/)
+  })
+
+  it('skips SVG export before spawning when the graph exceeds the layout limit', async () => {
+    const fake = installFakeCli({ stdout: 'should-not-run' })
+    const dir = makeTempDir('gf-proj-')
+    fs.mkdirSync(path.join(dir, 'graphify-out'), { recursive: true })
+    fs.writeFileSync(
+      path.join(dir, 'graphify-out', 'graph.json'),
+      JSON.stringify({ nodes: Array.from({ length: 5001 }, (_, index) => ({ id: `n${index}` })), edges: [] }),
+    )
+    const result = await runGraphifyExport(makeConfig(fake), { format: 'svg', projectRoot: dir })
+    assert.equal(result.ok, false)
+    assert.equal(result.exitCode, null)
+    assert.match(result.text, /5,001 nodes exceed the 5,000-node SVG layout limit/)
+    assert.match(result.text, /HTML, Wiki, GraphML, or Obsidian/)
+    assert.match(result.text, /节点数 5,001 超过 5,000/)
+    assert.equal(starts(fake.logPath).length, 0, 'oversized SVG export must not spawn the CLI')
+  })
+
   it('routes /graphify non-build subcommands and hints that build/update belong to the host command', async () => {
     const fake = installFakeCli({ stdout: 'cmd-output' })
     const dir = makeTempDir('gf-proj-')

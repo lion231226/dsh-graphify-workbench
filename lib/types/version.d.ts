@@ -5,7 +5,7 @@
  * walk-up relative to `import.meta.url` fails. Without this fallback the
  * diagnostic tools report `vunknown` for GitHub-installed copies.
  */
-export declare const FALLBACK_PACKAGE_VERSION = "0.2.1";
+export declare const FALLBACK_PACKAGE_VERSION = "0.2.2";
 /**
  * Returns the package version of dsh-graphify-workbench.
  *

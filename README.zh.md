@@ -37,9 +37,9 @@
 
 ## 快速开始
 
-1. 安装 Graphify 引擎：`uv tool install "graphifyy[mcp]==0.9.133"`。
+1. 安装 Graphify 引擎：`uv tool install "graphifyy[mcp]==0.9.133"`。SVG 导出还需 `svg` extra 与 `scipy`：`uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133" --with scipy --force`（超过 5,000 节点的图会跳过 SVG）。
 2. 安装本插件（Release tarball 或 `github:lion231226/dsh-graphify-workbench`）：
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz"`。
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz"`。
 3. 在会话里运行 `/graphify build code`，或打开 DSH 侧栏 **Graphify** 点 **开始构建**。图谱写入项目的 `graphify-out/`。
 
 ## 安装
@@ -47,7 +47,7 @@
 **DSH Desktop / `dsh web` 插件管理**
 
 1. 插件 → 安装插件 → 填入 GitHub Release tarball 或仓库源：
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz`
    - 或 `github:lion231226/dsh-graphify-workbench`
 2. 若不开 `autoProvision: true`，先安装上面的 Graphify 引擎。
 3. 重启/重载 DSH；对 Agent 说 `graphify_status`，或打开侧栏 **Graphify**。
@@ -55,7 +55,7 @@
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz"
 ```
 
 首次使用：让 Agent“给这个项目建图”，或跑 `/graphify build code`，或打开侧栏 **Graphify** 点 **开始构建**。
@@ -120,6 +120,7 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 - Web 路由接受已注册工作区根及其内部目录，以及配置的 `cwd`；`process.cwd()` 仅在既无已注册工作区、也无 `config.cwd` 时作为回退根。读取限于固定的 `graphify-out` 产物并有大小上限；构建/导出只写被访问项目的 `graphify-out/`。由于已注册工作区的子目录可被寻址，请尽量使用范围较窄的工作区以获得最小权限。
 - 语义抽取（`full`，或技能模式下的 docs/PDF/图片）会把选中文档内容发给所配置的 LLM 后端；代码抽取完全本地。`add-url` 会对你给出的 URL 发起出站 HTTP(S) 请求（包括你传入的 localhost/内网地址）；`provider-add` + `graphify_build full --backend <name>` 可以把内容发到该 provider 配置的 `base_url`，并使用其环境变量里的 key——请显式、谨慎地调用这些动作。
 - 打开交互图时，上游 `graph.html` 会从 `unpkg.com` 加载 `vis-network`；路由以 sandbox CSP 返回（无法读取 DSH 数据），但仍会产生一次外发请求；离线时交互图可能无法渲染，报告、Wiki、SVG、GraphML 导出不受影响。
+- SVG 导出使用 networkx spring 布局，需要 Graphify 工具环境里有 `scipy`（`svg` extra 只声明了 matplotlib）；超过 5,000 节点的图会直接跳过并提示改用 HTML、Wiki、GraphML 或 Obsidian。
 - 插件依赖外部 Python 的 Graphify 引擎与 uv，不打包 Python。Graphify CLI 输出格式可能随上游版本漂移；默认固定 `0.9.133`。
 - `autoIndex.mode: "watch"` 插件卸载时不会取消在途更新（它们会在按项目队列里跑完，且只写 `graphify-out/`）。
 
@@ -127,10 +128,10 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 
 | 组件 | 已验证 |
 | --- | --- |
-| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code`；v0.2.1：在 5.5 万文件 / 35 GB 工作区上验证整工作区自动范围 + DSH 宿主模型 AI 复核、166.4 秒后台构建与切页重连、大图统计（39,410 节点 / 66 MiB） |
+| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code`；v0.2.1：在 5.5 万文件 / 35 GB 工作区上验证整工作区自动范围 + DSH 宿主模型 AI 复核、166.4 秒后台构建与切页重连、大图统计（39,410 节点 / 66 MiB）；v0.2.2：站内交互图查看器（渲染 2,429 个社区节点）、导出状态条（HTML/Wiki）、大图 SVG 守护、禁用再启用插件后工作台路由仍可用 |
 | graphifyy 0.9.133 | 代码建图 / 增量更新、Wiki 导出、`graph.html` 产物、经 DSH 工具调用 `graphify_export` 与 `graphify_lookup` |
-| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（394 个测试：389 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
-| 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、CSP sandbox 下的交互图、整工作区的 LLM `full` 语义抽取（大工作区上已验证纯代码建图与宿主模型范围复核，未跑文档/图片抽取） |
+| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（397 个测试：392 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
+| 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、整工作区的 LLM `full` 语义抽取（大工作区上已验证纯代码建图与宿主模型范围复核，未跑文档/图片抽取） |
 
 ## 开发
 

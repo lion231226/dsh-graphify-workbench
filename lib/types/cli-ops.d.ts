@@ -29,6 +29,12 @@ export declare const PINNED_GRAPHIFY_VERSION = "0.9.133";
 export declare const BUILD_MODES: readonly ["code", "update", "full"];
 export type BuildMode = (typeof BUILD_MODES)[number];
 export declare const EXPORT_FORMATS: readonly ["html", "svg", "graphml", "obsidian", "wiki", "callflow-html", "neo4j", "falkordb"];
+/**
+ * Upstream SVG export runs a networkx spring layout over every node without a
+ * node-limit flag. The 39k-node whole-workspace graph did not finish in 4+
+ * minutes, so skip it up front and point at the bounded export formats.
+ */
+export declare const SVG_EXPORT_MAX_NODES = 5000;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 export declare const LOOKUP_ACTIONS: readonly ["def", "callers", "callees", "chain", "importers", "tests", "outline"];
 export type LookupAction = (typeof LOOKUP_ACTIONS)[number];

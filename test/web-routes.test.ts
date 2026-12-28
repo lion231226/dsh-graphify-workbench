@@ -233,6 +233,33 @@ describe('registerGraphifyWebRoutes', () => {
     assert.equal(unregistered.length, 1)
   })
 
+  it('keeps one route across an overlapping remount and releases it only after the last mount', async () => {
+    const project = makeProject()
+    const config = makeConfig(project)
+    const { ctx, routes, unregistered } = makeFakeCtx([{ id: 'w1', title: 'Project', mainDir: project }])
+    const disposeOld = registerGraphifyWebRoutes(ctx, makeDeps(config))
+    const disposeNew = registerGraphifyWebRoutes(ctx, makeDeps(config))
+    assert.equal(routes.length, 1, 'a remount must reuse the existing prefix registration')
+    disposeOld()
+    assert.equal(routes.length, 1, 'disposing the old mount must not remove the new route')
+    const res = new FakeResponse()
+    await routes[0].handler(
+      makeReq('GET', `/graphify-workbench/api/status?path=${encodeURIComponent(project)}`),
+      res as any,
+    )
+    await waitForEnd(res)
+    assert.equal(res.statusCode, 200)
+    disposeNew()
+    assert.equal(routes.length, 0)
+    assert.equal(unregistered.length, 1)
+
+    // A later fresh mount registers again.
+    const disposeAgain = registerGraphifyWebRoutes(ctx, makeDeps(config))
+    assert.equal(routes.length, 1)
+    disposeAgain()
+    assert.equal(routes.length, 0)
+  })
+
   it('never throws when webServer is unavailable or registration throws', () => {
     const project = makeProject()
     const config = makeConfig(project)

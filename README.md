@@ -37,9 +37,9 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 
 ## Quickstart
 
-1. Install the Graphify engine: `uv tool install "graphifyy[mcp]==0.9.133"`.
+1. Install the Graphify engine: `uv tool install "graphifyy[mcp]==0.9.133"`. For SVG export add the `svg` extra and `scipy`: `uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133" --with scipy --force` (graphs over 5,000 nodes skip SVG).
 2. Install this plugin from the release tarball (or `github:lion231226/dsh-graphify-workbench`):
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz"`.
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz"`.
 3. In a session run `/graphify build code`, or open **Graphify** in the DSH sidebar and click **Build now** (`开始构建` in Chinese). A graph is written to `graphify-out/` of the project.
 
 ## Install
@@ -47,7 +47,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **DSH Desktop / `dsh web` plugin manager**
 
 1. Plugins → Add plugin → install the GitHub release tarball URL or the repository:
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz`
    - or `github:lion231226/dsh-graphify-workbench`
 2. Install the Graphify engine (above) if you do not set `autoProvision: true`.
 3. Restart/reload DSH; ask the agent for `graphify_status`, or open **Graphify** in the sidebar.
@@ -55,7 +55,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.1/dsh-graphify-workbench-0.2.1.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz"
 ```
 
 First run: ask the agent to “build the graph for this project”, run `/graphify build code`, or open **Graphify** in the sidebar and click **Build now** (`开始构建`).
@@ -137,6 +137,7 @@ Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside 
 - Web routes accept registered workspace roots and directories inside them, plus a configured `cwd`; `process.cwd()` is used only when neither a registered workspace nor `config.cwd` exists. Reads are limited to fixed `graphify-out` artifacts with size caps; build/export write only under the addressed project's `graphify-out/`. Because subdirectories of a registered workspace are addressable, prefer narrow workspace roots for least privilege.
 - Semantic extraction (`full`, or docs/PDF/images in skill mode) sends selected document content to the configured LLM backend; code extraction is local. `add-url` performs an outbound HTTP(S) fetch of the URL you give it (including localhost/private addresses if you pass them), and `provider-add` + `graphify_build full --backend <name>` can send content to the provider's configured `base_url` using the key in its named environment variable — invoke those actions deliberately.
 - Opening the interactive graph loads `vis-network` from `unpkg.com` (upstream `graph.html`); the route serves it with a sandbox CSP, so it cannot read DSH data, but it does make an outbound request. Offline, the interactive graph may not render; the report, Wiki, SVG and GraphML exports remain local.
+- SVG export uses a networkx spring layout and needs `scipy` in the Graphify tool environment (the `svg` extra only declares matplotlib); graphs above 5,000 nodes are skipped up front with a hint to use HTML, Wiki, GraphML or Obsidian.
 - The plugin requires an external Python Graphify engine and uv; it does not bundle Python. Graphify CLI output formats change between upstream releases; the default is pinned to `0.9.133`.
 - `autoIndex.mode: "watch"` updates in-flight runs are not cancelled on plugin dispose (they finish under the per-project queue and only write `graphify-out/`).
 
@@ -144,10 +145,10 @@ Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside 
 
 | Component | Tested |
 | --- | --- |
-| DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code`; v0.2.1: whole-workspace auto scope + host-model AI review on a 55k-file / 35 GB workspace, 166.4 s background build with switch-away re-attach, large-graph stats (39,410 nodes / 66 MiB) |
+| DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code`; v0.2.1: whole-workspace auto scope + host-model AI review on a 55k-file / 35 GB workspace, 166.4 s background build with switch-away re-attach, large-graph stats (39,410 nodes / 66 MiB); v0.2.2: in-app interactive graph viewer (2,429 community nodes rendered), visible export status banner (HTML/Wiki), large-graph SVG guard, workbench route survives plugin disable/enable |
 | graphifyy 0.9.133 | code build / incremental update, wiki export, `graph.html` artifact, `graphify_export` and `graphify_lookup` through DSH tools |
-| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (394 tests: 389 passed, 5 env-gated real-CLI skipped, 0 failed) |
-| Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, interactive graph inside the CSP sandbox, LLM `full` semantic extraction of a whole workspace (code-only builds and host-model scope review were verified on the large workspace; its doc/image extraction pass was not run) |
+| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (397 tests: 392 passed, 5 env-gated real-CLI skipped, 0 failed) |
+| Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, LLM `full` semantic extraction of a whole workspace (code-only builds and host-model scope review were verified on the large workspace; its doc/image extraction pass was not run) |
 
 ## Development
 

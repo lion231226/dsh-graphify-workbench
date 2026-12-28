@@ -122,6 +122,38 @@ interface WebServerLike {
   }): (() => void) | void
 }
 
+/**
+ * One live prefix registration per WebServer object. Module reloads (DSH HMR
+ * or a plugin disable/enable cycle) create a new module instance and can mount
+ * it before the previous instance is disposed. Registering the same prefix
+ * twice throws, so without a process-wide hub the new instance fails to
+ * register, the old one later releases the route, and /graphify-workbench
+ * starts returning 404. The hub keeps one stable registration and swaps the
+ * current request handler underneath it.
+ */
+interface WebRouteHub {
+  handler: ((req: IncomingMessage, res: ServerResponse) => void) | null
+  unregister: (() => void) | null
+  mounts: number
+}
+
+const WEB_ROUTE_HUBS_KEY = Symbol.for('dsh-graphify-workbench.web-route-hubs.v1')
+
+function webRouteHubFor(webServer: object): WebRouteHub {
+  const host = globalThis as unknown as Record<symbol, unknown>
+  let hubs = host[WEB_ROUTE_HUBS_KEY] as WeakMap<object, WebRouteHub> | undefined
+  if (!hubs) {
+    hubs = new WeakMap<object, WebRouteHub>()
+    host[WEB_ROUTE_HUBS_KEY] = hubs
+  }
+  let hub = hubs.get(webServer)
+  if (!hub) {
+    hub = { handler: null, unregister: null, mounts: 0 }
+    hubs.set(webServer, hub)
+  }
+  return hub
+}
+
 /** Minimal structural view of `ctx.workspaceRegistry` on DSH 0.4.0-rc.1. */
 interface WorkspaceLike {
   id?: unknown
@@ -1161,7 +1193,6 @@ export function registerGraphifyWebRoutes(ctx: Context, deps: WebRoutesDeps): ()
   if (augmented.web?.enabled === false) return () => {}
 
   let disposed = false
-  let unregister: (() => void) | undefined
   // Use the DSH host's configured model for the optional AI scope review when
   // available (no extra API key); fall back to the configured env-key endpoint.
   const hostLlm = deps.hostLlm ?? createHostLlmText(ctx)
@@ -1174,38 +1205,64 @@ export function registerGraphifyWebRoutes(ctx: Context, deps: WebRoutesDeps): ()
     const webServer =
       (ctx as unknown as { webServer?: WebServerLike }).webServer ?? getService<WebServerLike>(ctx, 'webServer')
     if (!webServer || typeof webServer.register !== 'function') return () => {}
-    try {
-      const result = webServer.register({
-        kind: 'prefix',
-        path: WEB_ROUTE_PREFIX,
-        handler: (req, res) => {
-          void handleGraphifyWebRequest(ctx, routeDeps, req, res).catch((error) => {
-            logger?.warn?.('[dsh-graphify-workbench] unhandled web route error', error)
-            sendError(res, 500, 'graphify/internal', errorMessage(error))
-          })
-        },
+    const register = webServer.register
+    const hub = webRouteHubFor(webServer)
+    const activeHandler = (req: IncomingMessage, res: ServerResponse): void => {
+      void handleGraphifyWebRequest(ctx, routeDeps, req, res).catch((error) => {
+        logger?.warn?.('[dsh-graphify-workbench] unhandled web route error', error)
+        sendError(res, 500, 'graphify/internal', errorMessage(error))
       })
-      if (typeof result === 'function') {
-        unregister = result
+    }
+    hub.handler = activeHandler
+    hub.mounts += 1
+    let released = false
+
+    const registerWithRetry = (attempt: number): void => {
+      if (hub.unregister !== null || hub.mounts <= 0 || hub.handler !== activeHandler) return
+      try {
+        const result = register.call(webServer, {
+          kind: 'prefix',
+          path: WEB_ROUTE_PREFIX,
+          handler: (req, res) => {
+            const current = hub.handler
+            if (current !== null) current(req, res)
+            else sendError(res, 503, 'graphify/unavailable', 'Graphify workbench is not active')
+          },
+        })
+        hub.unregister = typeof result === 'function' ? result : () => {}
+      } catch (error) {
+        if (attempt < 8 && hub.mounts > 0 && hub.handler === activeHandler) {
+          // HMR can mount the replacement before the old route is released;
+          // retry briefly so the new handler takes over the prefix.
+          const timer = setTimeout(() => registerWithRetry(attempt + 1), 150 * (attempt + 1))
+          timer.unref?.()
+          return
+        }
+        logger?.warn?.('[dsh-graphify-workbench] could not register web routes', error)
       }
-      return () => {
-        const release = unregister
-        unregister = undefined
+    }
+    registerWithRetry(0)
+
+    return () => {
+      if (released) return
+      released = true
+      hub.mounts = Math.max(0, hub.mounts - 1)
+      if (hub.handler === activeHandler) hub.handler = null
+      // Any build still running belongs to this mounted route; cancel it on disposal.
+      try {
+        ownedJobs?.dispose()
+      } catch {
+        // Ignore disposal failures.
+      }
+      if (hub.mounts === 0) {
+        const release = hub.unregister
+        hub.unregister = null
         try {
           release?.()
         } catch (error) {
           logger?.warn?.('[dsh-graphify-workbench] could not release web routes', error)
         }
-        // Any build still running belongs to this mounted route; cancel it on disposal.
-        try {
-          ownedJobs?.dispose()
-        } catch {
-          // Ignore disposal failures.
-        }
       }
-    } catch (error) {
-      logger?.warn?.('[dsh-graphify-workbench] could not register web routes', error)
-      return () => {}
     }
   }
 
@@ -1236,13 +1293,6 @@ export function registerGraphifyWebRoutes(ctx: Context, deps: WebRoutesDeps): ()
       release?.()
     } catch (error) {
       logger?.warn?.('[dsh-graphify-workbench] could not dispose web routes', error)
-    }
-    const direct = unregister
-    unregister = undefined
-    try {
-      direct?.()
-    } catch {
-      // Already released above; ignore.
     }
   }
 }

@@ -11,7 +11,7 @@ import { createRequire } from 'node:module'
  * walk-up relative to `import.meta.url` fails. Without this fallback the
  * diagnostic tools report `vunknown` for GitHub-installed copies.
  */
-export const FALLBACK_PACKAGE_VERSION = '0.2.1'
+export const FALLBACK_PACKAGE_VERSION = '0.2.2'
 
 let cachedVersion: string | undefined
 

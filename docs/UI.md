@@ -43,7 +43,8 @@
   - 5 个 tile：节点、边、社区、图谱体积（`graphBytes` 格式化）、置信度（已提取占比 + 已提取/推断/存疑计数脚注）。
   - 产物徽章：报告 / 交互图 / Wiki；新鲜度徽章（fresh / stale / unknown，tooltip 带 `freshness.reason` 与变更文件数）。
   - 置信度构成 chips：已提取 / 推断 / 存疑，各带百分比与计数（圆点颜色用 success / warn / idle token）。
-  - 工具条：打开交互图（`<a href=/graphify-workbench/graph.html?path=... target=_blank rel=noreferrer>`；缺失时禁用并提示可通过导出 HTML 生成）、查看/收起报告、导出格式下拉（wiki / html / svg / graphml / obsidian）、导出按钮（wiki 时文案“生成 Wiki”）。
+  - 工具条：打开交互图（`button` 打开站内模态查看器 `.gwb-viewer`，内嵌 `iframe` 指向 `/graphify-workbench/graph.html?path=...`，带 `sandbox="allow-scripts allow-popups allow-downloads allow-forms"`；支持重新加载、关闭与 Esc 关闭。**不使用** `target=_blank`：桌面端会把外链交给系统浏览器，而桌面会话凭证只在 DSH 会话内，受保护的 `graph.html` 路由在外部浏览器会 401）、查看/收起报告、导出格式下拉（wiki / html / svg / graphml / obsidian）、导出按钮（wiki 时文案“生成 Wiki”）。
+  - 导出状态条（`.gwb-export-notice`，紧跟工具条；`role=status` 成功/运行中、`role=alert` 失败，`aria-live=polite`）：点击导出后立即显示“正在导出 {format}…”，完成后显示“导出完成/失败：{format}”与摘要行（成功优先取 `written/articles/vault/canvas/exported` 等结果行；失败优先取 `Graphify … failed/skipped` 行），并把完整输出留在日志卡。状态条在导出开始时自动滚入视野，切换项目时清空。
   - 两栏卡片（≤900px 变单栏）：上帝节点 Top 10（label + degree，tooltip 为 id）、社区 Top 8（name + 节点数，tooltip 为 labels）。
   - 报告预览卡：`GRAPH_REPORT.md` 原文 `<pre>`（≤360px 高、可滚动、`tabIndex=0`），loading / 错误+重试两态。
 - 空态（无图且 CLI 可用）：图标 + `emptyTitle` + `emptyBody` + `开始构建`（code）。
@@ -86,7 +87,7 @@ DSH 0.4.0-rc.1 的 `dsh-app-boot` 以 `locale/en.json` 为入口，扫描同一�
 | `POST /graphify-workbench/api/build/jobs/cancel` | body `{ path? }`。请求取消活动任务（`AbortSignal` → 杀掉 CLI 进程树）；返回 `value = { job }`，最终状态由后续 `current` 轮询显示为 `cancelled` |
 | `GET /graphify-workbench/api/scope?path=<project>` | 返回 `value = { plan: ScopePlan \| null, enabled: boolean }`（读取缓存的计划文件） |
 | `POST /graphify-workbench/api/scope/plan` | body `{ path? }`。强制重新盘点并运行 AI 复核（如可用），写入 `.graphifyignore` 托管块；返回 `value = { plan, changed }` |
-| `POST /graphify-workbench/api/export` | body `{ format, path? }`（`format` 省略默认 `wiki`；允许 `wiki/html/svg/graphml/obsidian/callflow-html/neo4j/falkordb`）。调用 `runGraphifyExport(config, { format, projectRoot, signal })`；HTTP `200`，`value = { ok, text, exitCode, format, project }` |
+| `POST /graphify-workbench/api/export` | body `{ format, path? }`（`format` 省略默认 `wiki`；允许 `wiki/html/svg/graphml/obsidian/callflow-html/neo4j/falkordb`）。调用 `runGraphifyExport(config, { format, projectRoot, signal })`；HTTP `200`，`value = { ok, text, exitCode, format, project }`。`svg` 在启动 CLI 前检查 `graph.json`：节点数 > 5,000 时直接返回 `ok=false` 并说明改用 HTML/Wiki/GraphML/Obsidian（上游对全图做 networkx spring 布局，无节点上限，39k 节点 4 分钟未完成）；缺失 `scipy` 时在错误文本前附加中英提示与 `uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133" --with scipy --force` 修复命令。 |
 
 其它：
 - 未知路由 `404 graphify/not-found`；已知路径但方法不符 `405 graphify/method-not-allowed`（带 `Allow` 头）。
@@ -148,7 +149,7 @@ DSH 0.4.0-rc.1 的 `dsh-app-boot` 以 `locale/en.json` 为入口，扫描同一�
 - **产物路径固定**在 `<project>/graphify-out/` 下：`graph.json`、`GRAPH_REPORT.md`、`graph.html`、`wiki/index.md`、`.graphify_analysis.json`。请求不能指定文件名；Web 路由不读取 `config.graphPath` 自定义路径，也不跟随 `graphify-out` 指向项目外的符号链接（realpath 后必须以项目根为前缀，否则 403；graph.json 越界按不可读处理，`graphError` 说明）。
 - **大小上限**：报告 2 MiB、graph.html 20 MiB、graph.json 统计读取 256 MiB、分析 sidecar 2 MiB、JSON 请求体 1 MiB。读取前先 `stat` 判断（报告/HTML），避免大文件进内存；超限返回 413 JSON（JSON 路由）或对应错误码。整工作区建图可能产出数十 MB 的 graph.json（实测 7.5k 文件工作区约 69 MB），因此统计读取上限按整工作区规模设定。
 - **不执行 shell**：路由只把校验后的 `mode`/`format` 与 canonical `projectRoot` 传给 `runGraphifyBuild`/`runGraphifyExport`；无字符串拼接命令、无 `child_process` 调用、无任意参数透传。构建/导出被限制在允许的项目根内。
-- **graph.html 隔离**：`graphify` 生成的 HTML 含内联脚本并会从 `unpkg.com` 加载 `vis-network`。路由以 `Content-Security-Policy: sandbox allow-scripts allow-popups allow-downloads allow-forms` 返回，使页面处于不透明源（无法读取 DSH 源的 API/凭据/存储），同时保留脚本执行与外链脚本加载；`target=_blank` 打开。残余风险：页面仍可在浏览器中向外部发起网络请求（如 CDN）；如需完全离线，请用 graphify 的离线资源版本或联系上游。
+- **graph.html 隔离**：`graphify` 生成的 HTML 含内联脚本并会从 `unpkg.com` 加载 `vis-network`。路由以 `Content-Security-Policy: sandbox allow-scripts allow-popups allow-downloads allow-forms` 返回，使页面处于不透明源（无法读取 DSH 源的 API/凭据/存储），同时保留脚本执行与外链脚本加载；工作台通过**同源 iframe**（`.gwb-viewer-frame`，同样带 `sandbox` 属性）在 DSH 窗口内打开它，因此沿用 Electron 会话的认证 Cookie。残余风险：页面仍可在浏览器中向外部发起网络请求（如 CDN）；如需完全离线，请用 graphify 的离线资源版本或联系上游。
 - **鉴权**：路由不设 `auth: 'anonymous'`，沿用 webServer 默认 `required`（需已认证 Peer）；未带凭据的请求由 webServer/Connection 拒绝并附 `no-store`。页面 fetch 使用 `credentials: 'same-origin'`。
 
 ## 4. 验收要点（视觉与行为）
@@ -159,7 +160,7 @@ DSH 0.4.0-rc.1 的 `dsh-app-boot` 以 `locale/en.json` 为入口，扫描同一�
 1. 侧栏出现 `Graphify` 图标条目（order 40），点击打开主面板；侧栏 label 恒为 `Graphify`（中英一致），主面板文案随语言即时切换（中文为主、英文镜像）；Plugin Manager 中元数据标题显示为 `Graphify 知识图谱工作台` / `Graphify workbench`。
 2. 首次打开：URL 无 `?path` 时选中第一个已注册工作区（或默认项目）；路径输入框显示同一路径；刷新后记住上次项目。
 3. 无图项目：空态 + “开始构建”；点击后日志出现运行态→完成/失败；成功后有图项目显示 5 个 tile、徽章、上帝节点/社区、报告开关与交互图链接。
-4. 有图项目：数字与 `graph.json` 一致（节点/边/社区/大小/置信度）；God nodes 与社区 Top 按度数/大小排序；`GRAPH_REPORT.md` 可展开/收起并滚动；`graph.html` 在新标签打开且交互图可渲染；缺失时按钮禁用并提示可用 HTML 导出生成。
+4. 有图项目：数字与 `graph.json` 一致（节点/边/社区/大小/置信度）；God nodes 与社区 Top 按度数/大小排序；`GRAPH_REPORT.md` 可展开/收起并滚动；`graph.html` 在工作台内嵌查看器中打开且交互图可渲染、Esc/关闭返回工作台；缺失时按钮禁用并提示可用 HTML 导出生成。
 5. 无 CLI：显示缺失提示与安装命令（`runtime.remediation`）；构建/导出按钮禁用；无图时不显示空态构建按钮。
 6. 未注册路径：输入 `D:\Windows` 或其它非工作区绝对路径 → 红色错误提示 + “只能访问已注册的工作区”提示 + 重试；下拉框仍可选已注册项目恢复。
 7. 构建/导出失败（如 full 缺 API Key）：HTTP 200 但日志标记“失败”并展示 CLI 文本；不把旧图清空。
@@ -184,4 +185,4 @@ node --test test/web-routes.test.ts test/client.test.ts
 - 说明：`src/web-routes.ts` 依赖 `src/cli-ops.ts` 与 `checkGraphFreshness`/`resolveGraphifyCliRuntime`；集成后全仓 `pnpm run typecheck` 为 0 错误。
 - 真实 CLI 探针（2026-12-28，临时目录；不作为默认测试，避免依赖本机 CLI）：经真实路由 `POST /api/build {mode:'code'}` → `runGraphifyBuild` → `graphify 0.9.133` 成功（约 3.6 s，HTTP 200，`value.ok=true, exitCode=0`），随后 `/api/status` 读出 5 nodes / 7 edges / 2 communities、`freshness.state='fresh'`、`artifacts.report/html=true`；`POST /api/export {format:'wiki'}` 成功且 status 中 `artifacts.wiki=true`；`/api/report` 返回 200 markdown（1090 B），`/graph.html` 返回 200 HTML（31 KB）。`/api/status` 对仓库自带 2.5 MB 真实 fixture 也能正确解析（2778 nodes / 3446 edges / 292 communities，约 1.3 s 首次、含 freshness 扫描）。
 - 真实宿主验收（2026-12-28）：在 DSH Desktop 0.4.0-rc.1 中安装并启用后，侧栏出现 `Graphify` 入口并打开工作台；空态项目显示空态与“开始构建”；切到本插件仓库子目录后显示 1,615 节点 / 3,463 边 / 93 社区 / 1.3 MB / 99% 置信度、产物徽章、God nodes、社区 Top；点击“构建索引”后日志显示 `graphify update` 完成、统计刷新为 1,615 节点 / 3,465 边 / 98 社区。首次截图时（修复前）全局 `.gwb-warn`/`.gwb-off` 类缺失，导致“推断/存疑/已过期”圆点同灰；修复后重拍见 `assets/screenshots/`。
-- 仍未验证：真实 key 下的 `full` 语义抽取、深色主题、英文界面、≤900/640px、`graph.html` 在 CSP sandbox 下的交互渲染，以及 macOS / 本地 Linux 运行（Linux 由 GitHub Actions 覆盖测试）。
+- 仍未验证：真实 key 下的 `full` 语义抽取、深色主题、英文界面、≤900/640px，以及 macOS / 本地 Linux 运行（Linux 由 GitHub Actions 覆盖测试）。`graph.html` 在 CSP sandbox 下经站内 iframe 的交互渲染已于 v0.2.2 在真实 DSH Desktop 宿主验证（2,429 个社区节点渲染成功）。

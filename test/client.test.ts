@@ -500,6 +500,15 @@ describe('client.js API contract matches src/web-routes.ts', () => {
       /runBuild\('update'\)/,
       /runBuild\('full'\)/,
       /runExport/,
+      /const openViewer = \(\) =>/,
+      /const reloadViewer = \(\) =>/,
+      /const closeViewer = \(\) =>/,
+      /setExportNotice\(\{ phase: ok \? 'done' : 'failed'/,
+      /gwb-export-notice/,
+      /gwb-notice-ok/,
+      /gwb-viewer/,
+      /aria-modal': 'true'/,
+      /sandbox: 'allow-scripts allow-popups allow-downloads allow-forms'/,
       /toggleReport/,
       /applyPath/,
       /chooseWorkspace/,
@@ -515,6 +524,15 @@ describe('client.js API contract matches src/web-routes.ts', () => {
     for (const className of ['gwb-empty', 'gwb-notice-error', 'gwb-loading', 'gwb-report', 'gwb-log', 'gwb-spin']) {
       assert.ok(source.includes(className), `missing ${className} state`)
     }
+    // The interactive graph opens in an in-app iframe viewer: Electron's
+    // target=_blank path goes to the system browser, which has no Desktop
+    // session cookie and therefore cannot load the protected graph.html route.
+    assert.equal(source.includes("target: '_blank'"), false, 'interactive graph must not open an external tab')
+    assert.equal(source.includes('window.open'), false, 'interactive graph must not use window.open')
+    assert.match(source, /src: htmlHref/)
+    // Export feedback stays visible next to the toolbar, including failures.
+    assert.match(source, /正在导出 \{format\}/)
+    assert.match(source, /导出失败：\{format\}/)
     // Unmount cleanup aborts in-flight status/report requests and ignores late responses.
     assert.match(source, /aliveRef\.current = false/)
     assert.match(source, /statusAbortRef\.current\?\.abort\(\)/)
