@@ -1,7 +1,7 @@
 # dsh-graphify-workbench v0.2.2 — 真实宿主验收记录
 
 - 日期：2026-12-29（Asia/Shanghai）
-- 环境：Windows 11 + DSH Desktop 0.4.0-rc.1；插件 v0.2.2 工作树热重载于本机 profile（`link:D:\MyProject\研究学习\DSH插件\dsh-graphify-workbench`）；Graphify 引擎 `C:\Users\81521\.local\bin\graphify.exe` v0.9.133，其 uv 工具环境另装 `scipy 1.18.1`
+- 环境：Windows 11 + DSH Desktop 0.4.0-rc.1；验收前期为插件 v0.2.2 工作树热重载于本机 profile（`link:D:\MyProject\研究学习\DSH插件\dsh-graphify-workbench`），最后改为从 GitHub Release 安装 `github:lion231226/dsh-graphify-workbench#v0.2.2` 并复核（见 §2.5）；Graphify 引擎 `C:\Users\81521\.local\bin\graphify.exe` v0.9.133，其 uv 工具环境另装 `scipy 1.18.1`
 - 验收工作区：`D:\MyProject\Dokimel AI`（真实在用工作区；`graph.json` 69,289,130 bytes，39,410 节点 / 70,794 边 / 2,429 社区 / 66 MB / 96% 置信度）
 - 目的：修复用户报告的「打开交互没反应、导出/Wiki 没反应、导出导出不了」，并在真实 DSH 宿主上逐项复验。
 
@@ -44,6 +44,14 @@
 - 修复后：`set_plugin` 禁用 → 启用 → F5 → 点击侧栏 Graphify，页面完整加载（截图 25）；随后又成功完成一次「打开交互图」和 HTML 导出，证明路由与新模块实例都在工作。
 - 单测 `keeps one route across an overlapping remount and releases it only after the last mount` 覆盖：重叠挂载只保留一个注册、旧挂载释放后路由仍返回 200、最后一个挂载释放才注销、之后可重新注册。
 - 仍建议：正常升级/安装插件后重启 DSH；热重载是尽力而为，若页面仍是旧版请重启。
+
+### 2.5 GitHub 安装副本复核（v0.2.2）
+
+- 从 profile 移除本地 link，改为安装 `github:lion231226/dsh-graphify-workbench#v0.2.2`：`pnpm` 解析到 `dsh-graphify-workbench 0.2.2`。
+- 安装副本核对（`~/.dsh/profiles/desktop/node_modules/dsh-graphify-workbench`）：`package.json` 版本 `0.2.2`；`lib/web-routes.js` 含 `Symbol.for('dsh-graphify-workbench.web-route-hubs.v1')`；`lib/cli-ops.js` 含 `SVG_EXPORT_MAX_NODES = 5000` 与双语跳过提示；`lib/version.js` 回退 `0.2.2`；`client.js` 含 `.gwb-viewer`、`.gwb-export-notice`、`summarizeExportText`。
+- `graphify_status`（未 probe）报 `Plugin: dsh-graphify-workbench v0.2.2`。
+- F5 后点击侧栏 Graphify：工作台正常加载，显示 39,410 节点 / 70,794 边 / 2,429 社区 / 66 MB / 96%（截图 26）。
+- 点击「打开交互图」：模态查看器内渲染 2,429 节点 / 2,519 边 / 2,429 社区，关闭后回到工作台（截图 27）。
 
 ## 3. 本轮修复清单（v0.2.2）
 
@@ -89,6 +97,18 @@ node --test "test/*.test.ts"
 | Wiki 导出完成状态条（2,439 篇） | `verify/screenshots/23-v0.2.2-export-wiki-done.jpg` |
 | 大图 SVG 守护失败状态条（中英双语） | `verify/screenshots/24-v0.2.2-export-svg-guard.jpg` |
 | 禁用再启用后工作台路由仍可用 | `verify/screenshots/25-v0.2.2-route-after-reenable.jpg` |
+| GitHub 安装副本 v0.2.2 工作台页面（39,410 / 70,794 / 2,429 / 66 MB / 96%） | `verify/screenshots/26-v0.2.2-github-install-page.jpg` |
+| GitHub 安装副本 v0.2.2 站内查看器（2,429 节点 / 2,519 边） | `verify/screenshots/27-v0.2.2-github-install-viewer.jpg` |
 | 小图 SVG 产物（1,684 节点，4,576,869 bytes） | 插件仓库 `graphify-out/graph.svg`（不入库）；命令输出 `graph.svg written` |
 | 修复代码与测试 | `client.js`、`src/cli-ops.ts`、`src/cli-tools.ts`、`src/web-routes.ts`、`test/client.test.ts`、`test/cli-ops.test.ts`、`test/web-routes.test.ts` |
 | 设计/契约说明 | `docs/UI.md`、`docs/CONTRACTS.md`、`CHANGELOG.md`（[0.2.2]） |
+
+## 7. 发布记录
+
+- 提交：`a1c2684`（`fix: in-app interactive graph viewer, export status banner, SVG guard, and reload-safe route (v0.2.2)`），已推送 `main`。
+- 标签：`v0.2.2`，已推送。
+- Release：<https://github.com/lion231226/dsh-graphify-workbench/releases/tag/v0.2.2>
+- 资产：`dsh-graphify-workbench-0.2.2.tgz`，720,694 bytes，SHA-256 `91251197ca9abc8d058c82793aad2b59f8f1cec778dc3324cef8e0c13601d741`。
+- CI：GitHub Actions `ci` run `52344369107`（push `a1c2684`）**success**；日志确认 `tests 397` / `pass 392` / `fail 0` / `skipped 5`。
+- 本机 profile 最终安装源：`github:lion231226/dsh-graphify-workbench#v0.2.2`（不再是本地 link）；安装副本与真实宿主复核结果见 §2.5。
+- 市场 PR：awesome-dsh-plugin/awesome-dsh-plugin#27587 的条目 tarball 与描述已更新到 v0.2.2（fork 分支 `add-dsh-graphify-workbench`，提交 `f854d9c8`），PR 正文同步更新。
