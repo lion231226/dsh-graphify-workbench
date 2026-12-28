@@ -54,7 +54,10 @@ export interface Config {
 
   /**
    * Optional prefix for registered tool names (e.g. 'graphify_' or '').
-   * Defaults to '' (keeps native tool names like query_graph, get_node).
+   * Defaults to 'graphify_' so model-facing names read graphify_query_graph,
+   * graphify_get_node, graphify_shortest_path, graphify_affected, ...; plugin-owned
+   * names (graphify_status, graphify_build, ...) are never double-prefixed.
+   * Set to '' to keep the raw upstream names like query_graph, get_node.
    */
   toolPrefix: string
 
@@ -107,19 +110,56 @@ export interface Config {
    * Defaults to false for security in marketplace deployments.
    */
   allowExternalProjects: boolean
+
+  /**
+   * Pre-tool guard for raw source reads/searches when the project graph exists and is fresh.
+   * - 'off': disabled.
+   * - 'soft' (default): never blocks; queues a bounded reminder before raw source reads/searches.
+   * - 'strict': denies the first raw source read/search per session, then allows.
+   */
+  guard: {
+    mode: 'off' | 'soft' | 'strict'
+    /** Maximum soft reminders queued per session (default 3). */
+    nudgeCap: number
+  }
+
+  /**
+   * Optional edit-triggered auto-indexing for active session projects.
+   * Defaults to mode 'off'; 'watch' debounces filesystem events and runs an
+   * incremental `graphify update` no more often than `minIntervalMs`.
+   */
+  autoIndex: {
+    mode: 'off' | 'watch'
+    /** Quiet period after the last observed edit before scheduling an update (default 20000). */
+    debounceMs: number
+    /** Minimum interval between two auto-index updates of the same project (default 180000). */
+    minIntervalMs: number
+  }
+
+  /** Workbench HTTP routes and page. Defaults to enabled. */
+  web: {
+    enabled: boolean
+  }
+
+  /**
+   * When true and the Graphify runtime is missing while `uv` is available,
+   * run `uv tool install "graphifyy[mcp]==<graphifyVersion>"` once in the
+   * background at plugin mount. Defaults to false.
+   */
+  autoProvision: boolean
 }
 
 export const Config: Schema<Config> = Schema.object({
   command: Schema.string().default('auto').description('MCP server executable, or auto to discover Graphify'),
   args: Schema.array(Schema.string()).default([]).description('Arguments for a configured MCP server executable'),
-  graphifyVersion: Schema.string().description('Pinned graphifyy version for uv fallback, for example 0.9.102'),
+  graphifyVersion: Schema.string().description('Pinned graphifyy version for uv fallback/provisioning, for example 0.9.133'),
   cliCommand: Schema.string().description('Graphify CLI executable for the direct command'),
   cliArgs: Schema.array(Schema.string()).default([]).description('Arguments preceding the direct Graphify operation'),
   graphPath: Schema.string().description('Explicit absolute or relative path to graph.json'),
   autoDetect: Schema.boolean().default(true).description('Automatically detect graphify-out/graph.json in workspace'),
   enablePromptSection: Schema.boolean().default(true).description('Register system prompt guidance for Graphify tools'),
   timeoutMs: Schema.number().default(60000).description('Per-tool-call timeout in milliseconds'),
-  toolPrefix: Schema.string().default('').description('Optional prefix for registered tool names'),
+  toolPrefix: Schema.string().default('graphify_').description('Optional prefix for registered tool names (default graphify_)'),
   toolMode: Schema.union(['compact', 'full']).default('full').description('Tool surface mode: compact for local models, full for complete suite'),
   freshness: Schema.object({
     mode: Schema.union(['off', 'warn', 'auto']).default('warn').description('Graph freshness mode (off, warn, auto)'),
@@ -133,6 +173,19 @@ export const Config: Schema<Config> = Schema.object({
   }).default({ enabled: true, initialDelayMs: 500, maxDelayMs: 30000, maxAttempts: 10 }).description('Connection resilience options'),
   cwd: Schema.string().description('Explicit working directory for Graphify subprocess'),
   allowExternalProjects: Schema.boolean().default(false).description('Allow model-invoked Graphify tools to operate on projects outside the active DSH session workspace'),
+  guard: Schema.object({
+    mode: Schema.union(['off', 'soft', 'strict']).default('soft').description('Pre-tool guard mode: off, soft (bounded reminders), or strict (first-read deny)'),
+    nudgeCap: Schema.number().default(3).description('Maximum soft reminders per session'),
+  }).default({ mode: 'soft', nudgeCap: 3 }).description('Pre-tool source-read guard options'),
+  autoIndex: Schema.object({
+    mode: Schema.union(['off', 'watch']).default('off').description('Auto-index mode: off or watch'),
+    debounceMs: Schema.number().default(20000).description('Debounce window after edits in milliseconds'),
+    minIntervalMs: Schema.number().default(180000).description('Minimum interval between auto-index updates in milliseconds'),
+  }).default({ mode: 'off', debounceMs: 20000, minIntervalMs: 180000 }).description('Optional edit-triggered auto-index options'),
+  web: Schema.object({
+    enabled: Schema.boolean().default(true).description('Register the workbench HTTP routes and page'),
+  }).default({ enabled: true }).description('Web workbench options'),
+  autoProvision: Schema.boolean().default(false).description('Install graphifyy[mcp] once in the background when the runtime is missing and uv is available'),
 })
 
 /**
@@ -150,6 +203,39 @@ export function validateConfig(config: Config): void {
 
   if (config.toolMode !== 'compact' && config.toolMode !== 'full') {
     throw new Error(`Invalid dsh-graphify configuration: toolMode must be 'compact' or 'full', got '${config.toolMode}'.`)
+  }
+
+  if (typeof config.toolPrefix !== 'string') {
+    throw new Error(`Invalid dsh-graphify configuration: toolPrefix must be a string, got ${typeof config.toolPrefix}.`)
+  }
+
+  if (typeof config.autoProvision !== 'undefined' && typeof config.autoProvision !== 'boolean') {
+    throw new Error(`Invalid dsh-graphify configuration: autoProvision must be a boolean, got ${config.autoProvision}.`)
+  }
+
+  if (config.guard) {
+    if (config.guard.mode !== 'off' && config.guard.mode !== 'soft' && config.guard.mode !== 'strict') {
+      throw new Error(`Invalid dsh-graphify configuration: guard.mode must be 'off', 'soft', or 'strict', got '${config.guard.mode}'.`)
+    }
+    if (typeof config.guard.nudgeCap !== 'number' || !Number.isInteger(config.guard.nudgeCap) || config.guard.nudgeCap < 0) {
+      throw new Error(`Invalid dsh-graphify configuration: guard.nudgeCap must be a non-negative integer, got ${config.guard.nudgeCap}.`)
+    }
+  }
+
+  if (config.autoIndex) {
+    if (config.autoIndex.mode !== 'off' && config.autoIndex.mode !== 'watch') {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.mode must be 'off' or 'watch', got '${config.autoIndex.mode}'.`)
+    }
+    if (typeof config.autoIndex.debounceMs !== 'number' || !Number.isFinite(config.autoIndex.debounceMs) || config.autoIndex.debounceMs < 0) {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.debounceMs must be a non-negative number, got ${config.autoIndex.debounceMs}.`)
+    }
+    if (typeof config.autoIndex.minIntervalMs !== 'number' || !Number.isFinite(config.autoIndex.minIntervalMs) || config.autoIndex.minIntervalMs < 0) {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.minIntervalMs must be a non-negative number, got ${config.autoIndex.minIntervalMs}.`)
+    }
+  }
+
+  if (config.web && typeof config.web.enabled !== 'boolean') {
+    throw new Error(`Invalid dsh-graphify configuration: web.enabled must be a boolean, got ${config.web.enabled}.`)
   }
 
   if (config.freshness) {

@@ -235,6 +235,8 @@ export function createGraphifyToolDefinitions(
           depth: { type: 'integer', default: 3, description: 'Traversal depth (1-6)' },
           token_budget: { type: 'integer', default: 2000, description: 'Max output tokens' },
           context_filter: { type: 'array', items: { type: 'string' }, description: 'Optional explicit edge-context filter, e.g. ["call", "field"]' },
+          demote_docs: { type: 'boolean', default: true, description: 'Rank source code above docs/config (default). Set false for a docs-first corpus.' },
+          seeds: { type: 'array', items: { type: 'string' }, description: 'Optional explicit start nodes (node id, unique label, or file path); skips keyword matching.' },
           project_path: { type: 'string', description: 'Absolute path to project directory. Defaults to workspace.' },
         },
         required: ['question'],
@@ -242,6 +244,25 @@ export function createGraphifyToolDefinitions(
       output: { schema: COMMON_OUTPUT_SCHEMA, render: renderOutput },
       timeoutMs: config.timeoutMs,
       execute: (args, exec) => executeTool('query_graph', (args as Record<string, unknown>) || {}, exec, true),
+    },
+
+    // 1b. affected (reverse traversal / blast radius)
+    {
+      name: getPrefixedToolName('affected', prefix),
+      description: 'Reverse traversal: list the nodes that would be impacted by changing a node (callers, importers, referencing files).',
+      parameters: {
+        type: 'object',
+        properties: {
+          target: { type: 'string', description: 'Node id, unique label, or file path' },
+          depth: { type: 'integer', default: 2, description: 'Reverse traversal depth' },
+          relations: { type: 'array', items: { type: 'string' }, description: 'Optional relation filter; defaults to the same set as the CLI' },
+          project_path: { type: 'string', description: 'Absolute path to project directory. Defaults to workspace.' },
+        },
+        required: ['target'],
+      },
+      output: { schema: COMMON_OUTPUT_SCHEMA, render: renderOutput },
+      timeoutMs: config.timeoutMs,
+      execute: (args, exec) => executeTool('affected', (args as Record<string, unknown>) || {}, exec, true),
     },
 
     // 2. get_node
@@ -252,13 +273,31 @@ export function createGraphifyToolDefinitions(
         type: 'object',
         properties: {
           label: { type: 'string', description: 'Node label or ID to look up' },
+          node_id: { type: 'string', description: 'Alias for label (node id)' },
           project_path: { type: 'string', description: 'Absolute path to project directory. Defaults to workspace.' },
         },
-        required: ['label'],
       },
       output: { schema: COMMON_OUTPUT_SCHEMA, render: renderOutput },
       timeoutMs: config.timeoutMs,
       execute: (args, exec) => executeTool('get_node', (args as Record<string, unknown>) || {}, exec, true),
+    },
+
+    // 2b. get_section (Markdown section text without opening the file)
+    {
+      name: getPrefixedToolName('get_section', prefix),
+      description: 'Return the text of a Markdown section (a heading node, with its subsections) or a whole Markdown page, read from the source file. Use it instead of opening the .md file after query_graph or get_node lands on a heading.',
+      parameters: {
+        type: 'object',
+        properties: {
+          label: { type: 'string', description: "Heading label, node ID, or 'path/file.md::Heading' when several files share the heading" },
+          node_id: { type: 'string', description: 'Alias for label (node id)' },
+          max_chars: { type: 'integer', default: 8000, description: 'Cap on returned characters' },
+          project_path: { type: 'string', description: 'Absolute path to project directory. Defaults to workspace.' },
+        },
+      },
+      output: { schema: COMMON_OUTPUT_SCHEMA, render: renderOutput },
+      timeoutMs: config.timeoutMs,
+      execute: (args, exec) => executeTool('get_section', (args as Record<string, unknown>) || {}, exec, true),
     },
 
     // 3. get_neighbors
@@ -269,11 +308,11 @@ export function createGraphifyToolDefinitions(
         type: 'object',
         properties: {
           label: { type: 'string', description: 'Node label or ID' },
+          node_id: { type: 'string', description: 'Alias for label (node id)' },
           relation_filter: { type: 'string', description: 'Optional filter by relation type' },
           token_budget: { type: 'integer', default: 2000, description: 'Max output tokens' },
           project_path: { type: 'string', description: 'Absolute path to project directory. Defaults to workspace.' },
         },
-        required: ['label'],
       },
       output: { schema: COMMON_OUTPUT_SCHEMA, render: renderOutput },
       timeoutMs: config.timeoutMs,
@@ -415,6 +454,23 @@ export function createGraphifyToolDefinitions(
       output: { schema: COMMON_OUTPUT_SCHEMA, render: renderOutput },
       timeoutMs: config.timeoutMs,
       execute: (args, exec) => executeTool('god_nodes', (args as Record<string, unknown>) || {}, exec, true),
+    },
+
+    // 7b. import_cycles (circular imports at file level)
+    {
+      name: getPrefixedToolName('import_cycles', prefix),
+      description: 'Detect circular import dependencies at the file level (shortest cycles first).',
+      parameters: {
+        type: 'object',
+        properties: {
+          max_cycle_length: { type: 'integer', default: 5, description: 'Maximum cycle length to report' },
+          top_n: { type: 'integer', default: 20, description: 'Maximum number of cycles to return' },
+          project_path: { type: 'string', description: 'Absolute path to project directory. Defaults to workspace.' },
+        },
+      },
+      output: { schema: COMMON_OUTPUT_SCHEMA, render: renderOutput },
+      timeoutMs: config.timeoutMs,
+      execute: (args, exec) => executeTool('import_cycles', (args as Record<string, unknown>) || {}, exec, true),
     },
 
     // 8. graph_stats
@@ -668,10 +724,15 @@ export function createGraphifyToolDefinitions(
   if (toolMode === 'compact') {
     const compactToolBaseNames = new Set([
       'query_graph',
+      'affected',
       'get_node',
+      'get_section',
       'get_neighbors',
       'shortest_path',
       'graphify_status',
+      'graphify_capabilities',
+      'graphify_call',
+      'graphify_resource',
       'graphify_project_resource',
     ])
     return allDefinitions.filter((def) => {

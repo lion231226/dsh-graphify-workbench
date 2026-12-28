@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Graphify 知识图谱工作台",
+    "description": "为 DeepSeek Harness 增加 Graphify 知识图谱工作台：侧栏页面展示节点、边、社区与置信度统计、上帝节点、社区 Top、GRAPH_REPORT.md 预览和生成的 graph.html。页面可执行构建索引（本地 AST 解析，不需要 LLM Key）、增量更新、全面抽取（需要 LLM 后端与 API Key），以及导出 Wiki、HTML、SVG、GraphML 或 Obsidian 产物。建图与导出由已安装的 graphify CLI 完成；页面只允许打开已注册工作区和当前工作目录。"
+  }
+}

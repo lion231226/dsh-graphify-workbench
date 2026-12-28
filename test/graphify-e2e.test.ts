@@ -26,12 +26,15 @@ describe('Graphify release contract', () => {
       const toolNames = tools.map((tool) => tool.name)
       const expectedTools = [
         'query_graph',
+        'affected',
         'get_node',
+        'get_section',
         'get_neighbors',
         'get_community',
         'god_nodes',
         'graph_stats',
         'shortest_path',
+        'import_cycles',
         'list_prs',
         'get_pr_impact',
         'triage_prs',
@@ -189,7 +192,7 @@ describe('Graphify release contract', () => {
       try {
         await client.init()
         const tools = createGraphifyToolDefinitions(client, config)
-        const queryTool = tools.find((t) => t.name === 'query_graph')!
+        const queryTool = tools.find((t) => t.name === 'graphify_query_graph')!
         const queryRes = (await queryTool.execute(
           { question: 'add' },
           { signal: new AbortController().signal, agent: { session: { header: { cwd: tempDir } } } }

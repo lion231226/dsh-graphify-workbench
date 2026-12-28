@@ -23,12 +23,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 describe('Marketplace Startup & Resilience', () => {
   it('mounts gracefully when neither Graphify nor uv is available on PATH', async () => {
     const originalPath = process.env.PATH
+    const originalHome = process.env.DSH_GRAPHIFY_HOME
     const emptyTempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-marketplace-empty-'))
+    // Isolate home-directory discovery (`~/.local/bin`, uv tool bin) from the real machine install.
+    const emptyHomeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-marketplace-home-'))
     let fiber: any
 
     try {
       // Simulate an environment where neither graphify nor uv is on PATH
       process.env.PATH = emptyTempDir
+      process.env.DSH_GRAPHIFY_HOME = emptyHomeDir
 
       const ctx = new Context()
       const registeredTools = new Map<string, ToolDefinition>()
@@ -70,7 +74,9 @@ describe('Marketplace Startup & Resilience', () => {
 
         // 2. Tools, commands, and prompt guidance are all registered
         assert.ok(registeredTools.has('graphify_status'), 'graphify_status doctor tool must be registered')
-        assert.ok(registeredTools.has('query_graph'), 'query_graph tool must be registered')
+        assert.ok(registeredTools.has('graphify_query_graph'), 'graphify_query_graph tool must be registered')
+        assert.ok(registeredTools.has('graphify_affected'), 'graphify_affected tool must be registered')
+        assert.ok(registeredTools.has('graphify_build'), 'graphify_build CLI tool must be registered')
         assert.ok(registeredCommands.has('graphify'), '/graphify command must be registered')
         assert.ok(registeredSections.has('graphify:guidance'), 'guidance prompt section must be registered')
 
@@ -86,7 +92,7 @@ describe('Marketplace Startup & Resilience', () => {
         assert.match(statusResult.text, new RegExp(`uv tool install 'graphifyy\\[mcp\\]==${DEFAULT_GRAPHIFY_VERSION}'`))
 
         // 4. Invoking a Graphify tool returns an actionable error, not an unhandled rejection
-        const queryTool = registeredTools.get('query_graph')!
+        const queryTool = registeredTools.get('graphify_query_graph')!
         const queryResult = (await queryTool.execute({ question: 'architecture' }, {
           signal: new AbortController().signal,
           agent: { session: { header: { cwd: emptyTempDir } } },
@@ -110,19 +116,25 @@ describe('Marketplace Startup & Resilience', () => {
       } finally {
         if (fiber) await fiber.dispose()
         process.env.PATH = originalPath
+        if (originalHome === undefined) delete process.env.DSH_GRAPHIFY_HOME
+        else process.env.DSH_GRAPHIFY_HOME = originalHome
         fs.rmSync(emptyTempDir, { recursive: true, force: true })
+        fs.rmSync(emptyHomeDir, { recursive: true, force: true })
       }
     })
 
     it('rediscovers runtime dynamically without requiring DSH restart once installed (Part T)', async () => {
       const originalPath = process.env.PATH
+      const originalHome = process.env.DSH_GRAPHIFY_HOME
       const tempBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-rediscover-bin-'))
       const tempProjectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-rediscover-proj-'))
+      const tempHomeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-rediscover-home-'))
 
       let fiber: any
       try {
         // Initially, PATH points to empty directory
         process.env.PATH = tempBinDir
+        process.env.DSH_GRAPHIFY_HOME = tempHomeDir
 
         const ctx = new Context()
         const registeredTools = new Map<string, ToolDefinition>()
@@ -168,8 +180,11 @@ describe('Marketplace Startup & Resilience', () => {
       } finally {
         if (fiber) await fiber.dispose()
         process.env.PATH = originalPath
+        if (originalHome === undefined) delete process.env.DSH_GRAPHIFY_HOME
+        else process.env.DSH_GRAPHIFY_HOME = originalHome
         fs.rmSync(tempBinDir, { recursive: true, force: true })
         fs.rmSync(tempProjectDir, { recursive: true, force: true })
+        fs.rmSync(tempHomeDir, { recursive: true, force: true })
       }
   })
 })
@@ -259,7 +274,7 @@ describe('Model-Controlled Project Path Security (Part F)', () => {
     try {
       const config = Config({ allowExternalProjects: false })
       const tools = createGraphifyToolDefinitions(client, config)
-      const queryTool = tools.find((t) => t.name === 'query_graph')!
+      const queryTool = tools.find((t) => t.name === 'graphify_query_graph')!
       const statusTool = tools.find((t) => t.name === 'graphify_status')!
 
       const exec = {

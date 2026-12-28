@@ -14,6 +14,63 @@ describe('Configuration Validation', () => {
     assert.equal(config.reconnect.initialDelayMs, 500)
     assert.equal(config.reconnect.maxDelayMs, 30000)
     assert.equal(config.reconnect.maxAttempts, 10)
+    assert.equal(config.toolPrefix, 'graphify_')
+    assert.deepEqual(config.guard, { mode: 'soft', nudgeCap: 3 })
+    assert.deepEqual(config.autoIndex, { mode: 'off', debounceMs: 20000, minIntervalMs: 180000 })
+    assert.deepEqual(config.web, { enabled: true })
+    assert.equal(config.autoProvision, false)
+  })
+
+  it('fills nested defaults for partially specified new sections', () => {
+    const guardOnly = Config({ guard: { mode: 'strict' } })
+    assert.deepEqual(guardOnly.guard, { mode: 'strict', nudgeCap: 3 })
+    const watchOnly = Config({ autoIndex: { mode: 'watch' } })
+    assert.deepEqual(watchOnly.autoIndex, { mode: 'watch', debounceMs: 20000, minIntervalMs: 180000 })
+    const webOff = Config({ web: { enabled: false } })
+    assert.equal(webOff.web.enabled, false)
+    assert.equal(webOff.guard.mode, 'soft')
+  })
+
+  it('rejects invalid guard settings', () => {
+    const badMode = Config({})
+    ;(badMode.guard as { mode: unknown }).mode = 'paranoid'
+    assert.throws(() => validateConfig(badMode), /guard\.mode must be 'off', 'soft', or 'strict'/)
+
+    const negativeCap = Config({})
+    negativeCap.guard.nudgeCap = -1
+    assert.throws(() => validateConfig(negativeCap), /guard\.nudgeCap must be a non-negative integer/)
+
+    const floatCap = Config({})
+    floatCap.guard.nudgeCap = 1.5
+    assert.throws(() => validateConfig(floatCap), /guard\.nudgeCap must be a non-negative integer/)
+  })
+
+  it('rejects invalid autoIndex settings', () => {
+    const badMode = Config({})
+    ;(badMode.autoIndex as { mode: unknown }).mode = 'poll'
+    assert.throws(() => validateConfig(badMode), /autoIndex\.mode must be 'off' or 'watch'/)
+
+    const negativeDebounce = Config({})
+    negativeDebounce.autoIndex.debounceMs = -1
+    assert.throws(() => validateConfig(negativeDebounce), /autoIndex\.debounceMs must be a non-negative number/)
+
+    const negativeInterval = Config({})
+    negativeInterval.autoIndex.minIntervalMs = Number.NaN
+    assert.throws(() => validateConfig(negativeInterval), /autoIndex\.minIntervalMs must be a non-negative number/)
+  })
+
+  it('rejects non-boolean web.enabled, autoProvision, or non-string toolPrefix', () => {
+    const badWeb = Config({})
+    ;(badWeb.web as { enabled: unknown }).enabled = 'yes'
+    assert.throws(() => validateConfig(badWeb), /web\.enabled must be a boolean/)
+
+    const badProvision = Config({})
+    ;(badProvision as { autoProvision: unknown }).autoProvision = 'yes'
+    assert.throws(() => validateConfig(badProvision), /autoProvision must be a boolean/)
+
+    const badPrefix = Config({})
+    ;(badPrefix as { toolPrefix: unknown }).toolPrefix = 42
+    assert.throws(() => validateConfig(badPrefix), /toolPrefix must be a string/)
   })
 
   it('rejects non-positive or invalid timeoutMs', () => {

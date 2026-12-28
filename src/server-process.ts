@@ -1,11 +1,19 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
-import { spawnSync, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import type { Config } from './config.ts'
 import type { GraphifyCommandRequest } from './commands.ts'
 
 /** Tested default Graphify version pinned for reproducible marketplace deployments. */
-export const DEFAULT_GRAPHIFY_VERSION = '0.9.102'
+export const DEFAULT_GRAPHIFY_VERSION = '0.9.133'
+
+/** Minimal logger surface used by runtime discovery / provisioning helpers. */
+export interface RuntimeLogger {
+  debug?(...args: unknown[]): void
+  info?(...args: unknown[]): void
+  warn?(...args: unknown[]): void
+}
 
 /** Command used to start a local Graphify process. */
 export interface GraphifyCommand {
@@ -257,34 +265,315 @@ export function isCommandAvailable(cmd: string): boolean {
   return findCommand(cmd) !== undefined
 }
 
+/**
+ * Home directory used for `~/.local/bin` discovery. `DSH_GRAPHIFY_HOME`
+ * overrides the OS home so tests can isolate themselves from a real install.
+ */
+export function getGraphifyHomeDir(): string {
+  const override = process.env.DSH_GRAPHIFY_HOME
+  if (typeof override === 'string' && override.trim()) return override.trim()
+  return os.homedir()
+}
+
+const uvToolBinCache = new Map<string, string | undefined>()
+
+/** Parses `uv tool dir --bin` stdout: last non-empty trimmed line, or undefined. */
+export function parseUvToolBinDirOutput(stdout: unknown): string | undefined {
+  if (typeof stdout !== 'string') return undefined
+  const lines = stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return lines.length > 0 ? lines[lines.length - 1] : undefined
+}
+
+/**
+ * Best-effort `uv tool dir --bin` lookup. Cached per resolved `uv` executable;
+ * returns undefined when uv is absent, fails, or prints nothing usable.
+ * `DSH_GRAPHIFY_UV_BIN` overrides the probed directory (used by tests and
+ * unusual installs where uv's bin directory differs).
+ */
+export function getUvToolBinDirectory(uvCommand?: string): string | undefined {
+  try {
+    const override = process.env.DSH_GRAPHIFY_UV_BIN
+    if (typeof override === 'string' && override.trim()) return override.trim()
+    const home = getGraphifyHomeDir()
+    const uvSearchDirs = [...getPathDirectories(), ...(home ? [path.join(home, '.local', 'bin')] : [])]
+    const uv = uvCommand || findInDirs('uv', uvSearchDirs)
+    if (!uv) return undefined
+    if (uvToolBinCache.has(uv)) return uvToolBinCache.get(uv)
+    let binDir: string | undefined
+    try {
+      const res = spawnSync(uv, ['tool', 'dir', '--bin'], {
+        encoding: 'utf8',
+        timeout: 2000,
+        windowsHide: true,
+      })
+      if (res.status === 0) binDir = parseUvToolBinDirOutput(res.stdout)
+    } catch {
+      binDir = undefined
+    }
+    uvToolBinCache.set(uv, binDir)
+    return binDir
+  } catch {
+    return undefined
+  }
+}
+
+/** PATH entries only; used to locate `uv` without recursing into uv's own tool bin. */
+function getPathDirectories(): string[] {
+  try {
+    return (process.env.PATH || '')
+      .split(path.delimiter)
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Directories searched for Graphify executables, in priority order:
+ * 1. PATH entries
+ * 2. `~/.local/bin` (Windows `.exe` launchers land here; often absent from the DSH host PATH)
+ * 3. uv's tool bin directory (`uv tool dir --bin`), best-effort
+ */
+export function getGraphifyBinDirectories(): string[] {
+  const dirs: string[] = []
+  const seen = new Set<string>()
+  const add = (dir: string | undefined): void => {
+    if (!dir) return
+    const key = process.platform === 'win32' ? dir.toLowerCase() : dir
+    if (seen.has(key)) return
+    seen.add(key)
+    dirs.push(dir)
+  }
+
+  for (const dir of getPathDirectories()) add(dir)
+  const home = getGraphifyHomeDir()
+  if (home) add(path.join(home, '.local', 'bin'))
+  try {
+    add(getUvToolBinDirectory())
+  } catch {
+    // uv tool bin discovery is strictly best-effort
+  }
+  return dirs
+}
+
+/**
+ * Finds an executable on PATH, in `~/.local/bin`, or in uv's tool bin directory.
+ * On Windows PATHEXT extensions are honored case-insensitively.
+ */
 export function findCommand(cmd: string): string | undefined {
   try {
-    const paths = (process.env.PATH || '').split(path.delimiter)
-    const extensions = process.platform === 'win32'
-      ? (process.env.PATHEXT || '.EXE;.CMD;.BAT;.COM').split(';')
-      : ['']
-
-    for (const p of paths) {
-      if (!p) continue
-      for (const ext of extensions) {
-        const full = path.join(p, `${cmd}${ext.toLowerCase()}`)
-        if (fs.existsSync(full)) {
-          try {
-            const stat = fs.statSync(full)
-            if (stat.isFile()) return full
-          } catch {
-            // Ignore stat errors
-          }
-        }
-        if (ext && fs.existsSync(path.join(p, `${cmd}${ext.toUpperCase()}`))) {
-          return path.join(p, `${cmd}${ext.toUpperCase()}`)
-        }
-      }
-    }
+    if (!cmd || typeof cmd !== 'string') return undefined
+    return findInDirs(cmd, getGraphifyBinDirectories())
   } catch {
     // Ignore stat errors
   }
   return undefined
+}
+
+/** Searches an explicit list of directories for `cmd` (no home/uv expansion). */
+function findInDirs(cmd: string, dirs: readonly string[]): string | undefined {
+  const isWindows = process.platform === 'win32'
+  const rawExtensions = isWindows
+    ? (process.env.PATHEXT || '.EXE;.CMD;.BAT;.COM').split(';')
+    : ['']
+  const extensions: string[] = []
+  const seenExtensions = new Set<string>()
+  for (const raw of rawExtensions) {
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+    const withDot = trimmed.startsWith('.') ? trimmed : `.${trimmed}`
+    const candidates = isWindows ? [withDot.toLowerCase(), withDot.toUpperCase()] : [withDot]
+    for (const ext of candidates) {
+      if (seenExtensions.has(ext)) continue
+      seenExtensions.add(ext)
+      extensions.push(ext)
+    }
+  }
+  if (!isWindows) extensions.unshift('')
+
+  const isFile = (full: string): boolean => {
+    try {
+      return fs.existsSync(full) && fs.statSync(full).isFile()
+    } catch {
+      return false
+    }
+  }
+
+  for (const dir of dirs) {
+    if (!dir) continue
+    // Exact name first (covers commands passed with an extension or on POSIX).
+    if (isFile(path.join(dir, cmd))) return path.join(dir, cmd)
+    for (const ext of extensions) {
+      const full = path.join(dir, `${cmd}${ext}`)
+      if (isFile(full)) return full
+    }
+  }
+  return undefined
+}
+
+// ---------------------------------------------------------------------------
+// Runtime auto-provisioning
+// ---------------------------------------------------------------------------
+
+/** Package spec installed by `autoProvision` / recommended in remediation text. */
+export function getGraphifyProvisionSpec(config: Config): string {
+  const configured = typeof config?.graphifyVersion === 'string' ? config.graphifyVersion.trim() : ''
+  const version = configured || DEFAULT_GRAPHIFY_VERSION
+  return `graphifyy[mcp]==${version}`
+}
+
+export interface AutoProvisionDeps {
+  logger?: RuntimeLogger
+  /** Injectable spawn for tests (defaults to `child_process.spawn`). */
+  spawn?: typeof spawn
+  /** Injectable uv lookup (defaults to `findCommand('uv')`). */
+  findUv?: () => string | undefined
+  /** Injectable runtime probe (defaults to `resolveGraphifyRuntime(config)`). */
+  resolveRuntime?: () => RuntimeResolution
+  env?: NodeJS.ProcessEnv
+}
+
+export interface AutoProvisionDecision {
+  readonly needed: boolean
+  readonly reason: string
+  readonly uvCommand?: string
+}
+
+export interface AutoProvisionResult {
+  readonly started: boolean
+  readonly reason?: string
+  readonly command?: string
+  readonly args?: readonly string[]
+  readonly spec?: string
+}
+
+/**
+ * Decides whether `autoProvision` should install the Graphify runtime: enabled,
+ * no explicit MCP `command` override, no installed runtime (graphify-mcp or the
+ * installed Python module), and `uv` is available. Fail-open and pure.
+ */
+export function evaluateAutoProvision(config: Config, deps?: AutoProvisionDeps): AutoProvisionDecision {
+  if (config?.autoProvision !== true) {
+    return { needed: false, reason: 'autoProvision is disabled' }
+  }
+  if (config.command !== 'auto') {
+    return { needed: false, reason: 'an explicit MCP command is configured' }
+  }
+  let runtime: RuntimeResolution
+  try {
+    runtime = (deps?.resolveRuntime ?? (() => resolveGraphifyRuntime(config)))()
+  } catch (error) {
+    return { needed: false, reason: `runtime probe failed: ${error instanceof Error ? error.message : String(error)}` }
+  }
+  if (runtime.available && (runtime.source === 'installed' || runtime.source === 'python' || runtime.source === 'custom')) {
+    return { needed: false, reason: `Graphify runtime is already installed (${runtime.source})` }
+  }
+  let uv: string | undefined
+  try {
+    uv = (deps?.findUv ?? (() => findInDirs('uv', getPathDirectories()) ?? findCommand('uv')))()
+  } catch {
+    uv = undefined
+  }
+  if (!uv) {
+    return { needed: false, reason: 'uv is not available; cannot auto-provision' }
+  }
+  return { needed: true, reason: 'Graphify runtime is missing; installing with uv', uvCommand: uv }
+}
+
+/**
+ * Starts the one-shot background `uv tool install "graphifyy[mcp]==<version>"`
+ * when {@link evaluateAutoProvision} says it is needed. Never throws, never
+ * blocks plugin startup, and only logs the outcome. Returns immediately.
+ */
+export function startAutoProvision(config: Config, deps?: AutoProvisionDeps): AutoProvisionResult {
+  const logger = deps?.logger
+  try {
+    const decision = evaluateAutoProvision(config, deps)
+    if (!decision.needed || !decision.uvCommand) {
+      try {
+        logger?.debug?.(`[dsh-graphify] auto-provision skipped: ${decision.reason}`)
+      } catch {
+        // Logging must never break plugin mount.
+      }
+      return { started: false, reason: decision.reason }
+    }
+
+    const spec = getGraphifyProvisionSpec(config)
+    const args = ['tool', 'install', spec]
+    const spawnFn = deps?.spawn ?? spawn
+    let child: ChildProcess
+    try {
+      child = spawnFn(decision.uvCommand, args, {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        env: deps?.env ?? process.env,
+      })
+    } catch (error) {
+      const reason = `failed to start uv: ${error instanceof Error ? error.message : String(error)}`
+      try {
+        logger?.warn?.(`[dsh-graphify] auto-provision ${reason}`)
+      } catch {
+        // ignore
+      }
+      return { started: false, reason }
+    }
+
+    let stderrTail = ''
+    const append = (current: string, chunk: unknown): string => {
+      const next = current + String(chunk)
+      return next.length > 4000 ? next.slice(-4000) : next
+    }
+    try {
+      child.stdout?.on('data', () => {})
+      child.stderr?.on('data', (chunk: unknown) => {
+        stderrTail = append(stderrTail, chunk)
+      })
+      child.once('error', (error: unknown) => {
+        try {
+          logger?.warn?.(`[dsh-graphify] auto-provision failed: ${error instanceof Error ? error.message : String(error)}`)
+        } catch {
+          // ignore
+        }
+      })
+      child.once('close', (code: number | null, signal: NodeJS.Signals | null) => {
+        try {
+          if (code === 0) {
+            logger?.info?.(`[dsh-graphify] auto-provision installed ${spec}`)
+          } else {
+            const tail = stderrTail.trim().split(/\r?\n/).slice(-3).join(' ')
+            logger?.warn?.(`[dsh-graphify] auto-provision failed (${signal ?? `exit ${code ?? 'unknown'}`})${tail ? `: ${tail}` : ''}`)
+          }
+        } catch {
+          // ignore
+        }
+      })
+    } catch {
+      // Listener wiring is best-effort; a started install is still useful.
+    }
+    try {
+      child.unref?.()
+    } catch {
+      // ignore
+    }
+    try {
+      logger?.info?.(`[dsh-graphify] auto-provision: running "uv tool install ${spec}" in the background`)
+    } catch {
+      // ignore
+    }
+    return { started: true, command: decision.uvCommand, args, spec }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    try {
+      logger?.warn?.(`[dsh-graphify] auto-provision error: ${reason}`)
+    } catch {
+      // ignore
+    }
+    return { started: false, reason }
+  }
 }
 
 /**
@@ -350,4 +639,3 @@ export function terminateChildProcess(
     }, graceMs)
   })
 }
-

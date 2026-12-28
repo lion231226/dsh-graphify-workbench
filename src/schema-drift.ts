@@ -33,16 +33,23 @@ const PLUGIN_LOCAL_SUFFIXES = [
   'graphify_call',
   'graphify_resource',
   'graphify_project_resource',
+  'graphify_build',
+  'graphify_export',
+  'graphify_lookup',
+  'graphify_advanced',
 ] as const
 
 const CANONICAL_GRAPHIFY_TOOLS = [
   'query_graph',
+  'affected',
   'get_node',
+  'get_section',
   'get_neighbors',
   'get_community',
   'god_nodes',
   'graph_stats',
   'shortest_path',
+  'import_cycles',
   'list_prs',
   'get_pr_impact',
   'triage_prs',

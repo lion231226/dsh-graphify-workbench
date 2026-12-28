@@ -274,12 +274,15 @@ export function computeWorkingTreeFingerprint(
     const hashFn = options?.hashFileContent ?? hashFileContent
     const hash = createHash('sha256')
 
-    const isExcluded = (relativePath: string): boolean => {
+    const isExcluded = (rawRelativePath: string): boolean => {
+      // git always reports POSIX separators; normalize both sides so Windows path.relative output matches.
+      const relativePath = rawRelativePath.replaceAll('\\', '/')
       if (relativePath.startsWith('graphify-out/') || relativePath === 'graphify-out' ||
           relativePath.includes('/graphify-out/')) return true
       if (path.basename(relativePath) === INDEX_METADATA_FILENAME) return true
       if (excludePaths) {
-        for (const exc of excludePaths) {
+        for (const rawExc of excludePaths) {
+          const exc = rawExc.replaceAll('\\', '/').replace(/\/+$/, '')
           if (relativePath === exc || relativePath.startsWith(exc + '/')) return true
         }
       }
@@ -357,12 +360,15 @@ export function captureIndexedPathStates(
   try {
     const indexedPaths: Record<string, { kind: 'modified'; hash: string } | { kind: 'untracked'; hash: string } | { kind: 'deleted' }> = {}
 
-    const isExcluded = (relativePath: string): boolean => {
+    const isExcluded = (rawRelativePath: string): boolean => {
+      // git always reports POSIX separators; normalize both sides so Windows path.relative output matches.
+      const relativePath = rawRelativePath.replaceAll('\\', '/')
       if (relativePath.startsWith('graphify-out/') || relativePath === 'graphify-out' ||
           relativePath.includes('/graphify-out/')) return true
       if (path.basename(relativePath) === INDEX_METADATA_FILENAME) return true
       if (excludePaths) {
-        for (const exc of excludePaths) {
+        for (const rawExc of excludePaths) {
+          const exc = rawExc.replaceAll('\\', '/').replace(/\/+$/, '')
           if (relativePath === exc || relativePath.startsWith(exc + '/')) return true
         }
       }
@@ -477,11 +483,13 @@ export function captureIndexedPathStates(
 function buildExcludePaths(projectRoot: string, graphPath: string): Set<string> {
   const excludes = new Set<string>()
   const graphDir = path.dirname(graphPath)
-  const relGraphDir = path.relative(projectRoot, graphDir)
+  // Normalize to POSIX separators: git path listings and pathspec exclusions use '/', including on Windows.
+  const toPosixRelative = (target: string): string => path.relative(projectRoot, target).replaceAll('\\', '/')
+  const relGraphDir = toPosixRelative(graphDir)
   if (relGraphDir && !relGraphDir.startsWith('..') && relGraphDir !== '.') {
     excludes.add(relGraphDir)
   }
-  const relGraphPath = path.relative(projectRoot, graphPath)
+  const relGraphPath = toPosixRelative(graphPath)
   if (relGraphPath && !relGraphPath.startsWith('..')) {
     excludes.add(relGraphPath)
   }
@@ -563,11 +571,20 @@ export function writeGraphifyIndexMetadata(
     try {
       fs.writeFileSync(tempFilePath, JSON.stringify(metadata, null, 2), 'utf8')
       try {
-        const fd = fs.openSync(tempFilePath, 'r')
-        fs.fsyncSync(fd)
-        fs.closeSync(fd)
+        // Open read-write so fsync works on Windows, and always close the handle:
+        // an open handle on the temp file makes the following rename fail with EPERM.
+        const fd = fs.openSync(tempFilePath, 'r+')
+        try {
+          fs.fsyncSync(fd)
+        } finally {
+          try {
+            fs.closeSync(fd)
+          } catch {
+            // Closing a best-effort durability handle must never fail the write.
+          }
+        }
       } catch {
-        // fsync error ignored
+        // fsync is best-effort; the atomic rename below still publishes the metadata.
       }
       fs.renameSync(tempFilePath, metaFilePath)
       renamed = true
@@ -1075,11 +1092,13 @@ export function getChangedSourceInventory(
 ): ChangedSourceInventory {
   const excludePaths = graphJsonPath ? buildExcludePaths(projectRoot, graphJsonPath) : buildExcludePaths(projectRoot, path.join(projectRoot, 'graphify-out', 'graph.json'))
 
-  const isExcluded = (relativePath: string): boolean => {
+  const isExcluded = (rawRelativePath: string): boolean => {
+    const relativePath = rawRelativePath.replaceAll('\\', '/')
     if (relativePath.startsWith('graphify-out/') || relativePath === 'graphify-out' ||
         relativePath.includes('/graphify-out/')) return true
     if (path.basename(relativePath) === INDEX_METADATA_FILENAME) return true
-    for (const exc of excludePaths) {
+    for (const rawExc of excludePaths) {
+      const exc = rawExc.replaceAll('\\', '/').replace(/\/+$/, '')
       if (relativePath === exc || relativePath.startsWith(exc + '/')) return true
     }
     return false

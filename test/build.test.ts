@@ -42,16 +42,20 @@ describe('Built Library Distribution', () => {
     })
 
     try {
-      assert.equal(registeredTools.size, 15)
+      // 13 MCP-backed (graphify_* prefix) + 5 plugin-owned + 4 CLI-backed tools
+      assert.equal(registeredTools.size, 22)
       assert.ok(registeredSections.has('graphify:guidance'))
+      assert.ok(registeredTools.has('graphify_query_graph'))
+      assert.ok(registeredTools.has('graphify_affected'))
+      assert.ok(registeredTools.has('graphify_build'))
 
-      const statsTool = registeredTools.get('graph_stats')!
+      const statsTool = registeredTools.get('graphify_graph_stats')!
       const result = (await statsTool.execute({}, { signal: new AbortController().signal })) as {
         text: string
         isError?: boolean
       }
       assert.equal(result.isError, false)
-      assert.ok(result.text.includes('graph_stats'))
+      assert.ok(result.text.includes('graph_stats') || result.text.includes('graphify_graph_stats'))
     } finally {
       await fiber.dispose()
       assert.equal(registeredTools.size, 0)

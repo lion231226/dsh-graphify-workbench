@@ -11,7 +11,7 @@ import { ProjectResolver } from '../src/project-resolver.ts'
 import { createGraphifyToolDefinitions } from '../src/tools.ts'
 import { snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import { ToolRuntime } from '@deepseek-ai/dsh-tools'
-import { ToolExecutionPipeline, executeToolBatch } from '@deepseek-ai/dsh-tools/pipeline'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import { Context } from '@deepseek-ai/cordis'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -26,7 +26,8 @@ interface TestToolCall {
 }
 
 /**
- * Builds a tool registry with a serial executor running DSH's shared tool pipeline, as a DSH profile composes it.
+ * Builds a DSH 0.4.0-rc.1 tool service with a native root registry, as a DSH profile composes it.
+ * `ctx.tools.register()` contributes scoped tools; the native root exposes them as model-callable entries.
  * @returns The registry, plus `execute` running one call as a single-call batch.
  */
 function createTestToolRuntime() {
@@ -34,11 +35,8 @@ function createTestToolRuntime() {
   ;(ctx as any).systemPrompt = { tools: () => {} }
   const runtime = new ToolRuntime(ctx)
   ;(ctx as any).tools = runtime
-  const pipeline = new ToolExecutionPipeline(ctx)
-  runtime.setExecutor({
-    describe: () => ({ schemas: [], knownNames: [] }),
-    execute: (input) => executeToolBatch(input, pipeline, () => 1),
-  })
+  const root = new NativeToolRegistry('test-root')
+  runtime.setRoot(root)
   return {
     register: (definition: any) => runtime.register(definition),
     async execute(call: TestToolCall) {
@@ -206,7 +204,7 @@ describe('Lossless JSON serialization & tool output contract', () => {
     try {
       const execResult = (await runtime.execute({
         callId: 'call_test_query_1' as any,
-        name: 'query_graph',
+        name: 'graphify_query_graph',
         arguments: { question: 'authentication' },
         signal: new AbortController().signal,
       })) as { isError: boolean; content: Array<{ text: string }>; value?: unknown }

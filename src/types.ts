@@ -86,14 +86,36 @@ export interface ToolDefinition {
   timeoutMs?: number
 }
 
+/**
+ * Per-assembly context passed to dynamic prompt-section providers.
+ * Mirrors the subset of DSH 0.4.0-rc.1 `AssembleContext` we rely on
+ * (`session.header.cwd`), plus tolerant shapes used by tests and older callers.
+ */
+export interface PromptAssemblyContext {
+  /** Session receiving the prompt update; `session.header.cwd` selects the project. */
+  readonly session?: {
+    readonly header?: { readonly cwd?: string }
+    readonly [key: string]: unknown
+  }
+  /** Direct working-directory override (test / legacy shape). */
+  readonly cwd?: string
+  readonly [key: string]: unknown
+}
+
 /** Prompt section registration contract. */
 export interface PromptSection {
   /** Unique section name (e.g. 'graphify:guidance'). */
   name: string
   /** Placement order (ascending). */
   order: number
-  /** Static text or dynamic text generator. */
-  text: string | ((context: unknown) => string)
+  /**
+   * Static text or dynamic text generator evaluated with that assembly's
+   * context. Returning an empty string contributes nothing (and withdraws the
+   * section for that assembly), so guidance can be gated on graph existence.
+   */
+  text: string | ((context: PromptAssemblyContext) => string)
+  /** Whether to interpolate prompt variables. Defaults to true upstream. */
+  interpolate?: boolean
 }
 
 /** MCP Tool description from tools/list. */

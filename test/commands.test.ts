@@ -2,12 +2,18 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
+import { EventEmitter } from 'node:events'
 import { spawn, spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import { Config } from '../src/config.ts'
-import { parseGraphifyCommand, registerGraphifyCommand, type CommandDefinition } from '../src/commands.ts'
+import {
+  parseGraphifyAction,
+  parseGraphifyCommand,
+  registerGraphifyCommand,
+  type CommandDefinition,
+} from '../src/commands.ts'
 import { terminateChildProcess } from '../src/server-process.ts'
 import {
   writeGraphifyIndexMetadata,
@@ -32,12 +38,61 @@ describe('/graphify command', () => {
       projectRoot: fixtureDir,
       flags: ['--code-only', '--no-viz'],
     })
-    assert.throws(() => parseGraphifyCommand('query auth flow', fixtureDir), /Queries belong/i)
+    // Non-build subcommands are delegated to the CLI by the handler, not parsed here.
+    assert.throws(() => parseGraphifyCommand('query auth flow', fixtureDir), /delegated to the Graphify CLI/i)
     assert.throws(() => parseGraphifyCommand('update . --invalid-flag', fixtureDir), /Only --force, --no-cluster, --code-only, and --no-viz/i)
     assert.equal(
       parseGraphifyCommand('build "project with spaces"', fixtureDir).projectRoot,
       path.join(fixtureDir, 'project with spaces')
     )
+  })
+
+  it('classifies build/update/full/status and delegates the remaining subcommands', () => {
+    assert.deepEqual(parseGraphifyAction('build . --force', fixtureDir), {
+      kind: 'build',
+      projectRoot: fixtureDir,
+      flags: ['--force'],
+    })
+    assert.deepEqual(parseGraphifyAction('build code .', fixtureDir), {
+      kind: 'build',
+      projectRoot: fixtureDir,
+      flags: [],
+    })
+    assert.deepEqual(parseGraphifyAction('build update .', fixtureDir), {
+      kind: 'update',
+      projectRoot: fixtureDir,
+      flags: [],
+    })
+    assert.deepEqual(parseGraphifyAction('build full . --no-viz', fixtureDir), {
+      kind: 'full',
+      projectRoot: fixtureDir,
+      flags: ['--no-viz'],
+    })
+    assert.deepEqual(parseGraphifyAction('full', fixtureDir), {
+      kind: 'full',
+      projectRoot: fixtureDir,
+      flags: [],
+    })
+    assert.deepEqual(parseGraphifyAction('update docs --no-cluster', fixtureDir), {
+      kind: 'update',
+      projectRoot: path.join(fixtureDir, 'docs'),
+      flags: ['--no-cluster'],
+    })
+    assert.deepEqual(parseGraphifyAction('status', fixtureDir), {
+      kind: 'status',
+      projectRoot: fixtureDir,
+    })
+    assert.throws(() => parseGraphifyAction('status --json', fixtureDir), /does not accept flags/)
+    assert.deepEqual(parseGraphifyAction('query "how does auth work" --dfs', fixtureDir), {
+      kind: 'delegate',
+      input: 'query "how does auth work" --dfs',
+      projectRoot: fixtureDir,
+    })
+    assert.deepEqual(parseGraphifyAction('export wiki', fixtureDir), {
+      kind: 'delegate',
+      input: 'export wiki',
+      projectRoot: fixtureDir,
+    })
   })
 
   it('uses the invocation agent cwd instead of the DSH host cwd', async () => {
@@ -53,7 +108,12 @@ describe('/graphify command', () => {
       signal: new AbortController().signal,
     })
     assert.equal(result.kind, 'success')
-    assert.match(result.text || '', new RegExp(`update",\\"${fixtureDir.replaceAll('/', '\\/')}\\"`))
+    // The fake CLI prints `graphify-cli:<JSON argv>`; compare parsed args (Windows path-safe).
+    const prefix = 'graphify-cli:'
+    assert.ok((result.text || '').startsWith(prefix), `Unexpected CLI output: ${result.text}`)
+    const firstLine = (result.text || '').split(/\r?\n/, 1)[0]
+    const argv = JSON.parse(firstLine.slice(prefix.length)) as string[]
+    assert.deepEqual(argv, ['update', fixtureDir, '--no-cluster'])
   })
 
   it('terminates child process and quiesces when command is cancelled', async () => {
@@ -140,29 +200,39 @@ setInterval(() => {}, 1000)
   })
 
   it('does not resolve prematurely when child.killed is true before termination', async () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-quiescence-'))
-    const pidFile = path.join(tempDir, 'quiescence.pid')
-    const stubbornPath = path.join(__dirname, 'fixtures', 'stubborn-process.mjs')
-
-    const child = spawn(process.execPath, [stubbornPath], {
-      env: { ...process.env, PID_FILE: pidFile },
-      stdio: 'ignore',
-    })
-
-    for (let i = 0; i < 20 && !fs.existsSync(pidFile); i++) {
-      await new Promise((resolve) => setTimeout(resolve, 50))
+    // Platform-independent quiescence model: a child that ignores SIGTERM until SIGKILL.
+    // (On Windows, child.kill('SIGTERM') terminates immediately, so a real process cannot
+    // exercise the "signalled but still running" state; the contract is about waiting for
+    // close/exit rather than resolving on the `killed` flag.)
+    class StubbornChild extends EventEmitter {
+      killed = false
+      exitCode: number | null = null
+      signalCode: string | null = null
+      readonly signals: string[] = []
+      kill(signal?: string): boolean {
+        const name = signal ?? 'SIGTERM'
+        this.signals.push(name)
+        this.killed = true
+        if (name === 'SIGKILL') {
+          this.signalCode = 'SIGKILL'
+          queueMicrotask(() => {
+            this.emit('exit', null, 'SIGKILL')
+            this.emit('close', null, 'SIGKILL')
+          })
+        }
+        return true
+      }
     }
-    const pid = parseInt(fs.readFileSync(pidFile, 'utf8').trim(), 10)
-    assert.ok(pid > 0)
+    const child = new StubbornChild()
 
-    // Pre-kill with SIGTERM (ignored by stubborn-process). This sets child.killed = true.
+    // Pre-kill with SIGTERM (ignored): this sets child.killed = true while still running.
     child.kill('SIGTERM')
     assert.equal(child.killed, true, 'child.killed should be true after signal delivery')
     assert.equal(child.exitCode, null, 'child should still be running')
 
     // terminateChildProcess must NOT resolve immediately just because child.killed === true.
     // It must wait for actual process exit/close (which requires SIGKILL escalation).
-    const termPromise = terminateChildProcess(child, 150)
+    const termPromise = terminateChildProcess(child as unknown as import('node:child_process').ChildProcess, 150)
     const earlyCheck = await Promise.race([
       termPromise.then(() => 'premature-resolve'),
       new Promise((resolve) => setTimeout(() => resolve('still-pending'), 50)),
@@ -171,16 +241,8 @@ setInterval(() => {}, 1000)
 
     // Await full termination after SIGKILL
     await termPromise
-
-    let isAlive = true
-    try {
-      process.kill(pid, 0)
-    } catch (err: unknown) {
-      if ((err as { code?: string }).code === 'ESRCH') isAlive = false
-    }
-    assert.equal(isAlive, false, 'Child must be dead after terminateChildProcess resolves')
-
-    fs.rmSync(tempDir, { recursive: true, force: true })
+    assert.deepEqual(child.signals, ['SIGTERM', 'SIGKILL'])
+    assert.equal(child.signalCode, 'SIGKILL')
   })
 
   it('/graphify update after only .ts change advances freshness checkpoint to fresh', async () => {
@@ -523,6 +585,130 @@ process.exit(0)
       }
       const freshness = checkGraphFreshness(project)
       assert.notEqual(freshness.strategy, 'metadata', 'Cannot have metadata-backed freshness')
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true })
+    }
+  })
+
+  it('/graphify delegates non-build subcommands (query, path, export, help, unknown) to the Graphify CLI', async () => {
+    const ctx = new Context()
+    let command: CommandDefinition | undefined
+    ctx.provide('commands')
+    ctx.commands = { register(definition: CommandDefinition) { command = definition; return () => {} } }
+    const config = Config({ cliCommand: process.execPath, cliArgs: [cliPath] })
+    registerGraphifyCommand(ctx, config, fixtureDir)
+    const agent = { session: { header: { cwd: fixtureDir } } }
+    const prefix = 'graphify-cli:'
+    const argvOf = (result: { kind: string; text?: string }): string[] => {
+      assert.equal(result.kind, 'success', `Delegated command failed: ${result.text}`)
+      assert.ok((result.text || '').startsWith(prefix), `Unexpected CLI output: ${result.text}`)
+      const firstLine = (result.text || '').split(/\r?\n/, 1)[0]
+      return JSON.parse(firstLine.slice(prefix.length)) as string[]
+    }
+
+    const query = await command!.handler({
+      rawInput: 'query "how does auth work" --dfs',
+      agent,
+      signal: new AbortController().signal,
+    })
+    assert.deepEqual(argvOf(query), ['query', 'how does auth work', '--dfs'])
+
+    const pathResult = await command!.handler({
+      rawInput: 'path A B',
+      agent,
+      signal: new AbortController().signal,
+    })
+    assert.deepEqual(argvOf(pathResult), ['path', 'A', 'B'])
+
+    const exportResult = await command!.handler({
+      rawInput: 'export wiki',
+      agent,
+      signal: new AbortController().signal,
+    })
+    const exportArgv = argvOf(exportResult)
+    assert.equal(exportArgv[0], 'export')
+    assert.ok(exportArgv.includes('wiki'))
+
+    const lookup = await command!.handler({
+      rawInput: 'lookup def totalPrice',
+      agent,
+      signal: new AbortController().signal,
+    })
+    assert.deepEqual(argvOf(lookup), ['def', 'totalPrice'])
+
+    const help = await command!.handler({ rawInput: 'help', agent, signal: new AbortController().signal })
+    assert.equal(help.kind, 'error')
+    assert.match(help.text || '', /Graphify subcommands:/)
+
+    const unknown = await command!.handler({ rawInput: 'frobnicate', agent, signal: new AbortController().signal })
+    assert.equal(unknown.kind, 'error')
+    assert.match(unknown.text || '', /Unknown \/graphify subcommand/)
+  })
+
+  it('/graphify status renders host diagnostics without spawning a model turn', async () => {
+    const ctx = new Context()
+    let command: CommandDefinition | undefined
+    ctx.provide('commands')
+    ctx.commands = { register(definition: CommandDefinition) { command = definition; return () => {} } }
+    const config = Config({ cwd: fixtureDir })
+    registerGraphifyCommand(ctx, config, fixtureDir)
+    const res = await command!.handler({
+      rawInput: 'status',
+      agent: { session: { header: { cwd: fixtureDir } } },
+      signal: new AbortController().signal,
+    })
+    assert.equal(res.kind, 'success', res.kind === 'error' ? res.text : '')
+    assert.match(res.text || '', /Graphify Status:/)
+    assert.match(res.text || '', /Knowledge Graph: .*graph\.json/)
+    assert.match(res.text || '', /Graph Freshness:/)
+  })
+
+  it('/graphify full runs the full-extraction path and records freshness metadata', async () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cmd-full-'))
+    const graphDir = path.join(tempDir, 'graphify-out')
+    fs.mkdirSync(graphDir, { recursive: true })
+    const graphJson = path.join(graphDir, 'graph.json')
+
+    spawnSync('git', ['init'], { cwd: tempDir })
+    spawnSync('git', ['config', 'user.name', 'Tester'], { cwd: tempDir })
+    spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: tempDir })
+    fs.writeFileSync(path.join(tempDir, 'app.ts'), 'export const a = 1')
+    fs.writeFileSync(path.join(tempDir, 'guide.md'), '# Guide')
+    spawnSync('git', ['add', '.'], { cwd: tempDir })
+    spawnSync('git', ['commit', '-m', 'init'], { cwd: tempDir })
+
+    const mockCli = path.join(tempDir, 'mock-full-cli.mjs')
+    fs.writeFileSync(
+      mockCli,
+      `import fs from 'node:fs'\nfs.writeFileSync(${JSON.stringify(graphJson)}, JSON.stringify({ nodes: [{ id: 'app' }], links: [] }))\nprocess.exit(0)\n`
+    )
+
+    const ctx = new Context()
+    let command: CommandDefinition | undefined
+    ctx.provide('commands')
+    ctx.commands = { register(definition: CommandDefinition) { command = definition; return () => {} } }
+    const config = Config({ cliCommand: process.execPath, cliArgs: [mockCli] })
+    registerGraphifyCommand(ctx, config, tempDir)
+
+    try {
+      const res = await command!.handler({
+        rawInput: 'build full .',
+        agent: { session: { header: { cwd: tempDir } } },
+        signal: new AbortController().signal,
+      })
+      assert.equal(res.kind, 'success', res.kind === 'error' ? res.text : '')
+      const meta = readGraphifyIndexMetadata(tempDir, graphJson)
+      assert.ok(meta)
+      assert.equal(meta.version, 3)
+      assert.equal(meta.git?.baselineComplete, true)
+      const project: ResolvedProject = {
+        projectRoot: tempDir,
+        graphJsonPath: graphJson,
+        graphDir,
+        hasGraph: true,
+        mtimeMs: fs.statSync(graphJson).mtimeMs,
+      }
+      assert.equal(checkGraphFreshness(project).state, 'fresh')
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true })
     }

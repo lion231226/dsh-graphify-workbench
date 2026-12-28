@@ -18,7 +18,10 @@ export function getPackageVersion(): string {
       if (fs.existsSync(candidate)) {
         const content = fs.readFileSync(candidate, 'utf8')
         const parsed = JSON.parse(content) as { name?: string; version?: string }
-        if (parsed.name === 'dsh-graphify' && parsed.version) {
+        if (
+          (parsed.name === 'dsh-graphify-workbench' || parsed.name === 'dsh-graphify') &&
+          parsed.version
+        ) {
           cachedVersion = parsed.version
           return cachedVersion
         }

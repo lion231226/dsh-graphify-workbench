@@ -1,0 +1,137 @@
+import Schema from '@deepseek-ai/schemastery';
+/**
+ * Configuration for the DeepSeek Harness Graphify Plugin.
+ */
+export interface Config {
+    /**
+     * MCP server executable. Set this with `args` to bypass automatic Graphify
+     * runtime discovery.
+     */
+    command: string;
+    /**
+     * Arguments passed to a configured MCP server executable.
+     */
+    args: string[];
+    /**
+     * Optional Graphify package version used when automatic discovery falls back
+     * to uv. Pin a release for reproducible deployments; omit for uv's latest
+     * compatible release.
+     */
+    graphifyVersion?: string;
+    /** Optional Graphify CLI executable for the `/graphify` command. */
+    cliCommand?: string;
+    /** Arguments preceding Graphify's build or update operation. */
+    cliArgs: string[];
+    /**
+     * Optional explicit path to graph.json.
+     * If omitted, the plugin automatically detects graphify-out/graph.json in the workspace.
+     */
+    graphPath?: string;
+    /**
+     * Automatically detect Graphify graphs in the workspace/cwd and parent directories.
+     * Defaults to true.
+     */
+    autoDetect: boolean;
+    /**
+     * Register a system prompt guidance section instructing the model on Graphify usage.
+     * Defaults to true.
+     */
+    enablePromptSection: boolean;
+    /**
+     * Per-tool-call execution timeout in milliseconds.
+     * Defaults to 60000 ms (1 minute).
+     */
+    timeoutMs: number;
+    /**
+     * Optional prefix for registered tool names (e.g. 'graphify_' or '').
+     * Defaults to 'graphify_' so model-facing names read graphify_query_graph,
+     * graphify_get_node, graphify_shortest_path, graphify_affected, ...; plugin-owned
+     * names (graphify_status, graphify_build, ...) are never double-prefixed.
+     * Set to '' to keep the raw upstream names like query_graph, get_node.
+     */
+    toolPrefix: string;
+    /**
+     * Tool surface mode.
+     * - 'full': Registers the complete Graphify tool surface (all 10 native tools, doctor, and escape hatches).
+     * - 'compact': Registers a focused 6-tool surface tailored for smaller local models (20B-30B class).
+     * Defaults to 'full'.
+     */
+    toolMode: 'compact' | 'full';
+    /**
+     * Freshness monitoring and auto-update configuration.
+     */
+    freshness: {
+        /**
+         * Freshness evaluation mode:
+         * - 'off': Never check or warn about freshness.
+         * - 'warn': Warn when the graph is likely stale without rebuilding.
+         * - 'auto': Automatically trigger incremental graph updates before queries when stale.
+         * Defaults to 'warn'.
+         */
+        mode: 'off' | 'warn' | 'auto';
+        /** Maximum duration in milliseconds to await an incremental graph update. */
+        updateTimeoutMs: number;
+    };
+    /**
+     * Connection resilience and reconnection policy for Graphify MCP subprocess.
+     */
+    reconnect: {
+        /** Enable automatic reconnection after lost connection (default true). */
+        enabled: boolean;
+        /** Initial reconnect delay in milliseconds (default 500). */
+        initialDelayMs: number;
+        /** Maximum delay between reconnect attempts in milliseconds (default 30000). */
+        maxDelayMs: number;
+        /** Maximum consecutive reconnect attempts before giving up (default 10). */
+        maxAttempts: number;
+    };
+    /**
+     * Working directory for the Graphify subprocess.
+     * Defaults to the active project root or process.cwd().
+     */
+    cwd?: string;
+    /**
+     * Allow model-invoked Graphify tools to operate on projects outside the active DSH session workspace.
+     * Defaults to false for security in marketplace deployments.
+     */
+    allowExternalProjects: boolean;
+    /**
+     * Pre-tool guard for raw source reads/searches when the project graph exists and is fresh.
+     * - 'off': disabled.
+     * - 'soft' (default): never blocks; queues a bounded reminder before raw source reads/searches.
+     * - 'strict': denies the first raw source read/search per session, then allows.
+     */
+    guard: {
+        mode: 'off' | 'soft' | 'strict';
+        /** Maximum soft reminders queued per session (default 3). */
+        nudgeCap: number;
+    };
+    /**
+     * Optional edit-triggered auto-indexing for active session projects.
+     * Defaults to mode 'off'; 'watch' debounces filesystem events and runs an
+     * incremental `graphify update` no more often than `minIntervalMs`.
+     */
+    autoIndex: {
+        mode: 'off' | 'watch';
+        /** Quiet period after the last observed edit before scheduling an update (default 20000). */
+        debounceMs: number;
+        /** Minimum interval between two auto-index updates of the same project (default 180000). */
+        minIntervalMs: number;
+    };
+    /** Workbench HTTP routes and page. Defaults to enabled. */
+    web: {
+        enabled: boolean;
+    };
+    /**
+     * When true and the Graphify runtime is missing while `uv` is available,
+     * run `uv tool install "graphifyy[mcp]==<graphifyVersion>"` once in the
+     * background at plugin mount. Defaults to false.
+     */
+    autoProvision: boolean;
+}
+export declare const Config: Schema<Config>;
+/**
+ * Validates a resolved configuration object, throwing actionable errors if
+ * any parameters are invalid or out of bounds.
+ */
+export declare function validateConfig(config: Config): void;

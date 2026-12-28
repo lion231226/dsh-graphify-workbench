@@ -63,28 +63,46 @@ describe('Graphify Plugin Integration', () => {
       assert.ok(registeredSections.has('graphify:guidance'))
       const promptSec = registeredSections.get('graphify:guidance')!
       assert.equal(promptSec.order, 250)
-      const promptText = typeof promptSec.text === 'function' ? promptSec.text({}) : promptSec.text
+      const promptText =
+        typeof promptSec.text === 'function'
+          ? promptSec.text({ session: { header: { cwd: fixtureDir } } })
+          : promptSec.text
       assert.ok(promptText.includes('Graphify Knowledge Graph'))
-      assert.ok(promptText.includes('query_graph'))
+      assert.ok(promptText.includes('graphify_query_graph'))
+      assert.ok(promptText.includes('graphify_affected'))
+      assert.ok(promptText.includes('graphify_build'))
+      assert.ok(promptText.includes('graphify_export'))
+      assert.ok(promptText.includes('graphify_lookup'))
+      assert.ok(promptText.includes('graphify_advanced'))
+      // Graph-gated: no graph at this project -> nothing injected.
+      const noGraphContext = { session: { header: { cwd: path.join(__dirname, 'fixtures') } } }
+      assert.equal(typeof promptSec.text === 'function' ? promptSec.text(noGraphContext) : promptSec.text, '')
 
-      // 2. Verify native tools plus forward-compatible capability accessors and doctor status tool
-      assert.equal(registeredTools.size, 15)
+      // 2. Verify 13 MCP-backed tools + plugin-owned surfaces + 4 CLI-backed tools
+      assert.equal(registeredTools.size, 22)
       const expectedTools = [
-        'query_graph',
-        'get_node',
-        'get_neighbors',
-        'get_community',
-        'god_nodes',
-        'graph_stats',
-        'shortest_path',
-        'list_prs',
-        'get_pr_impact',
-        'triage_prs',
+        'graphify_query_graph',
+        'graphify_affected',
+        'graphify_get_node',
+        'graphify_get_section',
+        'graphify_get_neighbors',
+        'graphify_get_community',
+        'graphify_god_nodes',
+        'graphify_graph_stats',
+        'graphify_shortest_path',
+        'graphify_import_cycles',
+        'graphify_list_prs',
+        'graphify_get_pr_impact',
+        'graphify_triage_prs',
         'graphify_status',
         'graphify_capabilities',
         'graphify_call',
         'graphify_resource',
         'graphify_project_resource',
+        'graphify_build',
+        'graphify_export',
+        'graphify_lookup',
+        'graphify_advanced',
       ]
       for (const name of expectedTools) {
         assert.ok(registeredTools.has(name), `Missing tool: ${name}`)
@@ -96,7 +114,7 @@ describe('Graphify Plugin Integration', () => {
       assert.equal(cmd.name, 'graphify')
 
       // 4. Test executing graph_stats tool
-      const statsTool = registeredTools.get('graph_stats')!
+      const statsTool = registeredTools.get('graphify_graph_stats')!
       const statsExecResult = (await statsTool.execute({}, { signal: new AbortController().signal })) as {
         text: string
         isError?: boolean
@@ -108,7 +126,7 @@ describe('Graphify Plugin Integration', () => {
       assert.equal(renderedBlocks[0].type, 'text')
 
       // 5. Test executing god_nodes tool
-      const godTool = registeredTools.get('god_nodes')!
+      const godTool = registeredTools.get('graphify_god_nodes')!
       assert.ok('exclude_hubs_percentile' in (godTool.parameters.properties as Record<string, unknown>))
       const godResult = (await godTool.execute(
         { top_n: 5, exclude_hubs_percentile: 95 },
@@ -122,7 +140,7 @@ describe('Graphify Plugin Integration', () => {
       assert.match(godResult.text, /exclude_hubs_percentile/)
 
       // 6. Test executing shortest_path tool
-      const pathTool = registeredTools.get('shortest_path')!
+      const pathTool = registeredTools.get('graphify_shortest_path')!
       const pathResult = (await pathTool.execute(
         { source: 'Events', target: 'Context' },
         { signal: new AbortController().signal }
@@ -131,7 +149,7 @@ describe('Graphify Plugin Integration', () => {
       assert.ok(pathResult.text.length > 0)
 
       // 7. Test executing query_graph tool
-      const queryTool = registeredTools.get('query_graph')!
+      const queryTool = registeredTools.get('graphify_query_graph')!
       const queryResult = (await queryTool.execute(
         { question: 'What is Cordis?' },
         {
@@ -144,7 +162,7 @@ describe('Graphify Plugin Integration', () => {
       assert.match(queryResult.text, /agent-project-root/)
 
       // 8. Test executing get_node tool
-      const nodeTool = registeredTools.get('get_node')!
+      const nodeTool = registeredTools.get('graphify_get_node')!
       const nodeResult = (await nodeTool.execute(
         { label: 'Context' },
         { signal: new AbortController().signal }
@@ -153,7 +171,7 @@ describe('Graphify Plugin Integration', () => {
       assert.ok(nodeResult.text.length > 0)
 
       // 9. Test executing get_neighbors tool
-      const neighborsTool = registeredTools.get('get_neighbors')!
+      const neighborsTool = registeredTools.get('graphify_get_neighbors')!
       const neighborsResult = (await neighborsTool.execute(
         { label: 'Context' },
         { signal: new AbortController().signal }
@@ -162,7 +180,7 @@ describe('Graphify Plugin Integration', () => {
       assert.ok(neighborsResult.text.length > 0)
 
       // 10. Test executing get_community tool
-      const commTool = registeredTools.get('get_community')!
+      const commTool = registeredTools.get('graphify_get_community')!
       const commResult = (await commTool.execute(
         { community_id: 0 },
         { signal: new AbortController().signal }
