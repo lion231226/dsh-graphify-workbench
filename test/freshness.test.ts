@@ -1498,3 +1498,112 @@ describe('Graph Freshness and Coalescing', () => {
     }
   })
 })
+
+describe('Freshness when the project root is a subdirectory of a git repository', () => {
+  function makeMonorepo(t: { after(fn: () => void): void }): {
+    root: string
+    projectRoot: string
+    graphDir: string
+    graphJson: string
+  } {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-subdir-fresh-'))
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+    const projectRoot = path.join(root, 'packages', 'pkg')
+    const graphDir = path.join(projectRoot, 'graphify-out')
+    const graphJson = path.join(graphDir, 'graph.json')
+    fs.mkdirSync(path.join(projectRoot, 'src'), { recursive: true })
+    fs.mkdirSync(graphDir, { recursive: true })
+    fs.writeFileSync(path.join(root, '.gitignore'), '**/graphify-out/\n')
+    fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'export const a = 1\n')
+    fs.writeFileSync(path.join(projectRoot, 'src', 'b.ts'), 'export const b = 1\n')
+    fs.writeFileSync(path.join(projectRoot, 'README.md'), '# Package\n')
+    const git = (args: string[]) => {
+      const res = spawnSync('git', args, { cwd: root, encoding: 'utf8' })
+      assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`)
+    }
+    git(['init'])
+    git(['config', 'user.name', 'Tester'])
+    git(['config', 'user.email', 'test@example.com'])
+    git(['add', '.'])
+    git(['commit', '-m', 'init'])
+    fs.writeFileSync(graphJson, JSON.stringify({ nodes: [{ id: 'a' }], links: [] }))
+    return { root, projectRoot, graphDir, graphJson }
+  }
+
+  it('reports tracked modifications, additions and deletions relative to the package root, never false-fresh', (t) => {
+    const { root, projectRoot, graphDir, graphJson } = makeMonorepo(t)
+    const meta = writeGraphifyIndexMetadata(projectRoot, graphJson)
+    assert.ok(meta)
+    assert.equal(meta.git?.baselineComplete, true, `baseline should be complete: ${JSON.stringify(meta.git)}`)
+    assert.ok(meta.git?.indexedPaths, 'dirty baseline paths must be captured relative to the package root')
+    assert.equal(Object.keys(meta.git.indexedPaths ?? {}).length, 0)
+
+    const project = (): ResolvedProject => ({
+      projectRoot,
+      graphJsonPath: graphJson,
+      graphDir,
+      hasGraph: true,
+      mtimeMs: fs.statSync(graphJson).mtimeMs,
+    })
+    assert.equal(checkGraphFreshness(project()).state, 'fresh')
+
+    // Modify a tracked file (git diff reports repo-root-relative paths unless --relative is used).
+    fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'export const a = 2\n')
+    let freshness = checkGraphFreshness(project())
+    assert.equal(freshness.state, 'stale', 'modified tracked source must not be reported fresh')
+    assert.ok(freshness.changedFilesSample?.includes('src/a.ts'))
+    assert.ok(!freshness.changedFilesSample?.some((file) => file.startsWith('packages/pkg/')))
+    let inventory = getChangedSourceInventory(projectRoot, meta, graphJson)
+    assert.equal(inventory.complete, true)
+    assert.deepEqual(inventory.files.map((f) => `${f.status}:${f.path}`), ['modified:src/a.ts'])
+
+    // Add an untracked file.
+    fs.writeFileSync(path.join(projectRoot, 'src', 'new.ts'), 'export const n = 1\n')
+    inventory = getChangedSourceInventory(projectRoot, meta, graphJson)
+    assert.ok(inventory.files.some((f) => f.status === 'added' && f.path === 'src/new.ts'))
+
+    // Delete a tracked file.
+    fs.unlinkSync(path.join(projectRoot, 'src', 'b.ts'))
+    freshness = checkGraphFreshness(project())
+    assert.equal(freshness.state, 'stale')
+    inventory = getChangedSourceInventory(projectRoot, meta, graphJson)
+    assert.ok(inventory.files.some((f) => f.status === 'deleted' && f.path === 'src/b.ts'))
+    assert.ok(
+      inventory.files.every((f) => !f.path.startsWith('packages/pkg/')),
+      `paths must be package-relative: ${JSON.stringify(inventory.files)}`,
+    )
+    // Metadata is only ever written by explicit builds; a read must not mutate the repository.
+    assert.equal(fs.existsSync(path.join(graphDir, '.dsh-graphify-index.json')), true)
+    assert.ok(fs.existsSync(path.join(root, '.git')))
+  })
+
+  it('captures a dirty working tree as a trustworthy baseline and detects the next change', (t) => {
+    const { projectRoot, graphDir, graphJson } = makeMonorepo(t)
+
+    // Dirty tracked file present when the baseline is captured.
+    fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'export const a = 99\n')
+    const meta = writeGraphifyIndexMetadata(projectRoot, graphJson)
+    assert.ok(meta)
+    assert.equal(meta.git?.baselineComplete, true, 'dirty tracked files must not make the baseline incomplete')
+    assert.ok(meta.git?.indexedPaths && Object.keys(meta.git.indexedPaths).length > 0)
+
+    const project = (): ResolvedProject => ({
+      projectRoot,
+      graphJsonPath: graphJson,
+      graphDir,
+      hasGraph: true,
+      mtimeMs: fs.statSync(graphJson).mtimeMs,
+    })
+    // The indexed dirty state itself is fresh...
+    assert.equal(checkGraphFreshness(project()).state, 'fresh')
+
+    // ...and a further edit is detected (no permanent stale loop, no false fresh).
+    fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'export const a = 100\n')
+    const freshness = checkGraphFreshness(project())
+    assert.equal(freshness.state, 'stale')
+    assert.ok(freshness.changedFilesSample?.includes('src/a.ts'))
+    const inventory = getChangedSourceInventory(projectRoot, meta, graphJson)
+    assert.equal(inventory.complete, true)
+    assert.ok(inventory.files.some((f) => f.status === 'modified' && f.path === 'src/a.ts'))
+  })
+})

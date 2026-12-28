@@ -80,7 +80,27 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-export const ALLOWED_GRAPHIFY_FLAGS = ['--force', '--no-cluster', '--code-only', '--no-viz'] as const
+const BUILD_FLAGS = ['--force', '--no-cluster', '--code-only'] as const
+const UPDATE_FLAGS = ['--force', '--no-cluster'] as const
+const FULL_FLAGS = ['--force', '--no-cluster', '--code-only'] as const
+
+/**
+ * Every flag the host-side `/graphify` grammar understands. The valid set is
+ * per-subcommand: `update` accepts only `--force` and `--no-cluster` (matching
+ * upstream `graphify update`), while `build`/`full` additionally accept
+ * `--code-only`. Export mirrors the previous public surface.
+ */
+export const ALLOWED_GRAPHIFY_FLAGS = ['--force', '--no-cluster', '--code-only'] as const
+
+function acceptedFlagsFor(kind: 'build' | 'update' | 'full'): readonly string[] {
+  return kind === 'update' ? UPDATE_FLAGS : kind === 'full' ? FULL_FLAGS : BUILD_FLAGS
+}
+
+function describeAcceptedFlags(kind: 'build' | 'update' | 'full'): string {
+  const flags = acceptedFlagsFor(kind)
+  const quoted = flags.map((flag) => `\`${flag}\``)
+  return quoted.length === 1 ? quoted[0] : `${quoted.slice(0, -1).join(', ')} and ${quoted[quoted.length - 1]}`
+}
 
 /** Parses a single build-like argument list: at most one project path plus allowlisted flags. */
 function parseBuildLike(
@@ -93,8 +113,10 @@ function parseBuildLike(
   if (paths.length > 1) {
     throw new Error(`Use one project path for \`/graphify ${kind}\`.`)
   }
-  if (flags.some((flag) => !ALLOWED_GRAPHIFY_FLAGS.includes(flag as (typeof ALLOWED_GRAPHIFY_FLAGS)[number]))) {
-    throw new Error('Only --force, --no-cluster, --code-only, and --no-viz are accepted by `/graphify`.')
+  const accepted = acceptedFlagsFor(kind)
+  const invalid = flags.find((flag) => !accepted.includes(flag))
+  if (invalid !== undefined) {
+    throw new Error(`Only ${describeAcceptedFlags(kind)} are accepted by \`/graphify ${kind}\` (got \`${invalid}\`).`)
   }
   return {
     projectRoot: paths[0] ? path.resolve(baseProjectRoot, paths[0]) : baseProjectRoot,
@@ -108,6 +130,12 @@ function parseBuildLike(
  * subcommands (`export`, `query`, `path`, `explain`, `affected`, `god`,
  * `lookup`, `adv`, `help`, ...) are delegated verbatim to the Graphify CLI by
  * `runGraphifyCliCommand`.
+ *
+ * `/graphify build` and `/graphify build code` are **AST-only** builds
+ * (handled as `graphify update`). `/graphify full` / `/graphify build full`
+ * run semantic extraction. `/graphify build --code-only` is the extract-based
+ * full scan that skips semantic sources; it deliberately records no
+ * full-corpus freshness baseline.
  */
 export function parseGraphifyAction(rawInput: string, projectRoot: string): GraphifyAction {
   const input = rawInput ?? ''
@@ -153,9 +181,9 @@ export function parseGraphifyAction(rawInput: string, projectRoot: string): Grap
 }
 
 /**
- * Parses `/graphify [build|update] [path] [--force|--no-cluster|--code-only|--no-viz]` against the
- * receiving Session's project root. Kept for build/update callers; other subcommands
- * are routed through {@link parseGraphifyAction} / `runGraphifyCliCommand`.
+ * Parses `/graphify [build|update] [path] [flags]` against the receiving
+ * Session's project root. Kept for build/update callers; other subcommands are
+ * routed through {@link parseGraphifyAction} / `runGraphifyCliCommand`.
  */
 export function parseGraphifyCommand(rawInput: string, projectRoot: string): GraphifyCommandRequest {
   const action = parseGraphifyAction(rawInput, projectRoot)
@@ -305,6 +333,24 @@ export function registerGraphifyCommand(
     flags: readonly string[],
     signal: AbortSignal
   ): Promise<CommandResult> => {
+    // `/graphify build` and `/graphify build code` are the local AST-only
+    // build: run the same `graphify update` path as `graphify_build {mode:
+    // "code"}` and the page's Build button. A bare `graphify <path>` is
+    // `graphify extract` upstream and would require an LLM key for projects
+    // containing docs/PDFs/images, so never route plain builds there.
+    if (operation === 'build' && !flags.includes('--code-only')) {
+      const result = await runGraphifyBuild(config, {
+        mode: 'code',
+        projectRoot: requestProjectRoot,
+        flags: [...flags],
+        signal,
+      })
+      if (!result.ok) {
+        return { kind: 'error', text: result.text || 'Graphify build failed.' }
+      }
+      return { kind: 'success', text: result.text }
+    }
+
     const request: GraphifyCommandRequest = { operation, projectRoot: requestProjectRoot, flags }
     const cliResolution = resolveGraphifyCliRuntime(config, request)
     if (!cliResolution.available) {
@@ -434,9 +480,9 @@ export function registerGraphifyCommand(
   const def: CommandDefinition = {
     name: 'graphify',
     description:
-      "Graphify workbench: status | build [code|update|full] | update | full (host, with freshness metadata) and export | query | path | explain | affected | god | lookup | adv | ... (delegated to the Graphify CLI), without a model round-trip.",
+      "Graphify knowledge-graph workbench: status | build [code|update|full] | update | full (host; build/update are local AST, full is semantic extraction; freshness metadata included) and export | query | path | explain | affected | god | lookup | adv | ... (delegated to the Graphify CLI), without a model round-trip.",
     input: {
-      hint: '[status | build [code|update|full] | update | full | export <format> | query "<q>" | path <a> <b> | explain <node> | affected <node> | god | lookup <def|callers|...> | adv <action>] [path] [flags]',
+      hint: '[status | build [code|update|full] | update | full | export <format> | query "<q>" | path <a> <b> | explain <node> | affected <node> | god | lookup <def|callers|...> | adv <action>] [path] [--force] [--no-cluster] (build/full also accept --code-only)',
     },
     async handler(invocation: CommandInvocation): Promise<CommandResult> {
       try {

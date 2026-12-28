@@ -34,7 +34,7 @@ describe('DSH plugin manifest', () => {
     assert.ok(manifest.engines?.dsh, 'engines.dsh must declare the supported DSH line')
     assert.match(manifest.engines.dsh, /0\.4\.0/)
     assert.equal(manifest.engines?.node, '>=22.18.0')
-    for (const expected of ['lib', 'client.js', 'locale', 'skills', 'docs', 'LICENSE', 'LICENSE-APACHE-2.0', 'NOTICE']) {
+    for (const expected of ['lib', 'client.js', 'locale', 'skills', 'docs', 'LICENSE', 'LICENSE-APACHE-2.0', 'LICENSE-MIT', 'NOTICE']) {
       assert.ok(manifest.files.includes(expected), `files must include ${expected}`)
     }
   })

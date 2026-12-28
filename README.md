@@ -2,7 +2,7 @@
 
 A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge graph into DSH as a native workbench: build, query, visualize, export, keep current, and let the agent consult the graph before grepping source.
 
-> Fusion of the community DSH-Graphify work (QuantumKuba, clrockrock, Jov3c — MIT) with Graphify upstream (Apache-2.0). See [NOTICE](./NOTICE).
+> Fusion of the community DSH-Graphify work (QuantumKuba, clrockrock, Jov3c — MIT) with Graphify upstream (Apache-2.0, pre-relicensing portions MIT). See [NOTICE](./NOTICE).
 
 ## What you get
 
@@ -14,8 +14,8 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
   - `graphify_lookup` — cheap `file:line` lookups: `def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline`.
   - `graphify_advanced` — bounded actions for the rest of the CLI surface: cluster, label, tree, reflect, save-result, merge-graphs, global graph, git hooks, add URL, clone repo, PR dashboard, benchmark, check-update, diagnose, provider list.
   - `graphify_call` / `graphify_capabilities` / resources (`graphify_project_resource`, `graphify_resource`).
-- **`/graphify` command** — `status`, `build [code|update|full]`, `update`, `export`, `query`, `path`, `explain`, `affected`, `lookup`, `adv`, … run by the Host without a model round-trip.
-- **Web workbench** — a sidebar **Graphify** page with stats, confidence breakdown, god nodes, communities, `GRAPH_REPORT.md` preview, the original interactive `graph.html`, build/update/full/export buttons and logs. Self-contained React; follows DSH theme tokens.
+- **`/graphify` command** — `status`, `build [code|update|full]`, `update`, `export`, `query`, `path`, `explain`, `affected`, `lookup`, `adv`, … run by the Host without a model round-trip. `build` / `build code` are local AST (the same `graphify update` path as the page button); `full` / `build full` run semantic extraction; `build --code-only` runs an extract-based code-only scan that deliberately records no full-corpus freshness baseline.
+- **Web workbench** — a sidebar **Graphify** page with stats, confidence breakdown, god nodes, communities, `GRAPH_REPORT.md` preview, the original interactive `graph.html`, build/update/full/export buttons and logs. Self-contained React; follows DSH theme tokens. It explains a stale graph inline (for example, when non-code files changed since indexing, code updates cannot refresh them and a Full extract is required).
 - **Always-on guidance** — a prompt section rendered only when a graph exists for the session project, plus a pre-tool guard:
   - `soft` (default): never blocks; injects a bounded reminder to consult the graph before raw source reads/searches.
   - `strict`: denies the first raw source read/search per session and redirects to graph tools, then allows.
@@ -25,13 +25,20 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 
 ## Requirements
 
-- DSH **0.4.0-rc.1** or the 0.4 line (`engines.dsh: ^0.4.0-rc.1`), Node.js ≥ 22.18.
+- DSH **0.4.0-rc.1** or the 0.4 line (`engines.dsh: ^0.4.0-rc.1`), Node.js ≥ 22.18 (CI runs Node 24).
 - Graphify engine **0.9.133** (pinned default):
   ```sh
-  uv tool install "graphifyy[mcp]==0.9.133"
+  uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"
   ```
-  Optional extras for PDF/Office/video/Leiden (`pdf`, `office`, `video`, `leiden`) can be added to the same install. Code graphs need no API key; `graphify_build full` needs an LLM backend key (for example `DEEPSEEK_API_KEY`; `graphify extract --backend` also accepts Gemini/Kimi/Claude/OpenAI/Ollama).
+  Optional extras: `mcp` (required), `svg` (SVG export via matplotlib), `pdf`, `office`, `video`, `leiden`, `watch`. Code graphs need no API key; `graphify_build full` needs an LLM backend key (for example `DEEPSEEK_API_KEY`; `graphify extract --backend` also accepts Gemini/Kimi/Claude/OpenAI/Ollama).
 - Python 3.11.5–3.14 + uv (only needed to install/run the Graphify engine).
+
+## Quickstart
+
+1. Install the Graphify engine: `uv tool install "graphifyy[mcp]==0.9.133"`.
+2. Install this plugin from the release tarball (or `github:lion231226/dsh-graphify-workbench`):
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"`.
+3. In a session run `/graphify build code`, or open **Graphify** in the DSH sidebar and click **Build now** (`开始构建` in Chinese). A graph is written to `graphify-out/` of the project.
 
 ## Install
 
@@ -49,7 +56,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"
 ```
 
-First run: ask for “build the graph for this project”, run `/graphify build code`, or click **Build index** on the Graphify page.
+First run: ask the agent to “build the graph for this project”, run `/graphify build code`, or open **Graphify** in the sidebar and click **Build now** (`开始构建`).
 
 ## Configuration
 
@@ -58,10 +65,13 @@ All fields are optional; edit the row config in your profile patch (or the plugi
 | Key | Default | Meaning |
 |---|---|---|
 | `toolMode` | `full` | `full`: all Graphify tools (22 total); `compact`: six focused MCP tools + always-on status/capabilities/call/resources + `graphify_build` (12 total) |
+| `toolPrefix` | `graphify_` | Prefix for the MCP-backed and CLI-backed tool names (`graphify_query_graph`, `graphify_build`, …). `graphify_status`/`graphify_capabilities`/`graphify_call`/`graphify_resource`/`graphify_project_resource` are fixed plugin-owned names |
 | `enablePromptSection` | `true` | Register the (graph-gated) guidance section |
+| `autoDetect` | `true` | Detect a graph under the session project (walking up to ancestors) |
 | `guard.mode` | `soft` | `off` / `soft` / `strict` pre-tool guard |
 | `guard.nudgeCap` | `3` | Max soft reminders per session |
 | `freshness.mode` | `warn` | `off` / `warn` / `auto` — check (and in `auto`, incrementally update) before queries |
+| `freshness.updateTimeoutMs` | `120000` | Timeout for coalesced auto updates |
 | `autoIndex.mode` | `off` | `watch` to rebuild on edits (needs an existing graph); `debounceMs` 20000, `minIntervalMs` 180000 |
 | `web.enabled` | `true` | Register the workbench page API/routes |
 | `autoProvision` | `false` | On missing runtime + uv, install pinned `graphifyy[mcp]` once |
@@ -71,6 +81,7 @@ All fields are optional; edit the row config in your profile patch (or the plugi
 | `graphPath` | auto | Explicit `graph.json` path |
 | `cwd` | — | Fallback project directory when a session has no cwd |
 | `allowExternalProjects` | `false` | Allow model tools to target projects outside the session workspace |
+| `reconnect.enabled` / `initialDelayMs` / `maxDelayMs` / `maxAttempts` | `true` / `500` / `30000` / `10` | MCP client reconnect policy |
 | `timeoutMs` | `60000` | Per-tool timeout |
 
 Environment overrides for tests and non-standard layouts: `DSH_GRAPHIFY_HOME` (user home used to find `~/.local/bin` and the Graphify home) and `DSH_GRAPHIFY_UV_BIN` (explicit uv tool bin directory).
@@ -95,27 +106,38 @@ Example patch row:
 ## Using it
 
 - **Ask architecture questions**: “Which modules are the hubs?”, “How does A reach B?”, “What breaks if I change X?”.
-- **Build**: `/graphify build code` (or the page button) is local AST only; `/graphify update` is incremental; `/graphify full` runs headless semantic extraction (needs a backend key). Without a key, load the `graphify` skill and let the agent drive extraction through DSH subagents.
-- **Export**: `/graphify export wiki`, `graphify_export` tool, or `graphify_advanced` for the remaining formats.
+- **Build**: `/graphify build code` (or `/graphify update`, or the **Build now** / **Build index** button) is local AST only. `/graphify full` runs headless semantic extraction (needs a backend key). Without a key, load the `graphify` skill and let the agent drive extraction through DSH subagents.
+- **Export**: `graphify_export` supports all eight formats — `html`, `svg`, `graphml`, `obsidian`, `wiki`, `callflow-html`, `neo4j`, `falkordb`; `/graphify export <format>` uses the same implementation. The page dropdown offers `wiki`, `html`, `svg`, `graphml`, `obsidian`. (`neo4j`/`falkordb` write `cypher.txt`; remote pushes are intentionally blocked.)
 - **Page**: sidebar Graphify → pick/enter a registered workspace path → inspect or build.
 
 ## Screenshots
 
 Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside the DSH sidebar slot:
 
-![Graphify workbench with a populated graph](verify/screenshots/02-workbench-populated.jpg)
+![Graphify workbench with a populated graph](assets/screenshots/workbench-populated.jpg)
 
 | Empty project | Build completes |
 | --- | --- |
-| ![Empty state](verify/screenshots/01-graphify-empty-state.jpg) | ![Build complete](verify/screenshots/04-page-build-complete.jpg) |
+| ![Empty state](assets/screenshots/graphify-empty-state.jpg) | ![Build complete](assets/screenshots/workbench-build-complete.jpg) |
 
 ## Security and limits
 
-- The plugin never edits your source; Graphify writes under `graphify-out/`.
-- Model-invoked tools are restricted to the session workspace unless `allowExternalProjects: true`; web routes only accept registered workspaces (and directories inside them), fixed `graphify-out` paths and size-capped reads.
-- Semantic extraction (`full`, or docs/PDF/images in skill mode) sends selected document content to the configured backend; code extraction is local.
-- The plugin requires an external Python Graphify engine and uv; it does not bundle Python.
-- Graphify CLI output formats change between upstream releases; the default is pinned to `0.9.133`. Tested with DSH `0.4.0-rc.1` on Windows 11.
+- The plugin itself never edits your source files. Build, update and export artifacts are written under `<project>/graphify-out/`. A few explicit `graphify_advanced` actions write elsewhere by design: `add-url` fetches the URL and writes into the project's `raw/` directory (or a project-contained `dir`); `tree --output`, `reflect --out`, `merge-graphs --out`, `save-result --memory-dir`, `export obsidian --dir` and `export callflow-html --output` write only to the project-contained path you pass; `hook-install`/`hook-uninstall` modify the project's `.git/hooks`; `global-*` and `provider-*` write Graphify's own global config/cache under `~/.graphify`; `clone-repo` writes to a project-contained `out`, or to `~/.graphify/repos` when `out` is omitted. `autoProvision: true` additionally runs `uv tool install` into uv's tool directory. `provider-add` stores the provider `base_url`, model and the **name** of an environment variable; it never stores API keys.
+- Model-invoked tools are restricted to the session workspace unless `allowExternalProjects: true`. Project-contained path arguments of `graphify_export`/`graphify_advanced` are validated (including symlink-aware containment), except the documented `clone-repo` default cache.
+- Web routes accept registered workspace roots and directories inside them, plus a configured `cwd`; `process.cwd()` is used only when neither a registered workspace nor `config.cwd` exists. Reads are limited to fixed `graphify-out` artifacts with size caps; build/export write only under the addressed project's `graphify-out/`. Because subdirectories of a registered workspace are addressable, prefer narrow workspace roots for least privilege.
+- Semantic extraction (`full`, or docs/PDF/images in skill mode) sends selected document content to the configured LLM backend; code extraction is local. `add-url` performs an outbound HTTP(S) fetch of the URL you give it (including localhost/private addresses if you pass them), and `provider-add` + `graphify_build full --backend <name>` can send content to the provider's configured `base_url` using the key in its named environment variable — invoke those actions deliberately.
+- Opening the interactive graph loads `vis-network` from `unpkg.com` (upstream `graph.html`); the route serves it with a sandbox CSP, so it cannot read DSH data, but it does make an outbound request. Offline, the interactive graph may not render; the report, Wiki, SVG and GraphML exports remain local.
+- The plugin requires an external Python Graphify engine and uv; it does not bundle Python. Graphify CLI output formats change between upstream releases; the default is pinned to `0.9.133`.
+- `autoIndex.mode: "watch"` updates in-flight runs are not cancelled on plugin dispose (they finish under the per-project queue and only write `graphify-out/`).
+
+## Verified on
+
+| Component | Tested |
+| --- | --- |
+| DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code` |
+| graphifyy 0.9.133 | code build / incremental update, wiki export, `graph.html` artifact, `graphify_export` and `graphify_lookup` through DSH tools |
+| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (354 tests, 0 failed; 5 real-CLI tests are env-gated and skipped without `GRAPHIFY_E2E=1`) |
+| Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, interactive graph inside the CSP sandbox, LLM `full` extraction with a real key |
 
 ## Development
 
@@ -125,17 +147,16 @@ pnpm run typecheck
 pnpm run build        # tsc → lib/
 pnpm test             # node --test test/*.test.ts (build first if needed)
 GRAPHIFY_E2E=1 node --test test/build-e2e.test.ts
+GRAPHIFY_E2E=1 node --test "test/*.test.ts"   # full suite incl. real-CLI tests
 ```
 
-See [docs/CONTRACTS.md](./docs/CONTRACTS.md) for the module map and [docs/UI.md](./docs/UI.md) for the workbench API.
+`lib/` is committed so `github:` installs work without a build step. See [docs/CONTRACTS.md](./docs/CONTRACTS.md) for the current module map and [docs/UI.md](./docs/UI.md) for the workbench UI/API (Chinese).
 
 ## Credits and license
 
-MIT for this plugin; see [LICENSE](./LICENSE). Adapted from:
+MIT for this plugin; see [LICENSE](./LICENSE). Upstream notices and license texts are reproduced in [NOTICE](./NOTICE) and [LICENSE-MIT](./LICENSE-MIT). Adapted from:
 
-- QuantumKuba/dsh-graphify-plugin (MIT) — host baseline
+- QuantumKuba/dsh-graphify-plugin (MIT; upstream license notice: `Copyright (c) 2026 DeepSeek`) — host baseline
 - clrockrock/dsh-graphify (MIT) — web page & route shape
 - Jov3c/DSH-Graphify (MIT) — auto-index/provisioning ideas
-- Graphify (Apache-2.0) — engine, skill and reference material ([LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0))
-
-Full attribution in [NOTICE](./NOTICE).
+- Graphify (Apache-2.0; pre-relicensing portions MIT) — engine, skill and reference material ([LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0), [LICENSE-MIT](./LICENSE-MIT))

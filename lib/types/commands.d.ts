@@ -75,19 +75,31 @@ declare module '@deepseek-ai/cordis' {
         };
     }
 }
-export declare const ALLOWED_GRAPHIFY_FLAGS: readonly ["--force", "--no-cluster", "--code-only", "--no-viz"];
+/**
+ * Every flag the host-side `/graphify` grammar understands. The valid set is
+ * per-subcommand: `update` accepts only `--force` and `--no-cluster` (matching
+ * upstream `graphify update`), while `build`/`full` additionally accept
+ * `--code-only`. Export mirrors the previous public surface.
+ */
+export declare const ALLOWED_GRAPHIFY_FLAGS: readonly ["--force", "--no-cluster", "--code-only"];
 /**
  * Parses any `/graphify` input into a host action. Host-owned actions are
  * `build [code|update|full]`, `update`, `full`, and `status`; all other
  * subcommands (`export`, `query`, `path`, `explain`, `affected`, `god`,
  * `lookup`, `adv`, `help`, ...) are delegated verbatim to the Graphify CLI by
  * `runGraphifyCliCommand`.
+ *
+ * `/graphify build` and `/graphify build code` are **AST-only** builds
+ * (handled as `graphify update`). `/graphify full` / `/graphify build full`
+ * run semantic extraction. `/graphify build --code-only` is the extract-based
+ * full scan that skips semantic sources; it deliberately records no
+ * full-corpus freshness baseline.
  */
 export declare function parseGraphifyAction(rawInput: string, projectRoot: string): GraphifyAction;
 /**
- * Parses `/graphify [build|update] [path] [--force|--no-cluster|--code-only|--no-viz]` against the
- * receiving Session's project root. Kept for build/update callers; other subcommands
- * are routed through {@link parseGraphifyAction} / `runGraphifyCliCommand`.
+ * Parses `/graphify [build|update] [path] [flags]` against the receiving
+ * Session's project root. Kept for build/update callers; other subcommands are
+ * routed through {@link parseGraphifyAction} / `runGraphifyCliCommand`.
  */
 export declare function parseGraphifyCommand(rawInput: string, projectRoot: string): GraphifyCommandRequest;
 /**

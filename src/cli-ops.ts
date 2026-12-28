@@ -16,6 +16,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { Config } from './config.ts'
 import {
+  INDEX_METADATA_FILENAME,
   getChangedSourceInventory,
   isSafeChange,
   performPostUpdateValidation,
@@ -26,16 +27,30 @@ import {
 /**
  * Advances the plugin's freshness baseline after a successful build.
  *
- * `full` (extract) covers semantic sources, so its baseline always advances.
+ * `full` (extract) covers semantic sources, so its baseline always advances,
+ * except `--code-only` full scans: those skip semantic sources, so any prior
+ * baseline is removed and no new full-corpus baseline is written.
  * Code-only builds advance it only when the source changes relative to a prior
  * trustworthy baseline are all proven code files; otherwise a doc/config change
  * stays visible as stale instead of being masked by a code update. Missing or
  * incomplete metadata is replaced by a fresh baseline. Best-effort only.
  */
-function recordBuildFreshness(projectRoot: string, mode: 'code' | 'update' | 'full'): void {
+function recordBuildFreshness(
+  projectRoot: string,
+  mode: 'code' | 'update' | 'full',
+  flags: readonly string[] = [],
+): void {
   try {
     const graphJson = path.join(projectRoot, 'graphify-out', 'graph.json')
     if (!fs.existsSync(graphJson)) return
+    if (flags.includes('--code-only')) {
+      try {
+        fs.rmSync(path.join(path.dirname(graphJson), INDEX_METADATA_FILENAME), { force: true })
+      } catch {
+        // Removing a stale baseline is best-effort.
+      }
+      return
+    }
     if (mode !== 'full') {
       const prior = readGraphifyIndexMetadata(projectRoot, graphJson)
       const trustworthy =
@@ -328,7 +343,10 @@ function findExecutable(name: string, options: { env: NodeJS.ProcessEnv; platfor
 export function resolveCliRuntime(config: Config, options: CliRuntimeOptions = {}): CliRuntime {
   const env = options.env ?? process.env
   const platform = options.platform ?? process.platform
-  const homeDir = options.homeDir ?? os.homedir()
+  // Honour DSH_GRAPHIFY_HOME like server-process.ts does, so tests and custom
+  // installs can point CLI discovery at an isolated home directory.
+  const envHome = typeof env.DSH_GRAPHIFY_HOME === 'string' ? env.DSH_GRAPHIFY_HOME.trim() : ''
+  const homeDir = options.homeDir ?? (envHome || os.homedir())
   const searchOptions = { env, platform, homeDir }
 
   const custom = typeof config?.cliCommand === 'string' ? config.cliCommand.trim() : ''
@@ -369,7 +387,7 @@ export function resolveCliRuntime(config: Config, options: CliRuntimeOptions = {
     command: '',
     args: [],
     source: 'unavailable',
-    reason: 'Graphify CLI is not installed (no `graphify` on PATH or in ~/.local/bin, and `uv` is not available either).',
+    reason: 'Graphify is not installed: no `graphify` CLI on PATH or in ~/.local/bin, and `uv` is not available either.',
     remediation: cliRemediation(config, false),
   }
 }
@@ -2347,7 +2365,7 @@ export async function runGraphifyBuild(config: Config, request: BuildRequest): P
       signal: request?.signal,
       timeoutMs,
     })
-    if (result.ok) recordBuildFreshness(projectRoot, mode)
+    if (result.ok) recordBuildFreshness(projectRoot, mode, flags.tokens)
     if (!result.ok && mode === 'full' && looksLikeMissingLlmKey(result.text)) {
       return { ...result, text: `${result.text}\n\n${FULL_EXTRACT_HINT}` }
     }

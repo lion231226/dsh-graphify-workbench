@@ -302,7 +302,10 @@ export function computeWorkingTreeFingerprint(
     }
 
     // Tracked working tree changes relative to HEAD (covers effective working tree modifications)
-    const diffRes = spawnSyncFn('git', ['diff', '--binary', 'HEAD', '--', '.', ...pathspecExclusions], {
+    // `--relative` keeps diff output relative to the project root even when the
+    // project is a subdirectory of a larger git repository (monorepo package);
+    // without it git reports repo-root-relative paths and path joins break.
+    const diffRes = spawnSyncFn('git', ['diff', '--binary', '--relative', 'HEAD', '--', '.', ...pathspecExclusions], {
       cwd: projectRoot,
       encoding: 'utf8',
       timeout: 5000,
@@ -388,7 +391,8 @@ export function captureIndexedPathStates(
     }
 
     // 1. Tracked working tree diff against HEAD
-    const diffRes = spawnSyncFn('git', ['diff', '--name-status', '-z', '-M', 'HEAD', '--', '.', ...pathspecExclusions], {
+    // `--relative` makes changed paths relative to projectRoot (see above).
+    const diffRes = spawnSyncFn('git', ['diff', '--name-status', '-z', '-M', '--relative', 'HEAD', '--', '.', ...pathspecExclusions], {
       cwd: projectRoot,
       encoding: 'utf8',
       timeout: 5000,
@@ -1133,7 +1137,7 @@ export function getChangedSourceInventory(
   // Legacy (v1, v2), incomplete, or missing metadata: cannot reliably reconstruct changes relative to indexed dirty state.
   // Fail safe by returning complete: false with a diagnostic sample.
   if (!metadata || metadata.version !== 3 || metadata.git?.baselineComplete !== true || !metadata.git?.indexedPaths) {
-    const uncommittedDiffRes = spawnSync('git', ['diff', '--name-status', '-z', '-M', 'HEAD', '--', '.'], {
+    const uncommittedDiffRes = spawnSync('git', ['diff', '--name-status', '-z', '-M', '--relative', 'HEAD', '--', '.'], {
       cwd: projectRoot,
       encoding: 'utf8',
       timeout: 5000,
@@ -1170,7 +1174,7 @@ export function getChangedSourceInventory(
   const indexedPaths = metadata.git.indexedPaths
 
   // Tracked changes in current working tree relative to indexed commit
-  const commitDiffRes = spawnSync('git', ['diff', '--name-status', '-z', '-M', indexedHead, '--', '.'], {
+  const commitDiffRes = spawnSync('git', ['diff', '--name-status', '-z', '-M', '--relative', indexedHead, '--', '.'], {
     cwd: projectRoot,
     encoding: 'utf8',
     timeout: 5000,

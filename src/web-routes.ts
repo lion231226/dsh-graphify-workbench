@@ -40,7 +40,7 @@ import type { Config } from './config.ts'
 import type { ProjectResolver } from './project-resolver.ts'
 import type { GraphFreshnessInfo, ResolvedProject } from './types.ts'
 import { runGraphifyBuild, runGraphifyExport } from './cli-ops.ts'
-import { checkGraphFreshness } from './freshness.ts'
+import { checkGraphFreshness, evaluateAutoUpdateEligibility } from './freshness.ts'
 import { resolveGraphifyCliRuntime, getDetectedGraphifyVersion } from './server-process.ts'
 
 /** Build/export operations; defaults to the real CLI operations from `cli-ops.ts`. */
@@ -241,9 +241,14 @@ async function allowedProjects(ctx: Context, config: Config): Promise<{ projects
 
   const configured = textOf(config.cwd)
   if (configured !== '') add(configured, undefined, undefined)
-  add(process.cwd(), undefined, undefined)
+  // Only fall back to the host's launch directory when no workspace root and
+  // no configured project root exist. Otherwise process.cwd() (which can be a
+  // home or drive root depending on how DSH was started) would silently become
+  // an allowlisted project root.
+  if (seen.size === 0) add(process.cwd(), undefined, undefined)
 
-  const defaultProject = canonicalDirectory(configured) ?? canonicalDirectory(process.cwd()) ?? process.cwd()
+  const defaultProject =
+    canonicalDirectory(configured) ?? [...seen.values()][0]?.path ?? canonicalDirectory(process.cwd()) ?? process.cwd()
   return { projects: [...seen.values()], defaultProject }
 }
 
@@ -288,9 +293,12 @@ async function resolveAllowedProject(ctx: Context, config: Config, requestedRaw:
 
   const allow = await allowedProjects(ctx, config)
   const key = pathKey(canonical)
-  // A registered workspace grants access to its own directory and any directory
-  // inside it (monorepos, packages, this plugin's own checkout inside a larger
-  // workspace). Paths outside every allowed root remain forbidden.
+  // Deliberate boundary: a registered workspace (or configured cwd) grants
+  // access to its own directory and any directory inside it (monorepos,
+  // packages, this plugin's own checkout inside a larger workspace). Paths
+  // outside every allowed root remain forbidden. Only fixed graphify-out
+  // artifact names are read, and build/export write only under graphify-out/
+  // of the addressed project. See README "Security and limits" and docs/UI.md.
   let allowed = allow.projects.some((entry) => pathKey(entry.path) === key || isInsideRoot(entry.path, canonical))
 
   if (!allowed) {
@@ -560,6 +568,62 @@ function safeFreshness(project: ResolvedProject): GraphFreshnessInfo {
   }
 }
 
+/**
+ * Adds structured auto-update eligibility for stale graphs so the workbench can
+ * explain why "stale" remains after a code build without parsing English reason
+ * strings: `requires-full-refresh` means non-code changes cannot be refreshed
+ * incrementally; `eligible` means Update can clear it; `unknown` means the
+ * baseline is untrustworthy and a full rebuild is needed.
+ */
+function freshnessWithEligibility(
+  project: ResolvedProject,
+  freshness: GraphFreshnessInfo,
+): GraphFreshnessInfo & { autoUpdate?: Record<string, unknown> } {
+  if (freshness.state !== 'stale') return freshness
+  try {
+    const eligibility = evaluateAutoUpdateEligibility(project)
+    if (eligibility.kind === 'eligible') {
+      return {
+        ...freshness,
+        autoUpdate: {
+          kind: 'eligible',
+          eligible: true,
+          changedCount: eligibility.changedSources.length,
+          unsupportedCount: 0,
+          unsupportedSample: [],
+          reason: null,
+        },
+      }
+    }
+    if (eligibility.kind === 'requires-full-refresh') {
+      return {
+        ...freshness,
+        autoUpdate: {
+          kind: eligibility.kind,
+          eligible: false,
+          changedCount: eligibility.changedSources.length,
+          unsupportedCount: eligibility.unsupportedSources.length,
+          unsupportedSample: eligibility.unsupportedSources.slice(0, 3).map((file) => file.path),
+          reason: eligibility.reason,
+        },
+      }
+    }
+    return {
+      ...freshness,
+      autoUpdate: {
+        kind: eligibility.kind,
+        eligible: false,
+        changedCount: typeof freshness.changedFilesCount === 'number' ? freshness.changedFilesCount : null,
+        unsupportedCount: null,
+        unsupportedSample: [],
+        reason: eligibility.reason,
+      },
+    }
+  } catch {
+    return freshness
+  }
+}
+
 let cachedVersion: { value: string | undefined; at: number } | null = null
 
 function runtimeVersion(): string | undefined {
@@ -627,7 +691,9 @@ function buildStatusPayload(ctx: Context, config: Config, allowed: AllowedProjec
     ? readGraphStats(root, graphJsonPath, analysisPath)
     : { stats: emptyStats(), graphError: null, version: null, bytes: null, modifiedAt: null }
 
-  const freshness = resolved.hasGraph ? safeFreshness(resolved) : { state: 'unknown' as const, reason: 'No graph.json found in graphify-out.' }
+  const freshness = resolved.hasGraph
+    ? freshnessWithEligibility(resolved, safeFreshness(resolved))
+    : { state: 'unknown' as const, reason: 'No graph.json found in graphify-out.' }
 
   return {
     project: root,

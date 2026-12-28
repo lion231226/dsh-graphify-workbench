@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 let cachedVersion: string | undefined
 
 /**
- * Returns the package version of dsh-graphify.
+ * Returns the package version of dsh-graphify-workbench.
  * Resolves package.json dynamically so client reporting never goes stale.
  */
 export function getPackageVersion(): string {

@@ -33,14 +33,29 @@ describe('/graphify command', () => {
       projectRoot: path.join(fixtureDir, 'docs'),
       flags: ['--force'],
     })
-    assert.deepEqual(parseGraphifyCommand('build . --code-only --no-viz', fixtureDir), {
+    assert.deepEqual(parseGraphifyCommand('build . --code-only', fixtureDir), {
       operation: 'build',
       projectRoot: fixtureDir,
-      flags: ['--code-only', '--no-viz'],
+      flags: ['--code-only'],
     })
     // Non-build subcommands are delegated to the CLI by the handler, not parsed here.
     assert.throws(() => parseGraphifyCommand('query auth flow', fixtureDir), /delegated to the Graphify CLI/i)
-    assert.throws(() => parseGraphifyCommand('update . --invalid-flag', fixtureDir), /Only --force, --no-cluster, --code-only, and --no-viz/i)
+    assert.throws(
+      () => parseGraphifyCommand('update . --invalid-flag', fixtureDir),
+      /Only `--force` and `--no-cluster` are accepted by `\/graphify update`/i,
+    )
+    assert.throws(
+      () => parseGraphifyCommand('update . --code-only', fixtureDir),
+      /Only `--force` and `--no-cluster` are accepted by `\/graphify update`/i,
+    )
+    assert.throws(
+      () => parseGraphifyCommand('update . --no-viz', fixtureDir),
+      /Only `--force` and `--no-cluster` are accepted by `\/graphify update`/i,
+    )
+    assert.throws(
+      () => parseGraphifyCommand('build . --no-viz', fixtureDir),
+      /Only `--force`, `--no-cluster` and `--code-only` are accepted by `\/graphify build`/i,
+    )
     assert.equal(
       parseGraphifyCommand('build "project with spaces"', fixtureDir).projectRoot,
       path.join(fixtureDir, 'project with spaces')
@@ -63,10 +78,10 @@ describe('/graphify command', () => {
       projectRoot: fixtureDir,
       flags: [],
     })
-    assert.deepEqual(parseGraphifyAction('build full . --no-viz', fixtureDir), {
+    assert.deepEqual(parseGraphifyAction('build full . --code-only', fixtureDir), {
       kind: 'full',
       projectRoot: fixtureDir,
-      flags: ['--no-viz'],
+      flags: ['--code-only'],
     })
     assert.deepEqual(parseGraphifyAction('full', fixtureDir), {
       kind: 'full',
@@ -114,6 +129,34 @@ describe('/graphify command', () => {
     const firstLine = (result.text || '').split(/\r?\n/, 1)[0]
     const argv = JSON.parse(firstLine.slice(prefix.length)) as string[]
     assert.deepEqual(argv, ['update', fixtureDir, '--no-cluster'])
+  })
+
+  it('/graphify build and /graphify build code run the AST-only update path (never extract)', async () => {
+    // Temporary directory (no graph.json): the fake CLI only prints its argv,
+    // so no fixture metadata is written by recordBuildFreshness.
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-build-argv-'))
+    try {
+      const ctx = new Context()
+      let command: CommandDefinition | undefined
+      ctx.provide('commands')
+      ctx.commands = { register(definition: CommandDefinition) { command = definition; return () => {} } }
+      const config = Config({ cliCommand: process.execPath, cliArgs: [cliPath] })
+      registerGraphifyCommand(ctx, config, tempDir)
+      const agent = { session: { header: { cwd: tempDir } } }
+      const prefix = 'graphify-cli:'
+      for (const rawInput of ['build .', 'build code .', 'build --force .']) {
+        const result = await command!.handler({ rawInput, agent, signal: new AbortController().signal })
+        assert.equal(result.kind, 'success', `${rawInput}: ${result.text}`)
+        const firstLine = (result.text || '').split(/\r?\n/, 1)[0]
+        assert.ok(firstLine.startsWith(prefix), `Unexpected CLI output for ${rawInput}: ${result.text}`)
+        const argv = JSON.parse(firstLine.slice(prefix.length)) as string[]
+        assert.equal(argv[0], 'update', `${rawInput} must map to graphify update, got ${JSON.stringify(argv)}`)
+        assert.ok(argv.slice(1).includes(tempDir), `argv should include the project root: ${JSON.stringify(argv)}`)
+        assert.ok(!argv.includes('extract'), `${rawInput} must never invoke extract: ${JSON.stringify(argv)}`)
+      }
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true })
+    }
   })
 
   it('terminates child process and quiesces when command is cancelled', async () => {

@@ -5,9 +5,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { EventEmitter } from 'node:events'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Config } from '../src/config.ts'
 import { ProjectResolver } from '../src/project-resolver.ts'
+import { writeGraphifyIndexMetadata } from '../src/freshness.ts'
 import {
   registerGraphifyWebRoutes,
   handleGraphifyWebRequest,
@@ -308,12 +310,11 @@ describe('GET /graphify-workbench/api/workspaces', () => {
         { id: 'w1', title: 'First', path: project },
         { id: 'w2', title: 'Second', path: empty },
         { id: null, title: path.basename(cwdProject), path: cwdProject },
-        { id: null, title: path.basename(process.cwd()), path: fs.realpathSync.native(process.cwd()) },
       ],
     )
   })
 
-  it('falls back to config.cwd and process.cwd when no registry exists', async () => {
+  it('falls back to config.cwd alone (not process.cwd) when no registry exists', async () => {
     const project = makeProject()
     const config = makeConfig(project)
     const bareCtx: any = { get: () => undefined }
@@ -323,11 +324,11 @@ describe('GET /graphify-workbench/api/workspaces', () => {
     assert.equal(payload.value.defaultProject, project)
     assert.deepEqual(
       payload.value.projects.map((entry: any) => entry.path),
-      [project, fs.realpathSync.native(process.cwd())],
+      [project],
     )
   })
 
-  it('degrades to config.cwd/process.cwd when the registry throws', async () => {
+  it('degrades to config.cwd when the registry throws', async () => {
     const project = makeProject()
     const config = makeConfig(project)
     const { ctx } = makeFakeCtx([], { listThrows: true })
@@ -336,7 +337,19 @@ describe('GET /graphify-workbench/api/workspaces', () => {
     const payload = res.json()
     assert.deepEqual(
       payload.value.projects.map((entry: any) => entry.path),
-      [project, fs.realpathSync.native(process.cwd())],
+      [project],
+    )
+  })
+
+  it('uses process.cwd() only when neither a registered workspace nor config.cwd exists', async () => {
+    const config = Config({})
+    const bareCtx: any = { get: () => undefined }
+    const res = await call(makeDeps(config), bareCtx, 'GET', `${WEB_ROUTE_PREFIX}/api/workspaces`)
+    assert.equal(res.statusCode, 200)
+    const payload = res.json()
+    assert.deepEqual(
+      payload.value.projects.map((entry: any) => entry.path),
+      [fs.realpathSync.native(process.cwd())],
     )
   })
 })
@@ -511,6 +524,42 @@ describe('GET /graphify-workbench/api/status', () => {
     assert.equal(value.hasGraph, true)
     assert.match(value.graphError, /not readable JSON/)
     assert.equal(value.stats.nodes, 0)
+  })
+
+  it('attaches structured auto-update eligibility to a stale freshness result', async () => {
+    const project = makeProject()
+    const graphJson = path.join(project, 'graphify-out', 'graph.json')
+    fs.writeFileSync(path.join(project, '.gitignore'), 'graphify-out/\n')
+    fs.writeFileSync(path.join(project, 'app.ts'), 'export const a = 1\n')
+    fs.writeFileSync(path.join(project, 'README.md'), '# Guide\n')
+    const git = (args: string[]) => {
+      const res = spawnSync('git', args, { cwd: project, encoding: 'utf8' })
+      assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`)
+    }
+    git(['init'])
+    git(['config', 'user.name', 'Tester'])
+    git(['config', 'user.email', 'test@example.com'])
+    git(['add', '.'])
+    git(['commit', '-m', 'init'])
+    assert.ok(writeGraphifyIndexMetadata(project, graphJson))
+
+    // Change only a non-code file: code updates cannot refresh it.
+    fs.writeFileSync(path.join(project, 'README.md'), '# Updated\n')
+    const config = makeConfig(makeTempDir('gwb-cwd-'))
+    const { ctx } = makeFakeCtx([{ id: 'w1', title: 'Project', mainDir: project }])
+    const res = await call(
+      makeDeps(config),
+      ctx,
+      'GET',
+      `${WEB_ROUTE_PREFIX}/api/status?path=${encodeURIComponent(project)}`,
+    )
+    assert.equal(res.statusCode, 200)
+    const { value } = res.json()
+    assert.equal(value.freshness.state, 'stale')
+    assert.equal(value.freshness.autoUpdate.kind, 'requires-full-refresh')
+    assert.equal(value.freshness.autoUpdate.eligible, false)
+    assert.equal(value.freshness.autoUpdate.unsupportedCount, 1)
+    assert.deepEqual(value.freshness.autoUpdate.unsupportedSample, ['README.md'])
   })
 
   it('allows a registered workspace resolved through resolveByPath even when list() misses it', async () => {

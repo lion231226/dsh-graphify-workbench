@@ -27,7 +27,7 @@
 
 ### 2.1 初始项目与切换
 
-1. 首次加载并行读取 `GET /api/workspaces`；项目优先级：URL `?path=` → `localStorage['dsh-graphify-workbench:project']` → 第一个已注册 workspace → `defaultProject`（`config.cwd` 或 `process.cwd()`）。
+1. 首次加载先读取 `GET /api/workspaces`，确定初始项目后再请求 status（顺序执行，不并行）；项目优先级：URL `?path=` → `localStorage['dsh-graphify-workbench:project']` → 第一个已注册 workspace → `defaultProject`（`config.cwd`，或首个允许根）。
 2. 输入框保留（绝对路径 + “应用”/Enter）；同时提供“已注册工作区”下拉框（只有服务端允许的目录才会出现在选项里）。手动输入未注册路径会得到 403 JSON 错误与提示（可回到下拉框重选）。
 3. status 成功返回后，若 `value.project` 与当前路径不同（realpath、Windows 大小写、尾部分隔符），页面采用服务端规范化后的路径并再次拉取，使下拉框选中态与输入框一致。
 4. 切换项目时关闭报告、清空日志、中止旧报告请求；同一路径点击“应用”等同刷新。
@@ -53,14 +53,14 @@
 ### 2.3 文案与本地化
 
 - 页面文案全部走 `t()`；中文为主，`en` 镜像。`Graphify`、`GRAPH_REPORT.md`、`graphify_*`、`/graphify`、CLI 输出保持原样。
-- 字典键：`panel/title/subtitle/refresh/refreshing/update/full/build/buildHint/pathLabel/pathPlaceholder/apply/workspaceLabel/workspacePick/projectLabel/loading/emptyTitle/emptyBody/emptyAction/missingCliTitle/missingCliBody/missingCliHint/errorTitle/errorPathHint/retry/nodes/edges/communities/graphSize/confidence/extracted/inferred/ambiguous/confidenceLine/report/html/wiki/freshness/freshnessFresh/freshnessStale/freshnessUnknown/changedFiles/openHtml/htmlMissing/showReport/hideReport/exportLabel/export/exportWiki/formatWiki/formatHtml/formatSvg/formatGraphml/formatObsidian/godNodes/godNodesEmpty/communityList/communityEmpty/communitySize/reportTitle/reportLoading/reportMissing/logTitle/building/buildDone/buildFailed/buildEmptyLog/graphFile/runtimeLabel/version/noData/graphUnreadable/languageNote`。
+- 字典键：`panel/title/subtitle/refresh/refreshing/update/full/build/buildHint/pathLabel/pathPlaceholder/apply/workspaceLabel/workspacePick/projectLabel/loading/emptyTitle/emptyBody/emptyAction/missingCliTitle/missingCliBody/missingCliHint/errorTitle/errorPathHint/retry/nodes/edges/communities/graphSize/confidence/extracted/inferred/ambiguous/confidenceLine/report/html/wiki/freshness/freshnessFresh/freshnessStale/freshnessUnknown/changedFiles/freshnessNeedFull/freshnessNeedFullUnknown/freshnessCanUpdate/freshnessStaleHint/artifactPresent/artifactMissing/openHtml/htmlMissing/showReport/hideReport/exportLabel/export/exportWiki/formatWiki/formatHtml/formatSvg/formatGraphml/formatObsidian/godNodes/godNodesEmpty/communityList/communityEmpty/communitySize/reportTitle/reportLoading/reportMissing/logTitle/building/buildDone/buildFailed/buildEmptyLog/graphFile/runtimeLabel/version/noData/graphUnreadable/languageNote`。
 - DSH 的 `ctx.locale.register(ns, { zh, en })` 基线键是 **`zh` 与 `en`**（不是 `zh-CN`）；语言切换由 DSH 设置页驱动，slot 渲染的文案随 `t` 即时更新，无需重挂。
 
 ### 2.4 插件元数据文件命名（实测结论）
 
 DSH 0.4.0-rc.1 的 `dsh-app-boot` 以 `locale/en.json` 为入口，扫描同一目录下所有 `*.json`，按文件名小写后的语言 id 建立字典（如 `zh.json` → `zh`），语言链按前缀回退到 `en`（`zh-CN` → `zh` → `en`）。dsh-doc 与已安装插件（research-board、freellmapi、meeting-studio 等）均使用 `en.json` + `zh.json`。因此本包落盘 **`locale/en.json` + `locale/zh.json`**，不额外创建无用的 `zh-CN.json`。
 
-`meta.title`：`Graphify workbench` / `Graphify 知识图谱工作台`。`meta.description` 只陈述已实现能力（统计/报告/graph.html/三种构建模式/五种导出/CLI 依赖/已注册工作区限制），无外链、无 HTML，不声明未验证的指标。`meta.detail` 省略 → 详情页回退包 README；若后续添加 `docs/DETAIL*.md`，需同步在两个 locale 中声明并把文件纳入 `files`。
+`meta.title`：`Graphify workbench` / `Graphify 知识图谱工作台`。`meta.description` 只陈述已实现能力（统计/报告/graph.html/三种构建模式/五种页面导出/CLI 依赖/允许的项目范围含已注册工作区及其子目录），无外链、无 HTML，不声明未验证的指标。`meta.detail` 省略 → 详情页回退包 README；README 中的截图位于 `assets/screenshots/`（已随包分发，详见 `screenshots.json`）。若后续添加 `docs/DETAIL*.md`，需同步在两个 locale 中声明并把文件纳入 `files`。
 
 ### 2.5 图标
 
@@ -128,15 +128,16 @@ DSH 0.4.0-rc.1 的 `dsh-app-boot` 以 `locale/en.json` 为入口，扫描同一�
 
 - 无图：`hasGraph=false`，`stats` 为全零/空列表，`artifacts.*` 全 false，`freshness.state='unknown'`。
 - 损坏/超限 graph.json：`hasGraph=true`、`graphError` 为说明、`stats` 为零，页面显示警告并仍允许重建。
-- 统计来自 `graph.json` 自行解析（节点/links 或 edges/关系计数；`EXTRACTED/INFERRED/AMBIGUOUS` 大小写不敏感）；`/api/status` **不**调用 MCP、不 spawn 除版本探测外的进程；版本探测 `getDetectedGraphifyVersion()` 带 60 秒进程内缓存。新鲜度来自 `checkGraphFreshness(project, options?)`，异常降级为 `{state:'unknown', reason}`。
+- 统计来自 `graph.json` 自行解析（节点/links 或 edges/关系计数；`EXTRACTED/INFERRED/AMBIGUOUS` 大小写不敏感）；`/api/status` **不**调用 MCP、不 spawn 除版本探测外的进程；版本探测 `getDetectedGraphifyVersion()` 带 60 秒进程内缓存。新鲜度来自 `checkGraphFreshness(project, options?)`，异常降级为 `{state:'unknown', reason}`；过期时附带 `autoUpdate` 结构化资格（`kind: eligible | requires-full-refresh | unknown | unsupported-target`、变更数、非代码变更样本），页面据此内联解释“为什么构建完成后仍显示已过期”，不解析英文 reason。
 - runtime 来自 `resolveGraphifyCliRuntime(config, { operation:'build', projectRoot, flags: [] })`：`available/command/source`，缺失时给 `remediation`（安装/`cliCommand` 指引）。`version` 取解析结果或缓存探测。
 
 ### 3.2 权限边界与路径安全
 
-- **允许的项目**（其余一律 `403 graphify/path-not-allowed`）：
+- **允许的项目**（其余一律 `403 graphify/path-not-allowed`）：每个允许根都同时覆盖**该根及其内部任意子目录**（monorepo 包、工作区内的插件 checkout 等）。
   - `ctx.get('workspaceRegistry')` 注册的 workspace 主目录。DSH 0.4.0-rc.1 实际形状：`Workspace { id, defaultEnvironmentId, title, … }`，主目录通过 `registry.environments.mainDirectory(ws.defaultEnvironmentId)` 取得（`list()` 返回项本身不含目录字段）；兼容 fake/旧形状的 `workspace.mainDirectory` / `workspace.path` 回退。
   - `resolveByPath(canonicalPath)` 返回 workspace 的路径（作为 `list()` 遗漏时的补充）。
-  - `config.cwd`（若配置）与 `process.cwd()`。
+  - `config.cwd`（若配置）。
+  - `process.cwd()` **仅当**既没有已注册 workspace、也没有 `config.cwd` 时作为回退根；不再无条件加入允许列表，避免宿主启动目录（可能是 home 或盘根）被隐式放开。
 - 规范化：`path.resolve` → 必须存在且为目录 → `fs.realpathSync.native`；Windows 下按小写比较；相对路径直接 `400 graphify/invalid-path`；含 NUL 同样 400；不存在/非目录 `404 graphify/project-not-found`；`..` 穿越后若落到非允许目录即 403。
 - **产物路径固定**在 `<project>/graphify-out/` 下：`graph.json`、`GRAPH_REPORT.md`、`graph.html`、`wiki/index.md`、`.graphify_analysis.json`。请求不能指定文件名；Web 路由不读取 `config.graphPath` 自定义路径，也不跟随 `graphify-out` 指向项目外的符号链接（realpath 后必须以项目根为前缀，否则 403；graph.json 越界按不可读处理，`graphError` 说明）。
 - **大小上限**：报告 2 MiB、graph.html 20 MiB、graph.json 统计读取 64 MiB、分析 sidecar 2 MiB、JSON 请求体 1 MiB。读取前先 `stat` 判断（报告/HTML），避免大文件进内存；超限返回 413 JSON（JSON 路由）或对应错误码。
@@ -146,7 +147,7 @@ DSH 0.4.0-rc.1 的 `dsh-app-boot` 以 `locale/en.json` 为入口，扫描同一�
 
 ## 4. 验收要点（视觉与行为）
 
-> 以下为安装到 DSH 0.4.0-rc.1 后的检查清单；截至本文件落盘，已在测试中验证路由、字典、client.js 加载/渲染结构，但**尚未在真实 profile 的 Web GUI 中挂载验收**（不写真实 profile 的约束下由 Lead 安装后完成）。
+> 以下为安装到 DSH 0.4.0-rc.1 后的检查清单。**2026-12-28 已在真实 DSH Desktop 0.4.0-rc.1 宿主完成**浅色主题、中文界面、1638×1042 的视觉验收：侧栏 `Graphify` 入口、空态、有图工作台、构建中、构建完成五态实拍见 `verify/screenshots/00–04` 与 `assets/screenshots/`。深色主题、英文界面、≤900px / ≤640px 响应式，以及 `graph.html` 在 CSP sandbox 下的 vis-network 实际交互仍待验证。
 
 功能：
 1. 侧栏出现 `Graphify` 图标条目（order 40），点击打开主面板；侧栏 label 恒为 `Graphify`（中英一致），主面板文案随语言即时切换（中文为主、英文镜像）；Plugin Manager 中元数据标题显示为 `Graphify 知识图谱工作台` / `Graphify workbench`。
@@ -176,4 +177,5 @@ node --test test/web-routes.test.ts test/client.test.ts
 - `test/client.test.ts`：VM 加载 `client.js`（fake `__ModuleLoader__`）验证 id、只 require `react`、无宿主包/无外链/无 ESM、`inject/apply`、字典经 `ctx.effect` 注册且 zh/en 键集一致、双槽位 id 对齐与 label、侧栏 icon、`ctx.locale` 缺失时的 zh/en 检测与占位符回退、hook shim 下页面首次渲染文案/输入/加载态与 theme token 白名单、API 前缀/6 条路由与服务端一致、关键动作与清理代码存在、locale 元数据与 icon 资源约束。
 - 说明：`src/web-routes.ts` 依赖 `src/cli-ops.ts` 与 `checkGraphFreshness`/`resolveGraphifyCliRuntime`；集成后全仓 `pnpm run typecheck` 为 0 错误。
 - 真实 CLI 探针（2026-12-28，临时目录；不作为默认测试，避免依赖本机 CLI）：经真实路由 `POST /api/build {mode:'code'}` → `runGraphifyBuild` → `graphify 0.9.133` 成功（约 3.6 s，HTTP 200，`value.ok=true, exitCode=0`），随后 `/api/status` 读出 5 nodes / 7 edges / 2 communities、`freshness.state='fresh'`、`artifacts.report/html=true`；`POST /api/export {format:'wiki'}` 成功且 status 中 `artifacts.wiki=true`；`/api/report` 返回 200 markdown（1090 B），`/graph.html` 返回 200 HTML（31 KB）。`/api/status` 对仓库自带 2.5 MB 真实 fixture 也能正确解析（2778 nodes / 3446 edges / 292 communities，约 1.3 s 首次、含 freshness 扫描）。
-- 未验证项：真实 DSH 0.4.0-rc.1 Web GUI 安装后的槽位渲染、语言切换、浅/深主题观感，以及 `graph.html` 在 CSP sandbox 下的 vis-network 实际交互渲染（本机无浏览器环境连接真实 profile；按约束未写真实 profile，留待 Lead 安装后做 §4 视觉验收）。
+- 真实宿主验收（2026-12-28）：在 DSH Desktop 0.4.0-rc.1 中安装并启用后，侧栏出现 `Graphify` 入口并打开工作台；空态项目显示空态与“开始构建”；切到本插件仓库子目录后显示 1,615 节点 / 3,463 边 / 93 社区 / 1.3 MB / 99% 置信度、产物徽章、God nodes、社区 Top；点击“构建索引”后日志显示 `graphify update` 完成、统计刷新为 1,615 节点 / 3,465 边 / 98 社区。首次截图时（修复前）全局 `.gwb-warn`/`.gwb-off` 类缺失，导致“推断/存疑/已过期”圆点同灰；修复后重拍见 `assets/screenshots/`。
+- 仍未验证：真实 key 下的 `full` 语义抽取、深色主题、英文界面、≤900/640px、`graph.html` 在 CSP sandbox 下的交互渲染，以及 macOS / 本地 Linux 运行（Linux 由 GitHub Actions 覆盖测试）。

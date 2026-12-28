@@ -2,7 +2,7 @@
 
 把 **Graphify** 代码知识图谱以 DSH 原生插件的方式接进 DeepSeek Harness（DSH）：建图、查询、可视化、导出、自动保鲜，并让 Agent 在 grep 源码前先查图谱。
 
-> 融合了社区 DSH-Graphify 实践（QuantumKuba、clrockrock、Jov3c，MIT）与 Graphify 上游（Apache-2.0）。署名见 [NOTICE](./NOTICE)。
+> 融合了社区 DSH-Graphify 实践（QuantumKuba、clrockrock、Jov3c，MIT）与 Graphify 上游（Apache-2.0；再许可前的部分为 MIT）。署名见 [NOTICE](./NOTICE)。
 
 ## 能力
 
@@ -14,8 +14,8 @@
   - `graphify_lookup`：便宜的 `file:line` 查询：`def`、`callers`、`callees`、`chain`、`importers`、`tests`、`outline`。
   - `graphify_advanced`：覆盖其余 CLI 面的受限动作：聚类、社区命名、tree、reflect、save-result、merge-graphs、全局图、git hook、add URL、clone 仓库、PR 面板、benchmark、check-update、diagnose、provider list。
   - `graphify_call` / `graphify_capabilities` / 资源类工具（`graphify_project_resource`、`graphify_resource`）。
-- **`/graphify` 命令**：`status`、`build [code|update|full]`、`update`、`export`、`query`、`path`、`explain`、`affected`、`lookup`、`adv` 等由 Host 直接执行，不进模型回合。
-- **Web 工作台**：侧栏 **Graphify** 页面，含统计、置信度构成、god nodes、社区 Top、`GRAPH_REPORT.md` 预览、原版交互 `graph.html`、构建/增量更新/全面抽取/导出按钮与日志。自包含 React，跟随 DSH 主题 token。
+- **`/graphify` 命令**：`status`、`build [code|update|full]`、`update`、`export`、`query`、`path`、`explain`、`affected`、`lookup`、`adv` 等由 Host 直接执行，不进模型回合。`build` / `build code` 是本地 AST（与页面按钮同为 `graphify update` 路径）；`full` / `build full` 做语义抽取；`build --code-only` 走 extract 的纯代码扫描，且**不**建立全量新鲜度基线。
+- **Web 工作台**：侧栏 **Graphify** 页面，含统计、置信度构成、god nodes、社区 Top、`GRAPH_REPORT.md` 预览、原版交互 `graph.html`、构建/增量更新/全面抽取/导出按钮与日志。自包含 React，跟随 DSH 主题 token。图谱过期时页面会内联解释原因（例如索引后非代码文件有变更，代码增量更新无法刷新，需要运行“全面抽取”重建基线）。
 - **Always-on 引导**：只有会话项目存在图谱时才渲染的 prompt 段，加上工具前置守卫：
   - `soft`（默认）：不拦截，按会话限额注入“先查图再读源”的提醒；
   - `strict`：每会话首次源码读取/搜索直接拒绝并重定向到图工具，之后放行。
@@ -25,13 +25,20 @@
 
 ## 前置条件
 
-- DSH **0.4.0-rc.1**（0.4 线，`engines.dsh: ^0.4.0-rc.1`），Node.js ≥ 22.18。
+- DSH **0.4.0-rc.1**（0.4 线，`engines.dsh: ^0.4.0-rc.1`），Node.js ≥ 22.18（CI 使用 Node 24）。
 - Graphify 引擎 **0.9.133**（默认固定版本）：
   ```sh
-  uv tool install "graphifyy[mcp]==0.9.133"
+  uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133"
   ```
-  需要 PDF/Office/视频/Leiden 时追加对应 extras（`pdf`、`office`、`video`、`leiden`）。代码图不需要 API key；`graphify_build full` 需要 LLM 后端 key（如 `DEEPSEEK_API_KEY`；`graphify extract --backend` 也接受 Gemini/Kimi/Claude/OpenAI/Ollama）。
+  可选 extras：`mcp`（必需）、`svg`（SVG 导出依赖 matplotlib）、`pdf`、`office`、`video`、`leiden`、`watch`。代码图不需要 API key；`graphify_build full` 需要 LLM 后端 key（如 `DEEPSEEK_API_KEY`；`graphify extract --backend` 也接受 Gemini/Kimi/Claude/OpenAI/Ollama）。
 - Python 3.11.5–3.14 + uv（仅用于安装/运行 Graphify 引擎）。
+
+## 快速开始
+
+1. 安装 Graphify 引擎：`uv tool install "graphifyy[mcp]==0.9.133"`。
+2. 安装本插件（Release tarball 或 `github:lion231226/dsh-graphify-workbench`）：
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"`。
+3. 在会话里运行 `/graphify build code`，或打开 DSH 侧栏 **Graphify** 点 **开始构建**。图谱写入项目的 `graphify-out/`。
 
 ## 安装
 
@@ -49,7 +56,7 @@
 dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"
 ```
 
-首次使用：说“给这个项目建图”，或跑 `/graphify build code`，或点页面上的“构建索引”。
+首次使用：让 Agent“给这个项目建图”，或跑 `/graphify build code`，或打开侧栏 **Graphify** 点 **开始构建**。
 
 ## 配置
 
@@ -58,10 +65,13 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 | 键 | 默认 | 含义 |
 |---|---|---|
 | `toolMode` | `full` | `full` 全部工具（22 个）；`compact` 六个高频 MCP 工具 + 常驻 status/capabilities/call/资源 + `graphify_build`（12 个） |
+| `toolPrefix` | `graphify_` | MCP / CLI 工具名前缀（`graphify_query_graph`、`graphify_build` 等）。`graphify_status`/`graphify_capabilities`/`graphify_call`/`graphify_resource`/`graphify_project_resource` 为固定插件自有名称 |
 | `enablePromptSection` | `true` | 注册按图存在与否渲染的指引段 |
+| `autoDetect` | `true` | 在会话项目（含祖先目录）自动发现图谱 |
 | `guard.mode` | `soft` | `off` / `soft` / `strict` 工具前守卫 |
 | `guard.nudgeCap` | `3` | soft 模式每会话提醒上限 |
 | `freshness.mode` | `warn` | `off` / `warn` / `auto`（查询前做增量更新） |
+| `freshness.updateTimeoutMs` | `120000` | 合并自动更新的超时 |
 | `autoIndex.mode` | `off` | `watch` 编辑后自动更新（需已有图）；`debounceMs` 20000，`minIntervalMs` 180000 |
 | `web.enabled` | `true` | 注册工作台 API / 路由 |
 | `autoProvision` | `false` | 运行时缺失且有 uv 时自动安装一次固定版本的 `graphifyy[mcp]` |
@@ -71,6 +81,7 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 | `graphPath` | 自动 | 指定 `graph.json` |
 | `cwd` | — | 会话没有 cwd 时的回退项目目录 |
 | `allowExternalProjects` | `false` | 允许模型工具访问会话工作区之外的项目 |
+| `reconnect.enabled` / `initialDelayMs` / `maxDelayMs` / `maxAttempts` | `true` / `500` / `30000` / `10` | MCP 客户端重连策略 |
 | `timeoutMs` | `60000` | 单工具超时 |
 
 测试/非标准布局的环境变量覆盖：`DSH_GRAPHIFY_HOME`（查找 `~/.local/bin` 与 Graphify home 时用的用户目录）、`DSH_GRAPHIFY_UV_BIN`（显式 uv tool bin 目录）。
@@ -78,27 +89,38 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 ## 使用
 
 - **架构问答**：“哪些模块是枢纽？”“A 怎么连到 B？”“改 X 会影响什么？”
-- **建图**：`/graphify build code`（或页面按钮）是本地 AST；`/graphify update` 增量；`/graphify full` 走无头语义抽取（需要后端 key）。没有 key 时加载 `graphify` 技能，让 Agent 用 DSH 子代理驱动抽取。
-- **导出**：`/graphify export wiki`、`graphify_export` 工具，其余格式走 `graphify_advanced`。
+- **建图**：`/graphify build code`（或 `/graphify update`，或页面的 **开始构建** / **构建索引** 按钮）是本地 AST；`/graphify full` 走无头语义抽取（需要后端 key）。没有 key 时加载 `graphify` 技能，让 Agent 用 DSH 子代理驱动抽取。
+- **导出**：`graphify_export` 支持全部 8 种格式：`html`、`svg`、`graphml`、`obsidian`、`wiki`、`callflow-html`、`neo4j`、`falkordb`；`/graphify export <format>` 走同一实现。页面下拉提供 `wiki`、`html`、`svg`、`graphml`、`obsidian`。（`neo4j`/`falkordb` 只写 `cypher.txt`，远端推送被有意禁止。）
 - **页面**：侧栏 Graphify → 选/填已注册工作区路径 → 查看或构建。
 
 ## 界面截图
 
 以下为 DSH Desktop 0.4.0-rc.1 真实宿主实拍——工作台页面直接渲染在 DSH 侧栏槽位中：
 
-![Graphify 知识图谱工作台（有图状态）](verify/screenshots/02-workbench-populated.jpg)
+![Graphify 知识图谱工作台（有图状态）](assets/screenshots/workbench-populated.jpg)
 
 | 空项目 | 构建完成 |
 | --- | --- |
-| ![空态](verify/screenshots/01-graphify-empty-state.jpg) | ![构建完成](verify/screenshots/04-page-build-complete.jpg) |
+| ![空态](assets/screenshots/graphify-empty-state.jpg) | ![构建完成](assets/screenshots/workbench-build-complete.jpg) |
 
 ## 安全与限制
 
-- 插件不改源码；Graphify 只写 `graphify-out/`。
-- 默认模型工具只能访问会话工作区（`allowExternalProjects: true` 可放开）；Web 路由只接受已注册工作区（及其内部目录）、固定 `graphify-out` 路径，读取有大小上限。
-- 语义抽取（`full` 或技能模式下 docs/PDF/图片）会把选中文档内容发给所配置的后端；代码抽取完全本地。
-- 插件依赖外部 Python 的 Graphify 引擎与 uv，不打包 Python。
-- Graphify CLI 输出格式可能随上游版本漂移；默认固定 `0.9.133`。已在 Windows 11 + DSH `0.4.0-rc.1` 验证。
+- 插件本身不修改源码；构建、增量更新与导出产物写在 `<项目>/graphify-out/`。少数显式 `graphify_advanced` 动作按设计会写到别处：`add-url` 会抓取 URL 并把内容写到项目的 `raw/`（或项目内指定的 `dir`）；`tree --output`、`reflect --out`、`merge-graphs --out`、`save-result --memory-dir`、`export obsidian --dir`、`export callflow-html --output` 只写你传入且经校验位于项目内的路径；`hook-install`/`hook-uninstall` 改项目 `.git/hooks`；`global-*` 与 `provider-*` 写 Graphify 自己的全局配置/缓存在 `~/.graphify`；`clone-repo` 写到项目内 `out`，省略 `out` 时用 `~/.graphify/repos` 缓存。`autoProvision: true` 还会执行 `uv tool install` 写入 uv 工具目录。`provider-add` 只保存 provider 的 `base_url`、模型和**环境变量名**，不保存 API key。
+- 默认模型工具只能访问会话工作区（`allowExternalProjects: true` 可放开）。`graphify_export`/`graphify_advanced` 的项目内路径参数会做包含校验（含符号链接感知），`clone-repo` 默认缓存目录除外。
+- Web 路由接受已注册工作区根及其内部目录，以及配置的 `cwd`；`process.cwd()` 仅在既无已注册工作区、也无 `config.cwd` 时作为回退根。读取限于固定的 `graphify-out` 产物并有大小上限；构建/导出只写被访问项目的 `graphify-out/`。由于已注册工作区的子目录可被寻址，请尽量使用范围较窄的工作区以获得最小权限。
+- 语义抽取（`full`，或技能模式下的 docs/PDF/图片）会把选中文档内容发给所配置的 LLM 后端；代码抽取完全本地。`add-url` 会对你给出的 URL 发起出站 HTTP(S) 请求（包括你传入的 localhost/内网地址）；`provider-add` + `graphify_build full --backend <name>` 可以把内容发到该 provider 配置的 `base_url`，并使用其环境变量里的 key——请显式、谨慎地调用这些动作。
+- 打开交互图时，上游 `graph.html` 会从 `unpkg.com` 加载 `vis-network`；路由以 sandbox CSP 返回（无法读取 DSH 数据），但仍会产生一次外发请求；离线时交互图可能无法渲染，报告、Wiki、SVG、GraphML 导出不受影响。
+- 插件依赖外部 Python 的 Graphify 引擎与 uv，不打包 Python。Graphify CLI 输出格式可能随上游版本漂移；默认固定 `0.9.133`。
+- `autoIndex.mode: "watch"` 插件卸载时不会取消在途更新（它们会在按项目队列里跑完，且只写 `graphify-out/`）。
+
+## 验证环境
+
+| 组件 | 已验证 |
+| --- | --- |
+| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code` |
+| graphifyy 0.9.133 | 代码建图 / 增量更新、Wiki 导出、`graph.html` 产物、经 DSH 工具调用 `graphify_export` 与 `graphify_lookup` |
+| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（354 个测试，0 失败；5 个真实 CLI 测试需 `GRAPHIFY_E2E=1`，未设时跳过） |
+| 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、CSP sandbox 下的交互图、使用真实 key 的 LLM `full` 抽取 |
 
 ## 开发
 
@@ -108,17 +130,16 @@ pnpm run typecheck
 pnpm run build        # tsc → lib/
 pnpm test             # node --test test/*.test.ts（先 build）
 GRAPHIFY_E2E=1 node --test test/build-e2e.test.ts
+GRAPHIFY_E2E=1 node --test "test/*.test.ts"   # 含真实 CLI 测试的完整套件
 ```
 
-模块地图见 [docs/CONTRACTS.md](./docs/CONTRACTS.md)，工作台 API 见 [docs/UI.md](./docs/UI.md)。
+`lib/` 已入库，`github:` 安装无需构建步骤。模块地图见 [docs/CONTRACTS.md](./docs/CONTRACTS.md)，工作台 UI/API 见 [docs/UI.md](./docs/UI.md)。
 
 ## 署名与许可
 
-本插件为 MIT，见 [LICENSE](./LICENSE)。改编自：
+本插件为 MIT，见 [LICENSE](./LICENSE)。上游声明与许可全文见 [NOTICE](./NOTICE) 与 [LICENSE-MIT](./LICENSE-MIT)。改编自：
 
-- QuantumKuba/dsh-graphify-plugin（MIT）— Host 基线
+- QuantumKuba/dsh-graphify-plugin（MIT；上游许可声明：`Copyright (c) 2026 DeepSeek`）— Host 基线
 - clrockrock/dsh-graphify（MIT）— Web 页面与路由形态
 - Jov3c/DSH-Graphify（MIT）— 自动索引与供给思路
-- Graphify（Apache-2.0）— 引擎、技能与参考材料（[LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)）
-
-完整署名见 [NOTICE](./NOTICE)。
+- Graphify（Apache-2.0；再许可前部分为 MIT）— 引擎、技能与参考材料（[LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)、[LICENSE-MIT](./LICENSE-MIT)）

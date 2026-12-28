@@ -142,7 +142,7 @@ describe('Graphify release contract', () => {
     try {
       // 1. Build graph from dirty working tree using real /graphify build .
       const buildRes = await command!.handler({
-        rawInput: 'build . --no-viz --no-cluster',
+        rawInput: 'build . --no-cluster',
         agent: { session: { header: { cwd: tempDir } } },
         signal: new AbortController().signal,
       })
@@ -224,7 +224,7 @@ describe('Graphify release contract', () => {
 
       // 7. Verify /graphify build . --code-only unlinks metadata and warns caller
       const codeOnlyBuildRes = await command!.handler({
-        rawInput: 'build . --no-viz --no-cluster --code-only',
+        rawInput: 'build . --no-cluster --code-only',
         agent: { session: { header: { cwd: tempDir } } },
         signal: new AbortController().signal,
       })

@@ -326,6 +326,12 @@ describe('client.js module format and isolation', () => {
       'freshnessFresh',
       'freshnessStale',
       'freshnessUnknown',
+      'freshnessNeedFull',
+      'freshnessNeedFullUnknown',
+      'freshnessCanUpdate',
+      'freshnessStaleHint',
+      'artifactPresent',
+      'artifactMissing',
       'languageNote',
     ]) {
       assert.ok(key in dicts.zh, `missing zh key ${key}`)
@@ -424,6 +430,13 @@ describe('client.js module format and isolation', () => {
     assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(css), false, 'page CSS must not hardcode hex colors')
     assert.match(css, /@media \(max-width:640px\)/)
     assert.match(css, /@media \(max-width:900px\)/)
+    // Every status tone used by the page must have a CSS rule (warn/idle were
+    // previously referenced but undefined, making stale/inferred/ambiguous dots
+    // render in the same inherited colour).
+    for (const tone of ['gwb-ok', 'gwb-warn', 'gwb-off']) {
+      assert.match(css, new RegExp(`\\.${tone}\\{`), `CSS must define .${tone}`)
+    }
+    assert.match(css, /\.gwb-input:focus-visible\{outline:2px solid var\(--gwb-brand\)/)
     assert.match(css, /prefers-reduced-motion/)
     assert.match(css, /var\(--gwb-brand\)/)
 

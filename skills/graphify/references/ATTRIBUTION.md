@@ -8,7 +8,7 @@ The `graphify` skill shipped with `dsh-graphify-workbench` is adapted for DeepSe
 - Upstream files used: `skills/graphify/SKILL.md` and `skills/graphify/references/*.md`
 - Upstream version: `graphifyy` **0.9.133** (repository snapshot vendored for this integration)
 - Copyright 2026 Safi Shamsi and the Graphify contributors.
-- License: **Apache License 2.0**. The upstream `LICENSE` / `LICENSE-MIT` / `NOTICE` texts are retained in this repository at `LICENSE-APACHE-2.0` and `NOTICE` (handled by the repository owner).
+- License: **Apache License 2.0**, with pre-relicensing contributions under the MIT License. The upstream `LICENSE` text is retained at `LICENSE-APACHE-2.0`, the upstream `LICENSE-MIT` text is retained verbatim at `LICENSE-MIT`, and the upstream NOTICE is reproduced in `NOTICE`.
 
 ## What changed for DeepSeek Harness
 

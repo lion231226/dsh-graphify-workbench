@@ -38,6 +38,7 @@ describe('packed package contents', () => {
     assert.ok(files.includes('cordis.patch.yml'))
     assert.ok(files.includes('icon.svg'))
     assert.ok(files.includes('LICENSE'))
+    assert.ok(files.includes('LICENSE-MIT'))
     assert.ok(files.includes('NOTICE'))
     assert.ok(files.includes('README.md'))
     assert.ok(files.includes('locale'))

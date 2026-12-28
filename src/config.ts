@@ -63,8 +63,8 @@ export interface Config {
 
   /**
    * Tool surface mode.
-   * - 'full': Registers the complete Graphify tool surface (all 10 native tools, doctor, and escape hatches).
-   * - 'compact': Registers a focused 6-tool surface tailored for smaller local models (20B-30B class).
+   * - 'full': Registers the complete Graphify tool surface (22 tools: 13 MCP-backed + 5 plugin-owned + 4 CLI-backed).
+   * - 'compact': Registers a focused surface for smaller local models (12 tools: 6 MCP-backed + 5 plugin-owned + graphify_build).
    * Defaults to 'full'.
    */
   toolMode: 'compact' | 'full'

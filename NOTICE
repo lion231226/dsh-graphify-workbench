@@ -2,39 +2,46 @@ dsh-graphify-workbench
 Copyright 2026 lion231226 and contributors
 
 This project is distributed under the MIT License (see LICENSE).
-
-It fuses and adapts work from these sources:
+It fuses and adapts work from the following sources. Each upstream copyright
+notice and license is reproduced or retained as noted below.
 
 1. QuantumKuba/dsh-graphify-plugin (MIT)
    https://github.com/QuantumKuba/dsh-graphify-plugin
    The DeepSeek Harness host baseline: MCP-backed Graphify tools, project
    resolution, freshness tracking, configuration and tests.
-   Copyright (c) 2026 QuantumKuba. Original license retained in this repository's
-   contribution history; MIT terms apply.
+   Upstream license notice, retained verbatim:
+       Copyright (c) 2026 DeepSeek
+   MIT terms apply. The upstream copyright line is preserved here; the plugin
+   was adapted and substantially rewritten for dsh-graphify-workbench.
 
 2. clrockrock/dsh-graphify (MIT)
    https://github.com/clrockrock/dsh-graphify
    The self-contained Web workbench page, HTTP route shape and UI state model.
-   Copyright (c) 2026 clrockrock.
+   Upstream license notice, retained verbatim:
+       Copyright (c) 2026 clrockrock
 
 3. Jov3c/DSH-Graphify (MIT)
    https://github.com/Jov3c/DSH-Graphify
    Ideas for edit-triggered indexing, uv provisioning and the broad native
-   tool surface. Copyright (c) 2026 DSH-Graphify contributors.
+   tool surface.
+   Upstream license notice, retained verbatim:
+       Copyright (c) 2026 DSH-Graphify contributors
 
-4. Graphify (Apache-2.0)
+4. Graphify (Apache-2.0; portions previously contributed under MIT)
    https://github.com/Graphify-Labs/graphify
    The `graphify` engine is used as an external dependency. The DSH-adapted
    skill, reference documents and guard/runbook semantics in this repository
-   are derived from Graphify's skill/CLI; see LICENSE-APACHE-2.0 for the full
-   Apache License 2.0 text.
+   are derived from Graphify's skill/CLI.
+   - Full Apache License 2.0 text: see LICENSE-APACHE-2.0.
+   - Upstream MIT license text (for portions contributed under MIT before
+     relicensing): see LICENSE-MIT, which retains:
+         Copyright (c) 2026 Safi Shamsi
+   - Graphify's NOTICE, reproduced verbatim:
+       Graphify
+       Copyright 2026 Safi Shamsi and the Graphify contributors.
 
-   Graphify
-   Copyright 2026 Safi Shamsi and the Graphify contributors.
-
-   Graphify's NOTICE:
-   This product is licensed under the Apache License, Version 2.0 (see LICENSE).
-   Portions of this software were contributed under the MIT License prior to the
-   relicensing and remain available under those terms.
+       This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+       Portions of this software were contributed under the MIT License prior to the
+       relicensing and remain available under those terms.
 
 No endorsement by the above authors is implied.

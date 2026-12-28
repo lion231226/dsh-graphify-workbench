@@ -78,6 +78,12 @@ window.__ModuleLoader__.load({
       freshnessStale: '已过期',
       freshnessUnknown: '未知',
       changedFiles: '{n} 个变更文件',
+      freshnessNeedFull: '已过期：{n} 个非代码文件在索引后发生变更，代码增量更新无法刷新它们；请运行“全面抽取”重建基线（需要 LLM 后端与 API Key）。',
+      freshnessNeedFullUnknown: '已过期：有非代码文件在索引后发生变更，代码增量更新无法刷新它们；请运行“全面抽取”重建基线（需要 LLM 后端与 API Key）。',
+      freshnessCanUpdate: '已过期：检测到可增量刷新的代码变更，请运行“增量更新”。',
+      freshnessStaleHint: '已过期：运行“增量更新”或“全面抽取”以刷新图谱。',
+      artifactPresent: '已生成',
+      artifactMissing: '未生成',
       openHtml: '打开交互图',
       htmlMissing: '还没有 graph.html，可在导出格式中选择 HTML 后导出。',
       showReport: '查看报告',
@@ -158,6 +164,12 @@ window.__ModuleLoader__.load({
       freshnessStale: 'stale',
       freshnessUnknown: 'unknown',
       changedFiles: '{n} changed files',
+      freshnessNeedFull: 'Stale: {n} non-code files changed since indexing. Incremental code updates cannot refresh them; run Full extract to rebuild the baseline (needs an LLM backend and API key).',
+      freshnessNeedFullUnknown: 'Stale: non-code files changed since indexing. Incremental code updates cannot refresh them; run Full extract to rebuild the baseline (needs an LLM backend and API key).',
+      freshnessCanUpdate: 'Stale: code changes can be refreshed with Update.',
+      freshnessStaleHint: 'Stale: run Update or Full extract to refresh the graph.',
+      artifactPresent: 'available',
+      artifactMissing: 'missing',
       openHtml: 'Open interactive graph',
       htmlMissing: 'No graph.html yet — choose HTML as the export format to generate it.',
       showReport: 'Show report',
@@ -216,6 +228,7 @@ window.__ModuleLoader__.load({
 .gwb-select[disabled]{opacity:.5}
 .gwb-input{flex:1 1 260px;min-width:0;height:36px;border:.5px solid var(--gwb-border2);border-radius:12px;background:transparent;color:var(--gwb-fg);font:inherit;font-size:13px;padding:0 12px;outline:none;transition:border-color .15s}
 .gwb-input:focus{border-color:var(--gwb-brand)}
+.gwb-input:focus-visible{outline:2px solid var(--gwb-brand);outline-offset:1px;border-color:var(--gwb-brand)}
 .gwb-input::placeholder{color:var(--gwb-fg2);opacity:.8}
 .gwb-muted{color:var(--gwb-fg2);font-size:12px;line-height:18px}
 .gwb-meta-line{margin:0 0 12px;word-break:break-all}
@@ -229,6 +242,8 @@ window.__ModuleLoader__.load({
 .gwb-badge-on{color:var(--gwb-fg);border-color:var(--gwb-border2)}
 .gwb-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
 .gwb-ok{color:var(--gwb-success)}
+.gwb-warn{color:var(--gwb-warn)}
+.gwb-off{color:var(--gwb-idle)}
 .gwb-confidence{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;line-height:18px;color:var(--gwb-fg2);margin:0 0 14px}
 .gwb-chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .gwb-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
@@ -488,10 +503,12 @@ window.__ModuleLoader__.load({
      * @param props - label and presence flag.
      * @returns Badge element.
      */
-    function ArtifactBadge({ label, present }) {
+    function ArtifactBadge({ label, present, t }) {
+      const stateLabel = present ? t('artifactPresent') : t('artifactMissing');
+      const text = `${label}: ${stateLabel}`;
       return h(
         'span',
-        { className: present ? 'gwb-badge gwb-badge-on' : 'gwb-badge' },
+        { className: present ? 'gwb-badge gwb-badge-on' : 'gwb-badge', title: text, 'aria-label': text },
         h('span', { className: present ? 'gwb-ok' : 'gwb-off', 'aria-hidden': true }, present ? '●' : '○'),
         label,
       );
@@ -517,6 +534,31 @@ window.__ModuleLoader__.load({
         { className: 'gwb-badge gwb-badge-on', title: parts.join(' · ') },
         h('span', { className: `gwb-dot ${tone}`, style: { background: 'currentColor' }, 'aria-hidden': true }),
         `${t('freshness')}: ${label}`,
+      );
+    }
+
+    /**
+     * Localized inline explanation for a stale graph, derived from the
+     * structured auto-update eligibility attached by the status route. Keeps
+     * "build finished" and "stale" from looking contradictory without relying
+     * on a hover-only tooltip or parsing English reason strings.
+     * @param props - freshness record and translator.
+     * @returns Notice element or null when the graph is not stale.
+     */
+    function FreshnessNote({ freshness, t }) {
+      if (freshness?.state !== 'stale') return null;
+      const auto = freshness?.autoUpdate && typeof freshness.autoUpdate === 'object' ? freshness.autoUpdate : null;
+      let text = t('freshnessStaleHint');
+      if (auto && auto.kind === 'eligible') {
+        text = t('freshnessCanUpdate');
+      } else if (auto && auto.kind === 'requires-full-refresh') {
+        const n = typeof auto.unsupportedCount === 'number' && auto.unsupportedCount > 0 ? auto.unsupportedCount : null;
+        text = n !== null ? t('freshnessNeedFull', { n }) : t('freshnessNeedFullUnknown');
+      }
+      return h(
+        'div',
+        { className: 'gwb-notice gwb-notice-warn', role: 'status', 'aria-live': 'polite' },
+        h('div', null, text),
       );
     }
 
@@ -985,14 +1027,15 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'gwb-badges' },
-              h(ArtifactBadge, { label: t('report'), present: artifacts.report === true }),
-              h(ArtifactBadge, { label: t('html'), present: artifacts.html === true }),
-              h(ArtifactBadge, { label: t('wiki'), present: artifacts.wiki === true }),
+              h(ArtifactBadge, { label: t('report'), present: artifacts.report === true, t }),
+              h(ArtifactBadge, { label: t('html'), present: artifacts.html === true, t }),
+              h(ArtifactBadge, { label: t('wiki'), present: artifacts.wiki === true, t }),
               h(FreshnessBadge, { freshness, t }),
             ),
+            h(FreshnessNote, { freshness, t }),
             h(
               'div',
-              { className: 'gwb-confidence', 'aria-label': t('confidenceLine') },
+              { className: 'gwb-confidence', role: 'group', 'aria-label': t('confidenceLine') },
               h(
                 'span',
                 { className: 'gwb-chip' },

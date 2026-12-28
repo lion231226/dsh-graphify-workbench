@@ -1,124 +1,109 @@
-# dsh-graphify-workbench — Team contracts (v0.1.0)
+# Architecture and module contracts (v0.1.0)
 
-Goal: a DSH-native plugin that brings **the full Graphify feature surface** into DeepSeek Harness, fused from the best community precedents, installed locally, published to GitHub, listed in the plugin market.
+`dsh-graphify-workbench` is a DeepSeek Harness (DSH) plugin for DSH `0.4.0-rc.1` (Cordis 4.3). It exposes the Graphify knowledge-graph engine as native tools, a `/graphify` slash command, a sidebar workbench page, prompt guidance, a read-first guard, an optional auto-index watcher and a runtime `graphify` skill.
 
-## Ground truth (verified 2026-12-28)
+## Runtime and build facts
 
-- DSH runtime: **0.4.0-rc.1** (desktop profile), Cordis ~4.3.0, Node >= 22.18.
-- Graphify CLI installed: `graphify 0.9.133` at `C:\Users\81521\.local\bin\graphify.exe` (+ `graphify-mcp.exe`). Explicit `~/.local/bin` may not be on PATH of the DSH host — discovery must look there.
-- Our repo: `D:\MyProject\研究学习\DSH插件\dsh-graphify-workbench` (git initialized, local branch main; Lead owns commits/push).
-- Prior art (read-only, do not edit):
-  - QuantumKuba host baseline (source of most `src/` pre-existing files): `..\_repos\_market-graphify\dsh-graphify-plugin` (MIT)
-  - clrockrock web page + REST routes: `..\_repos\_market-graphify\dsh-graphify` (`index.js`, `client.js`, `test/`, MIT)
-  - Jov3c auto-index / uv provisioning ideas: `..\_repos\_market-graphify\Jov3c-DSH-Graphify` (MIT)
-  - Graphify upstream (skill, CLI, MCP): `..\_repos\graphify` (Apache-2.0; version 0.9.133)
-  - Research note: `..\graphify-仓库研究与DSH插件化-2026-12-26.md`
-- Publish identity: GitHub `lion231226` (gh logged in; repo `dsh-graphify-workbench` free). npm not logged in → market release will use a GitHub Release tarball. Market listing = PR to `awesome-dsh-plugin/awesome-dsh-plugin` (one entry).
+- TypeScript ESM with `.ts` relative imports; `pnpm run build` is `tsc` → `lib/`; `lib/` is committed so `github:` installs need no build step. Tests run with Node 24 directly on `test/*.test.ts` (`node --test "test/*.test.ts"`).
+- Official `@deepseek-ai/*` host packages are dev dependencies pinned to `0.4.0-rc.1`; `@deepseek-ai/cordis` is an optional peer (`~4.3.0`). Runtime dependencies are `@deepseek-ai/schemastery` and `@modelcontextprotocol/sdk`.
+- The Graphify engine (`graphifyy` **0.9.133** by default) is external: an installed `graphify` / `graphify-mcp` on PATH, in `~/.local/bin`, or in uv's tool bin; fallback `uv run --with graphifyy==0.9.133 graphify`. `DSH_GRAPHIFY_HOME` and `DSH_GRAPHIFY_UV_BIN` override discovery for tests or unusual layouts.
 
-## Ownership / write scopes (do not write outside yours)
+## Module map
 
-| Owner | Task | Write scope |
-|---|---|---|
-| Lead | integration, manifests, docs, tests manifest/packed, installation, publish | `package.json`, `cordis.patch.yml`, `README*`, `CHANGELOG.md`, `NOTICE`, `LICENSE`, `docs/**`, `test/manifest.test.ts`, `test/packed-install.test.ts`, `tsdown.config.ts`, `.github/**`, `pnpm-lock.yaml` |
-| host-dev | baseline host on 0.4.0-rc.1, config, runtime discovery, prompt, commands, wiring | `src/index.ts`, `src/tools.ts`, `src/commands.ts`, `src/server-process.ts`, `src/config.ts`, `src/prompt.ts`, `src/status.ts`, `src/project-resolver.ts`, `src/detector.ts`, `src/freshness.ts`, `src/client.ts`, `src/types.ts`, `src/version.ts`, `src/lossless-json.ts`, `src/schema-drift.ts`; delete `src/web-client.ts`, `src/web-command.ts`; existing baseline tests EXCEPT `test/manifest.test.ts`, `test/packed-install.test.ts`, `test/web-client.test.ts` |
-| feature-dev | CLI operations, native CLI tools, `/graphify` subcommand parser, DSH skill + provider | `src/cli-ops.ts`, `src/cli-tools.ts`, `src/skill-provider.ts`, `python/**`, `skills/**`, `test/cli-ops.test.ts`, `test/cli-tools.test.ts`, `test/skill.test.ts`, `test/build-e2e.test.ts`, `test/graphify-e2e.test.ts` (only via host-dev? — see task) |
-| ui-dev | self-contained Web page, REST routes, locale, icon | `client.js`, `src/web-routes.ts`, `locale/**`, `icon.svg`, `test/web-routes.test.ts`, `test/client.test.ts`, `docs/UI.md` |
-| guard-dev | pre-execute guard + soft nudge policy | `src/guard.ts`, `test/guard.test.ts`, `test/guard-policy.test.ts` |
-| indexer-dev | optional edit-triggered auto index (debounced) | `src/auto-index.ts`, `test/auto-index.test.ts` |
+| Module | Responsibility |
+|---|---|
+| `src/index.ts` | Cordis entry: exports `name`, `Config`, `apply`; wires prompt, MCP tools, CLI tools, guard, auto-index, `/graphify`, skill provider and web routes through `ctx.effect`/`ctx.inject`; disposes in reverse order |
+| `src/config.ts` | Schemastery `Config`: `command`/`args`, `graphifyVersion`, `cliCommand`/`cliArgs`, `graphPath`, `autoDetect`, `enablePromptSection`, `timeoutMs`, `toolPrefix` (`graphify_`), `toolMode` (`full`/`compact`), `freshness`, `reconnect`, `allowExternalProjects`, `cwd`, `guard`, `autoIndex`, `web`, `autoProvision` |
+| `src/server-process.ts` | Runtime discovery, version probe, `uv` fallback, remediation text, optional one-shot `autoProvision` |
+| `src/detector.ts`, `src/project-resolver.ts` | Locate `graphify-out/graph.json` (walk up to ancestors, `.graphify_root` marker) and resolve a project per session/tool call |
+| `src/client.ts`, `src/lossless-json.ts` | MCP client (stdio) with reconnect policy, tool/resource calls and lossless JSON handling |
+| `src/tools.ts` | 13 MCP-backed tools with prefix (6 in compact), plus 5 plugin-owned tools: `graphify_status`, `graphify_capabilities`, `graphify_call`, `graphify_resource`, `graphify_project_resource` |
+| `src/prompt.ts` | Graph-gated prompt section `graphify:guidance` (order 250); emits nothing when the session project has no graph |
+| `src/commands.ts` | `/graphify` host command: `status`, `build [code|update|full]`, `update`, `full`; delegates the rest via `runGraphifyCliCommand` |
+| `src/cli-ops.ts` | Safe CLI operations: `spawn(shell:false)`, per-project queue, abort/timeout process-tree kill, allowlisted build/export/advanced flags, project-contained paths, freshness baseline recording (`recordBuildFreshness`) |
+| `src/cli-tools.ts` | 4 CLI-backed tools: `graphify_build` (`code`/`update` → `graphify update`; `full` → `graphify extract`), `graphify_export` (8 formats), `graphify_lookup` (7 actions), `graphify_advanced` (25 actions); compact keeps only `graphify_build` |
+| `src/freshness.ts` | Freshness checks (metadata v3 per-path baseline → git heuristic → filesystem heuristic), git-change inventory, metadata write (`'r+'` fd + fsync + atomic rename; Windows-safe), auto-update eligibility |
+| `src/status.ts` | Status aggregation (`error` > `unavailable` > `missing` > `unprobed` > `stale`/`healthy`/`unknown`) and text formatting |
+| `src/schema-drift.ts`, `src/version.ts`, `src/types.ts` | Tool-surface drift check, package version reader, shared types |
+| `src/guard.ts` | `tools/pre-execute` waterfall listener: soft nudge via `agent.inject` (bounded) or strict first-deny; read/grep/glob/bash/pwsh only, project-contained and graph-fresh only; fail-open |
+| `src/auto-index.ts` | Optional watcher (`autoIndex.mode: "watch"`): per-project debounce + minimum interval + shared queue → `runGraphifyBuild(update)` |
+| `src/skill-provider.ts` | Registers the runtime `graphify` skill from `skills/graphify/SKILL.md` with `resourceBase` pointing at the package `skills/graphify` directory |
+| `src/web-routes.ts` | Prefix `/graphify-workbench`: guarded REST API, report/HTML serving, CSP sandbox, size caps; `registerGraphifyWebRoutes` owns its effect |
+| `client.js` | Self-contained browser UI (`window.__ModuleLoader__.load`; only `require('react')`): sidebar entry `Graphify` and workbench page; zh/en dictionaries; DSH theme tokens only |
+| `locale/{zh,en}.json`, `icon.svg`, `assets/icon-180.png`, `screenshots.json` | Plugin display metadata, raster storefront icon, market screenshots |
+| `skills/graphify/` | DSH-adapted runbook, references and attribution (Apache-2.0 / MIT notices) |
 
-If you need a change outside your scope: message the Lead instead of editing it. Never run `git commit`, `git push`, `plugin_manager` mutations, or modify the real DSH profile; tests must use temp dirs (`fs.mkdtempSync(path.join(os.tmpdir(), ...))`). Node 24 runs `.ts` natively: tests use `node --test <file>` (no tsx). Build is `pnpm run typecheck` / `pnpm run build` (`tsc` only).
+## Public contracts
 
-## Frozen module contracts
+### Tools and counts
 
-All modules are TypeScript ESM with `.ts` relative imports. `Config` is exported from `src/config.ts`; `ProjectResolver` from `src/project-resolver.ts`; `ResolvedProject` from `src/types.ts`.
+- `toolMode: "full"` (default): **22** tools = 13 MCP-backed (`graphify_query_graph`, `graphify_affected`, `graphify_get_node`, `graphify_get_section`, `graphify_get_neighbors`, `graphify_get_community`, `graphify_god_nodes`, `graphify_graph_stats`, `graphify_shortest_path`, `graphify_import_cycles`, `graphify_list_prs`, `graphify_get_pr_impact`, `graphify_triage_prs`) + 5 plugin-owned + 4 CLI-backed (`graphify_build`, `graphify_export`, `graphify_lookup`, `graphify_advanced`).
+- `toolMode: "compact"`: **12** tools = 6 MCP-backed (`query_graph`, `affected`, `get_node`, `get_section`, `get_neighbors`, `shortest_path`) + 5 plugin-owned + `graphify_build`.
+- Tool names use `config.toolPrefix` (default `graphify_`); the 5 plugin-owned tools keep their fixed names.
+- Model-invoked tools resolve the project from the session workspace; an explicit `path` outside it is rejected unless `allowExternalProjects: true`.
 
-Common logger shape (optional): `{ debug?(...a: unknown[]): void; info?(...a: unknown[]): void; warn?(...a: unknown[]): void }`.
+### `/graphify`
 
-```ts
-// src/cli-ops.ts  (feature-dev)
-export interface CliOpRequest { operation: string; args: string[]; cwd: string; signal?: AbortSignal; timeoutMs?: number; env?: Record<string, string> }
-export interface CliOpResult { ok: boolean; text: string; exitCode: number | null }
-export interface BuildRequest { mode: 'code' | 'update' | 'full'; projectRoot: string; flags?: string[]; signal?: AbortSignal }
-export async function runGraphifyCli(config: Config, request: CliOpRequest): Promise<CliOpResult>
-export async function runGraphifyBuild(config: Config, request: BuildRequest): Promise<CliOpResult>   // code/update → `graphify update`; full → `graphify extract`
-export async function runGraphifyExport(config: Config, request: { format: string; projectRoot: string; flags?: string[]; signal?: AbortSignal }): Promise<CliOpResult>
-export async function runGraphifyCliCommand(config: Config, input: string, projectRoot: string, signal?: AbortSignal): Promise<CliOpResult>  // `/graphify <subcommand...>`; never handles build/update (host command keeps those)
+| Input | Behavior |
+|---|---|
+| `status [path]` | Host renders `collectGraphifyStatus` (no MCP spawn unless the shared client probes) |
+| `build [code] [path] [--force\|--no-cluster]` | **Local AST**: `runGraphifyBuild({mode:'code'})` → `graphify update <root>`, then records the freshness baseline under the same rules as `graphify_build` |
+| `update [path] [--force\|--no-cluster]` | Incremental AST update with conservative freshness checkpoint (only advances a trustworthy v3 baseline when all changes since it are code) |
+| `full` / `build full [path] [--force\|--no-cluster\|--code-only]` | Semantic extraction (`runGraphifyBuild({mode:'full'})` → `graphify extract`); `--code-only` skips semantic sources and records no full-corpus baseline |
+| `build --code-only [path]` | Extract-based code-only scan; deletes any prior freshness baseline and does not write a new one |
+| anything else | Delegated to `runGraphifyCliCommand` with allowlisted flags/actions (export, query, path, explain, affected, god, lookup, adv, tree, reflect, cluster, label, prs, section, cycles, benchmark, diagnose, hook, …) |
+
+`/graphify update` accepts only `--force` and `--no-cluster` (matching upstream `graphify update`); `--no-viz` is an export flag (`graphify_export html`) and is not accepted by build/update/full.
+
+### Freshness baseline rules
+
+- `recordBuildFreshness` (used by `graphify_build`, page Build/Update/Full and `/graphify build`/`full`): after a successful build with a valid `graph.json`:
+  - `full` always advances the baseline;
+  - `code`/`update` advances it only if there is no trustworthy prior v3 baseline, or if every change since that baseline is a proven code file; if non-code files changed, the baseline is not advanced (the page then explains that a Full extract is required);
+  - best-effort only: metadata failures never fail a completed build.
+- `/graphify update` keeps the stricter checkpoint rule and also refuses to upgrade legacy v2 metadata.
+- Git diff paths are normalized with `git diff --relative` so freshness works when the project root is a subdirectory of a larger repository (monorepo package).
+- Freshness is never inferred from mtime alone when metadata is available; incomplete baselines are never reported fresh.
+
+### Guard
+
+- Registered on `tools/pre-execute` only when `guard.mode !== 'off'`; always `await next()` first and preserves non-allow decisions (deny/ask/cancel).
+- Targets `read`, `grep`, `glob`, `bash`, `pwsh`; applies when the target is inside the resolved project, outside `graphify-out`, not a write/exec shell command, and `checkGraphFreshness` is `fresh`.
+- `soft` (default): at most `guard.nudgeCap` (3) `agent.inject` notices per session; failures are silent. `strict`: denies the first intercepted read/search per session, then allows; writes are never blocked. State is cleared on `agent/disposed` and plugin dispose.
+
+### Auto-index
+
+- `autoIndex.mode: "off"` by default. In `watch`, roots come from `agent/created` sessions, new/listed workspaces and known agents; only projects with an existing graph are watched.
+- Events are debounced (`debounceMs` 20000) and rate-limited (`minIntervalMs` 180000); one run per project at a time; in-flight events coalesce into one follow-up run. Ignored segments include `graphify-out`, `node_modules`, `.git`, `.dsh`, `dist`, `lib`, `build`, `target`, coverage caches, etc. Disposal closes watchers/timers.
+
+### Web route API (`/graphify-workbench`)
+
+All JSON uses `{ ok: true, value }` / `{ ok: false, error: { code, message } }`; every response sets `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
+
+| Method & path | Purpose |
+|---|---|
+| `GET /api/workspaces` | `{ projects: [{id,title,path}], defaultProject }` from `workspaceRegistry` + configured `cwd` (+ `process.cwd()` only when no root exists) |
+| `GET /api/status?path=` | Stats, confidence (edges + nodes), god nodes, communities, artifacts, `freshness` (with structured `autoUpdate` eligibility when stale), runtime, config |
+| `GET /api/report?path=` | `GRAPH_REPORT.md` (≤ 2 MB) |
+| `GET /graphify-workbench/graph.html?path=` | Upstream interactive HTML (≤ 20 MB) with `Content-Security-Policy: sandbox allow-scripts allow-popups allow-downloads allow-forms` and `Referrer-Policy: no-referrer` |
+| `POST /api/build { mode?: 'code'\|'update'\|'full', path? }` | Calls `runGraphifyBuild`; CLI non-zero is HTTP 200 with `value.ok: false` |
+| `POST /api/export { format?, path? }` | Calls `runGraphifyExport`; allowed formats `wiki`, `html`, `svg`, `graphml`, `obsidian`, `callflow-html`, `neo4j`, `falkordb` (default `wiki`) |
+
+Boundary: paths must be absolute existing directories; after realpath they must equal an allowed root or be inside one. Allowed roots = registered workspace main directories, the configured `cwd`, or `process.cwd()` only when neither exists. Artifact reads are confined to fixed names under the addressed project's `graphify-out/` with realpath containment and size caps. POST bodies are capped at 1 MB; build/export accept only validated mode/format/path (no flag passthrough). Requests are aborted when the response closes.
+
+### Disposal
+
+`src/index.ts` collects disposers for the prompt section, MCP tools, CLI tools, guard and auto-index, releases them in reverse order, invalidates the resolver cache and disposes the MCP client. `commands`, `skills` and `webServer` integrations register inside `ctx.inject` child scopes and own their effects. Missing optional services never throw.
+
+## Development and verification
+
+```sh
+pnpm install
+pnpm run typecheck
+pnpm run build
+pnpm test                                   # CI mode: 354 tests, 5 env-gated real-CLI tests skipped
+GRAPHIFY_E2E=1 node --test "test/*.test.ts" # full suite with real graphify 0.9.133
+npx -y dsh-standards@1.7.0 check . --scope entry --entry-claim static --no-exec --host-version 0.4.0-rc.1
 ```
 
-`runGraphifyCli` must be safe when called concurrently: serialize work per canonical project root (module-level promise queue) and honour `signal` (kill child). Never shell-interpolate; use `spawn(command, args, { cwd, windowsHide: true })`. The child is the installed `graphify` (search PATH and `~/.local/bin`), custom `config.cliCommand`, or `uv run --with graphifyy==<version> graphify`. Return stdout+stderr with exit code; do not throw for non-zero exit.
-
-```ts
-// src/cli-tools.ts (feature-dev)
-export interface CliToolsDeps { config: Config; resolver: ProjectResolver; logger?: Logger }
-export function registerCliTools(ctx: Context, deps: CliToolsDeps): () => void
-// registers (with ctx.tools.register, fails softly if ctx.tools missing):
-//   full mode:   graphify_build, graphify_export, graphify_lookup, graphify_advanced
-//   compact:     graphify_build only
-// every tool: optional `path` project dir (default session cwd via resolver.resolve({toolContext: exec}));
-//   reject explicit path outside the session workspace unless config.allowExternalProjects.
-```
-
-```ts
-// src/guard.ts (guard-dev)
-export interface GraphifyGuardDeps { config: Config; resolver: ProjectResolver; logger?: Logger }
-export function registerGraphifyGuard(ctx: Context, deps: GraphifyGuardDeps): () => void
-```
-
-```ts
-// src/web-routes.ts (ui-dev)
-export interface WebRoutesDeps { config: Config; resolver: ProjectResolver; logger?: Logger }
-export function registerGraphifyWebRoutes(ctx: Context, deps: WebRoutesDeps): () => void
-// ctx.webServer.register({ kind: 'prefix', path: '/graphify-workbench', handler(req, res) })
-// GET  /graphify-workbench/api/status?path=<project>
-// GET  /graphify-workbench/api/report?path=<project>
-// GET  /graphify-workbench/graph.html?path=<project>
-// POST /graphify-workbench/api/build  { mode: 'code'|'update'|'full', path? }
-// POST /graphify-workbench/api/export { format, path? }
-// Use runGraphifyBuild/runGraphifyExport from cli-ops; only allow registered workspace roots
-// (ctx.get('workspaceRegistry')?.list() / resolveByPath) unless path is config.cwd / process.cwd.
-// Size-cap reads; JSON errors; never shell out.
-```
-
-```ts
-// src/skill-provider.ts (feature-dev)
-export function registerGraphifySkill(ctx: Context, options: { skillDir: string }): () => void
-// reads <skillDir>/graphify/SKILL.md and registers a runtime skill "graphify" via ctx.skills
-// (register() or registerProvider(); verify the 0.4.0-rc.1 contract from the installed docs).
-```
-
-```ts
-// src/auto-index.ts (indexer-dev)
-export function registerAutoIndex(ctx: Context, deps: { config: Config; resolver: ProjectResolver; logger?: Logger }): () => void
-// config.autoIndex = { mode: 'off'|'watch', debounceMs, minIntervalMs }
-// watch=true: observe active session projects (agent/created → cwd; optional workspaceRegistry.list()),
-// fs.watch(root,{recursive:true}) ignoring graphify-out/node_modules/.git/.dsh; debounce; minimum interval;
-// only when graphify-out/graph.json exists; call runGraphifyBuild(config,{mode:'update',projectRoot}). Never throw.
-```
-
-## Config additions (host-dev implements in src/config.ts; all consumers rely on these names/defaults)
-
-```ts
-guard: { mode: 'off' | 'soft' | 'strict'; nudgeCap: number }              // default { mode: 'soft', nudgeCap: 3 }
-autoIndex: { mode: 'off' | 'watch'; debounceMs: number; minIntervalMs: number } // default { mode: 'off', debounceMs: 20000, minIntervalMs: 180000 }
-web: { enabled: boolean }                                               // default { enabled: true }
-autoProvision: boolean                                                  // default false; true → run `uv tool install "graphifyy[mcp]==<graphifyVersion>"` once when runtime missing
-```
-(Existing fields stay: command, args, graphifyVersion, cliCommand, cliArgs, graphPath, autoDetect, enablePromptSection, timeoutMs, toolPrefix, toolMode, freshness, reconnect, allowExternalProjects, cwd.)
-
-Other frozen facts: `DEFAULT_GRAPHIFY_VERSION = '0.9.133'`. `/graphify` command stays owned by host-dev (build/update handled with baseline metadata logic; other subcommands delegate to `runGraphifyCliCommand`). `src/index.ts` wires `registerCliTools`, `registerGraphifyGuard`, `registerAutoIndex`, and (via `ctx.inject(['skills'], …)` or optional ctx.get) `registerGraphifySkill(ctx, { skillDir: <packageRoot>/skills })`; `registerGraphifyWebRoutes` only when `config.web.enabled` and webServer is available (`ctx.inject(['webServer'], …)`). All disposers must be released on plugin disposal (`ctx.effect`). `ctx.skills`, `ctx.commands`, `ctx.webServer` injections must be optional (tests mount fake ctx without them).
-
-## Product surface v1
-
-- Native tools: MCP-backed Graphify tools (full: 13; compact: 6) + `graphify_status`, `graphify_capabilities`, `graphify_call`, `graphify_resource`, `graphify_project_resource`; plus CLI-backed `graphify_build`, `graphify_export`, `graphify_lookup`, `graphify_advanced`.
-- `/graphify`: status | build [code|update|full] | update | export | query | path | explain | affected | lookup | adv | …
-- Web workbench page (sidebar entry + main panel): stats, confidence, god nodes, communities, report preview, graph.html, Build/Update/Full/Export buttons, logs.
-- Always-on guidance: dynamic prompt section (only when graph exists), guard (soft nudge / strict first-deny) via `tools/pre-execute`, optional auto-index watcher.
-- Skill `graphify` (on-demand): DSH-adapted runbook covering full semantic extraction via DSH `subagent` (when no API key) and labeling/exports; references copied from upstream with attribution.
-- Runtime provisioning guidance + optional auto `uv tool install`.
-
-## Definition of done (each owner)
-
-- Your files compile: `pnpm run typecheck` (ignore other owners' stub until integrated — report if it is a stub issue).
-- Your tests pass: `node --test test/<your>.test.ts` (use temp dirs, no real profile writes).
-- Report back: files changed, commands + results, known limitations, anything the Lead must wire.
-- Do not edit package.json/README/cordis.patch/CHANGELOG/NOTICE. Attribution handled by Lead.
+Acceptance evidence lives under `verify/` (`VERIFICATION.md`, `VERIFIER-REPORT.md`, `UI-REVIEW.md`, `screenshots/`). Release screenshots shipped in the package live under `assets/screenshots/` and are listed in `screenshots.json`.
