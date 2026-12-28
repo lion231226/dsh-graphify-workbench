@@ -288,7 +288,10 @@ async function resolveAllowedProject(ctx: Context, config: Config, requestedRaw:
 
   const allow = await allowedProjects(ctx, config)
   const key = pathKey(canonical)
-  let allowed = allow.projects.some((entry) => pathKey(entry.path) === key)
+  // A registered workspace grants access to its own directory and any directory
+  // inside it (monorepos, packages, this plugin's own checkout inside a larger
+  // workspace). Paths outside every allowed root remain forbidden.
+  let allowed = allow.projects.some((entry) => pathKey(entry.path) === key || isInsideRoot(entry.path, canonical))
 
   if (!allowed) {
     const registry = getService<WorkspaceRegistryLike>(ctx, 'workspaceRegistry')

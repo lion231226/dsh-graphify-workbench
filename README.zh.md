@@ -85,7 +85,7 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 ## 安全与限制
 
 - 插件不改源码；Graphify 只写 `graphify-out/`。
-- 默认模型工具只能访问会话工作区（`allowExternalProjects: true` 可放开）；Web 路由只接受已注册工作区、固定 `graphify-out` 路径，读取有大小上限。
+- 默认模型工具只能访问会话工作区（`allowExternalProjects: true` 可放开）；Web 路由只接受已注册工作区（及其内部目录）、固定 `graphify-out` 路径，读取有大小上限。
 - 语义抽取（`full` 或技能模式下 docs/PDF/图片）会把选中文档内容发给所配置的后端；代码抽取完全本地。
 - 插件依赖外部 Python 的 Graphify 引擎与 uv，不打包 Python。
 - Graphify CLI 输出格式可能随上游版本漂移；默认固定 `0.9.133`。已在 Windows 11 + DSH `0.4.0-rc.1` 验证。

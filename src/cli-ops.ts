@@ -15,6 +15,47 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Config } from './config.ts'
+import {
+  getChangedSourceInventory,
+  isSafeChange,
+  performPostUpdateValidation,
+  readGraphifyIndexMetadata,
+  writeGraphifyIndexMetadata,
+} from './freshness.ts'
+
+/**
+ * Advances the plugin's freshness baseline after a successful build.
+ *
+ * `full` (extract) covers semantic sources, so its baseline always advances.
+ * Code-only builds advance it only when the source changes relative to a prior
+ * trustworthy baseline are all proven code files; otherwise a doc/config change
+ * stays visible as stale instead of being masked by a code update. Missing or
+ * incomplete metadata is replaced by a fresh baseline. Best-effort only.
+ */
+function recordBuildFreshness(projectRoot: string, mode: 'code' | 'update' | 'full'): void {
+  try {
+    const graphJson = path.join(projectRoot, 'graphify-out', 'graph.json')
+    if (!fs.existsSync(graphJson)) return
+    if (mode !== 'full') {
+      const prior = readGraphifyIndexMetadata(projectRoot, graphJson)
+      const trustworthy =
+        prior !== null &&
+        prior.version === 3 &&
+        prior.git !== undefined &&
+        prior.git.baselineComplete === true &&
+        prior.git.indexedPaths !== undefined
+      if (trustworthy) {
+        const inventory = getChangedSourceInventory(projectRoot, prior, graphJson)
+        if (!inventory.complete) return
+        if (inventory.files.some((change) => !isSafeChange(change))) return
+      }
+    }
+    if (!performPostUpdateValidation(projectRoot, graphJson)) return
+    writeGraphifyIndexMetadata(projectRoot, graphJson)
+  } catch {
+    // Freshness metadata is best-effort and must never fail a completed build.
+  }
+}
 
 export interface CliOpRequest {
   operation: string
@@ -2306,6 +2347,7 @@ export async function runGraphifyBuild(config: Config, request: BuildRequest): P
       signal: request?.signal,
       timeoutMs,
     })
+    if (result.ok) recordBuildFreshness(projectRoot, mode)
     if (!result.ok && mode === 'full' && looksLikeMissingLlmKey(result.text)) {
       return { ...result, text: `${result.text}\n\n${FULL_EXTRACT_HINT}` }
     }

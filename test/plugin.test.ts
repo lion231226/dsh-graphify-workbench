@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
@@ -74,9 +76,16 @@ describe('Graphify Plugin Integration', () => {
       assert.ok(promptText.includes('graphify_export'))
       assert.ok(promptText.includes('graphify_lookup'))
       assert.ok(promptText.includes('graphify_advanced'))
-      // Graph-gated: no graph at this project -> nothing injected.
-      const noGraphContext = { session: { header: { cwd: path.join(__dirname, 'fixtures') } } }
-      assert.equal(typeof promptSec.text === 'function' ? promptSec.text(noGraphContext) : promptSec.text, '')
+      // Graph-gated: no graph at this project -> nothing injected. Use an OS temp
+      // directory outside the repository so a graph built in the repo itself
+      // (graphify-out/ at the checkout root) cannot leak in through ancestors.
+      const noGraphDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gwb-prompt-nograph-'))
+      try {
+        const noGraphContext = { session: { header: { cwd: noGraphDir } } }
+        assert.equal(typeof promptSec.text === 'function' ? promptSec.text(noGraphContext) : promptSec.text, '')
+      } finally {
+        fs.rmSync(noGraphDir, { recursive: true, force: true })
+      }
 
       // 2. Verify 13 MCP-backed tools + plugin-owned surfaces + 4 CLI-backed tools
       assert.equal(registeredTools.size, 22)

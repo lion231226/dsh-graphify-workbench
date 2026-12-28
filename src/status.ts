@@ -170,7 +170,7 @@ export function formatGraphifyStatus(status: GraphifyStatusResult): string {
   const badge = status.overall.toUpperCase()
   const lines: string[] = [`Graphify Status: ${badge}`]
 
-  lines.push(`• Plugin: dsh-graphify v${getPackageVersion()}`)
+  lines.push(`• Plugin: dsh-graphify-workbench v${getPackageVersion()}`)
   lines.push(`• Project Root: ${status.projectRoot}`)
 
   if (status.graphExists && status.graphPath) {

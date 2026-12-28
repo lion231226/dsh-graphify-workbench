@@ -102,7 +102,7 @@ Example patch row:
 ## Security and limits
 
 - The plugin never edits your source; Graphify writes under `graphify-out/`.
-- Model-invoked tools are restricted to the session workspace unless `allowExternalProjects: true`; web routes only accept registered workspaces, fixed `graphify-out` paths and size-capped reads.
+- Model-invoked tools are restricted to the session workspace unless `allowExternalProjects: true`; web routes only accept registered workspaces (and directories inside them), fixed `graphify-out` paths and size-capped reads.
 - Semantic extraction (`full`, or docs/PDF/images in skill mode) sends selected document content to the configured backend; code extraction is local.
 - The plugin requires an external Python Graphify engine and uv; it does not bundle Python.
 - Graphify CLI output formats change between upstream releases; the default is pinned to `0.9.133`. Tested with DSH `0.4.0-rc.1` on Windows 11.
