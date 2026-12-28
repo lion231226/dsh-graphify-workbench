@@ -30,13 +30,14 @@
 1. 首次加载先读取 `GET /api/workspaces`，确定初始项目后再请求 status（顺序执行，不并行）；项目优先级：URL `?path=` → `localStorage['dsh-graphify-workbench:project']` → 第一个已注册 workspace → `defaultProject`（`config.cwd`，或首个允许根）。
 2. 输入框保留（绝对路径 + “应用”/Enter）；同时提供“已注册工作区”下拉框（只有服务端允许的目录才会出现在选项里）。手动输入未注册路径会得到 403 JSON 错误与提示（可回到下拉框重选）。
 3. status 成功返回后，若 `value.project` 与当前路径不同（realpath、Windows 大小写、尾部分隔符），页面采用服务端规范化后的路径并再次拉取，使下拉框选中态与输入框一致。
-4. 切换项目时关闭报告、清空日志、中止旧报告请求；同一路径点击“应用”等同刷新。
+4. 切换项目时关闭报告、清空本地日志、停止轮询并中止旧报告请求（不取消服务端后台任务）；同一路径点击“应用”等同刷新。切回原项目时按 `GET /api/build/jobs/current` 重新接上运行中/最近一次任务。
 
 ### 2.2 页面结构
 
 - 头部：标题 `Graphify`、副标题、操作按钮 `刷新 / 增量更新(update) / 全面抽取(full) / 构建索引(code)`；`emptyAction` 文案在无图时替代“构建索引”。按钮有 `title=buildHint` 解释三种模式；无图/无 CLI/加载中/执行中相应禁用。
 - 项目行：工作区下拉（可选）+ 路径输入（`aria-label=pathLabel`）+ 应用。
 - 元信息行：`project`、`graphPath`、运行时命令与版本（可用时）。
+- 自动扫描范围卡（每次进入/切换项目时加载 `GET /api/scope`）：显示纳入与跳过的目录/文件/体积统计、AI 复核结论（模型、耗时、结论；无宿主模型且无 key、失败或关闭时显示回退原因）、可折叠的已跳过目录（路径/原因/文件数/体积），以及“重新分析范围”按钮（`POST /api/scope/plan`，构建运行中禁用）。尚未分析时提示下次构建自动分析；`scope.enabled=false` 时显示已关闭说明。
 - 提示区：CLI 缺失（显示 `runtime.remediation` 代码块与配置提示）、读取错误（`role=alert`，含重试与越界提示）、graph.json 损坏警告。
 - 统计区（有图时）：
   - 5 个 tile：节点、边、社区、图谱体积（`graphBytes` 格式化）、置信度（已提取占比 + 已提取/推断/存疑计数脚注）。
@@ -46,7 +47,7 @@
   - 两栏卡片（≤900px 变单栏）：上帝节点 Top 10（label + degree，tooltip 为 id）、社区 Top 8（name + 节点数，tooltip 为 labels）。
   - 报告预览卡：`GRAPH_REPORT.md` 原文 `<pre>`（≤360px 高、可滚动、`tabIndex=0`），loading / 错误+重试两态。
 - 空态（无图且 CLI 可用）：图标 + `emptyTitle` + `emptyBody` + `开始构建`（code）。
-- 日志卡：标题 + 状态胶囊（运行中/完成/失败）+ 输出 `<pre aria-live=polite>`（≤240px 高）；构建与导出共用；CLI 无输出时显示占位文案；网络/校验错误也以失败态展示在日志里。
+- 日志卡：标题 + 状态胶囊（运行中/完成/失败/已取消）+ 取消构建按钮（仅任务运行中显示，`POST /api/build/jobs/cancel`）+ 输出 `<pre aria-live=polite>`（≤240px 高，后台任务每 800ms 轮询 `GET /api/build/jobs/current` 更新）。构建与导出共用；CLI 无输出时显示占位文案；网络/校验错误也以失败态展示在日志里。日志卡底部提示后台日志文件 `graphify-out/.dsh-graphify-build.log` 与离页续看行为。取消/切换项目都不会删除已有图谱。
 - 页脚提示：`graphify_*` 工具与 `/graphify` 命令的入口说明。
 - 加载态：首次加载显示 spinner + `loading`（`prefers-reduced-motion` 时关闭旋转）；已有数据刷新时保留旧内容并显示 `refreshing` 文案，容器 `aria-busy`。
 
@@ -80,6 +81,11 @@ DSH 0.4.0-rc.1 的 `dsh-app-boot` 以 `locale/en.json` 为入口，扫描同一�
 | `GET /graphify-workbench/api/report?path=<project>` | 成功：`200 text/markdown; charset=utf-8`（`GRAPH_REPORT.md` 原文）。缺失：`404 graphify/no-report`；>2 MiB：`413 graphify/report-too-large` |
 | `GET /graphify-workbench/graph.html?path=<project>` | 成功：`200 text/html; charset=utf-8` + sandbox CSP。缺失：`404 graphify/no-html`；>20 MiB：`413 graphify/html-too-large`；符号链接越出项目：`403 graphify/artifact-outside-project` |
 | `POST /graphify-workbench/api/build` | body `{ mode: 'code' \| 'update' \| 'full', path? }`（`mode` 省略默认 `code`）。调用 `runGraphifyBuild(config, { mode, projectRoot, signal })`；HTTP `200`，`value = { ok, text, exitCode, mode, project }` |
+| `POST /graphify-workbench/api/build/jobs` | body `{ mode, path? }`。启动/接上项目后台构建任务（同一项目一个活动任务）；立即返回 `value = { job: BuildJobView, attached: boolean }` |
+| `GET /graphify-workbench/api/build/jobs/current?path=<project>` | 返回 `value = { job: BuildJobView \| null }`：活动任务，或持久化的最近一次任务（重启后运行中任务标为 `interrupted`）；`job.log` 为最近 128 KiB 日志尾部 |
+| `POST /graphify-workbench/api/build/jobs/cancel` | body `{ path? }`。请求取消活动任务（`AbortSignal` → 杀掉 CLI 进程树）；返回 `value = { job }`，最终状态由后续 `current` 轮询显示为 `cancelled` |
+| `GET /graphify-workbench/api/scope?path=<project>` | 返回 `value = { plan: ScopePlan \| null, enabled: boolean }`（读取缓存的计划文件） |
+| `POST /graphify-workbench/api/scope/plan` | body `{ path? }`。强制重新盘点并运行 AI 复核（如可用），写入 `.graphifyignore` 托管块；返回 `value = { plan, changed }` |
 | `POST /graphify-workbench/api/export` | body `{ format, path? }`（`format` 省略默认 `wiki`；允许 `wiki/html/svg/graphml/obsidian/callflow-html/neo4j/falkordb`）。调用 `runGraphifyExport(config, { format, projectRoot, signal })`；HTTP `200`，`value = { ok, text, exitCode, format, project }` |
 
 其它：

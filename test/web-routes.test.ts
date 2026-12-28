@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { Config } from '../src/config.ts'
 import { ProjectResolver } from '../src/project-resolver.ts'
 import { writeGraphifyIndexMetadata } from '../src/freshness.ts'
+import { BuildJobManager } from '../src/build-jobs.ts'
 import {
   registerGraphifyWebRoutes,
   handleGraphifyWebRequest,
@@ -1024,5 +1025,188 @@ describe('POST /graphify-workbench/api/export', () => {
     const res = await call(makeDeps(config, ops), ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/export`, { path: project })
     assert.equal(res.statusCode, 200)
     assert.equal(seen, 'wiki')
+  })
+})
+
+describe('background build jobs, cancel and automatic scope routes', () => {
+  function makeJobProject(): { project: string; config: any; ctx: any } {
+    const project = makeTempDir('gwb-job-route-')
+    writeFile(project, 'app/main.py', 'def main():\n    return 1\n')
+    writeFile(project, '_backups/old/main.py', 'def old():\n    return 2\n')
+    const config = makeConfig(project)
+    config.scope.ai = false
+    const { ctx } = makeFakeCtx([{ id: 'w1', title: 'Project', mainDir: project }])
+    return { project, config, ctx }
+  }
+
+  async function waitJob(deps: any, ctx: any, project: string, done: (status: string) => boolean): Promise<any> {
+    let latest: any = null
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      const res = await call(deps, ctx, 'GET', `${WEB_ROUTE_PREFIX}/api/build/jobs/current?path=${encodeURIComponent(project)}`)
+      assert.equal(res.statusCode, 200)
+      latest = res.json().value.job
+      if (latest && done(latest.status)) return latest
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    throw new Error(`timed out waiting for job status; latest=${JSON.stringify(latest)}`)
+  }
+
+  it('starts a background job, re-attaches via current, applies auto scope, and exposes the stored plan', async () => {
+    const { project, config, ctx } = makeJobProject()
+    const seen: any[] = []
+    const jobs = new BuildJobManager({
+      config,
+      scopeAi: { enabled: false },
+      runBuild: async (_cfg: any, request: any) => {
+        seen.push({ mode: request.mode, root: request.projectRoot, timeoutMs: request.timeoutMs, hasSignal: request.signal instanceof AbortSignal })
+        request.onOutput?.('[graphify watch] Rebuilt: 2 nodes\n')
+        request.onOutput?.('Done - 1 communities.\n')
+        return { ok: true, text: 'Done', exitCode: 0 }
+      },
+    })
+    const deps = { config, resolver: new ProjectResolver(config), jobs }
+    try {
+      const start = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/build/jobs`, { mode: 'code', path: project })
+      assert.equal(start.statusCode, 200)
+      assertNoStore(start)
+      const started = start.json().value
+      assert.equal(started.attached, false)
+      assert.equal(started.job.mode, 'code')
+      assert.ok(started.job.id)
+      assert.equal(started.job.root, project)
+
+      const finished = await waitJob(deps, ctx, project, (status) => status === 'succeeded' || status === 'failed')
+      assert.equal(finished.status, 'succeeded')
+      assert.equal(finished.exitCode, 0)
+      assert.equal(finished.plan.excludes.includes('_backups/'), true)
+      assert.match(finished.log, /\[scope\] Workspace scan scope/)
+      assert.match(finished.log, /skip _backups\//)
+      assert.match(finished.log, /Rebuilt: 2 nodes/)
+      assert.match(finished.log, /Done - 1 communities/)
+      assert.match(finished.log, /Build finished successfully/)
+      assert.equal(seen.length, 1)
+      assert.equal(seen[0].mode, 'code')
+      assert.equal(seen[0].timeoutMs, 0)
+      assert.equal(seen[0].hasSignal, true)
+      const ignore = fs.readFileSync(path.join(project, '.graphifyignore'), 'utf8')
+      assert.match(ignore, /_backups\//)
+      assert.equal(ignore.includes('app/'), false)
+      assert.equal(fs.existsSync(path.join(project, 'graphify-out', '.dsh-graphify-build.log')), true)
+      assert.equal(fs.existsSync(path.join(project, 'graphify-out', '.dsh-graphify-job.json')), true)
+
+      const scope = await call(deps, ctx, 'GET', `${WEB_ROUTE_PREFIX}/api/scope?path=${encodeURIComponent(project)}`)
+      assert.equal(scope.statusCode, 200)
+      assert.equal(scope.json().value.enabled, true)
+      assert.equal(scope.json().value.plan.excludes.includes('_backups/'), true)
+    } finally {
+      jobs.dispose()
+    }
+  })
+
+  it('re-analyzes and applies scope through POST /api/scope/plan and serves GET /api/scope', async () => {
+    const { project, config, ctx } = makeJobProject()
+    const deps = { config, resolver: new ProjectResolver(config) }
+    const initial = await call(deps, ctx, 'GET', `${WEB_ROUTE_PREFIX}/api/scope?path=${encodeURIComponent(project)}`)
+    assert.equal(initial.statusCode, 200)
+    assert.equal(initial.json().value.enabled, true)
+    assert.equal(initial.json().value.plan, null)
+
+    const planned = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/scope/plan`, { path: project })
+    assert.equal(planned.statusCode, 200)
+    const value = planned.json().value
+    assert.equal(value.changed, true)
+    assert.equal(value.plan.excludes.includes('_backups/'), true)
+    assert.equal(value.plan.ai.used, false)
+    assert.match(fs.readFileSync(path.join(project, '.graphifyignore'), 'utf8'), /_backups\//)
+
+    const stored = await call(deps, ctx, 'GET', `${WEB_ROUTE_PREFIX}/api/scope?path=${encodeURIComponent(project)}`)
+    assert.equal(stored.statusCode, 200)
+    assert.equal(stored.json().value.plan.signature, value.plan.signature)
+    const again = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/scope/plan`, { path: project })
+    assert.equal(again.statusCode, 200)
+    assert.equal(again.json().value.changed, false)
+  })
+
+  it('cancels a running job through POST /api/build/jobs/cancel', async () => {
+    const { project, config, ctx } = makeJobProject()
+    config.scope.enabled = false
+    let startedResolve!: () => void
+    const started = new Promise<void>((resolve) => {
+      startedResolve = resolve
+    })
+    const jobs = new BuildJobManager({
+      config,
+      scopeEnabled: false,
+      runBuild: async (_cfg: any, request: any) => {
+        request.onOutput?.('long step...\n')
+        startedResolve()
+        return await new Promise((resolve) => {
+          request.signal?.addEventListener(
+            'abort',
+            () => {
+              resolve({ ok: false, text: '[Graphify update cancelled]', exitCode: null })
+            },
+            { once: true },
+          )
+        })
+      },
+    })
+    const deps = { config, resolver: new ProjectResolver(config), jobs }
+    try {
+      const res = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/build/jobs`, { mode: 'update', path: project })
+      assert.equal(res.statusCode, 200)
+      await started
+      await waitJob(deps, ctx, project, (status) => status === 'running')
+      const cancel = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/build/jobs/cancel`, { path: project })
+      assert.equal(cancel.statusCode, 200)
+      assert.ok(cancel.json().value.job)
+      const finished = await waitJob(deps, ctx, project, (status) => status === 'cancelled' || status === 'failed')
+      assert.equal(finished.status, 'cancelled')
+      assert.match(finished.log, /Build cancelled/)
+    } finally {
+      jobs.dispose()
+    }
+  })
+
+  it('validates mode/path, rejects outsiders/malformed bodies, and returns 405 with Allow for wrong methods', async () => {
+    const { project, config, ctx } = makeJobProject()
+    const outsider = makeTempDir('gwb-job-outsider-')
+    let buildCalls = 0
+    const jobs = new BuildJobManager({
+      config,
+      scopeEnabled: false,
+      runBuild: async () => {
+        buildCalls += 1
+        return { ok: true, text: 'ok', exitCode: 0 }
+      },
+    })
+    const deps = { config, resolver: new ProjectResolver(config), jobs }
+    try {
+      const badMode = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/build/jobs`, { mode: 'destroy', path: project })
+      assert.equal(badMode.statusCode, 400)
+      assert.equal(badMode.json().error.code, 'graphify/invalid-mode')
+      const badModeType = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/build/jobs`, { mode: 7, path: project })
+      assert.equal(badModeType.statusCode, 400)
+      const badPath = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/build/jobs`, { mode: 'code', path: 42 })
+      assert.equal(badPath.statusCode, 400)
+      const forbidden = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/build/jobs`, { mode: 'code', path: outsider })
+      assert.equal(forbidden.statusCode, 403)
+      assert.equal(forbidden.json().error.code, 'graphify/path-not-allowed')
+      const forbiddenCurrent = await call(deps, ctx, 'GET', `${WEB_ROUTE_PREFIX}/api/build/jobs/current?path=${encodeURIComponent(outsider)}`)
+      assert.equal(forbiddenCurrent.statusCode, 403)
+      const forbiddenScope = await call(deps, ctx, 'GET', `${WEB_ROUTE_PREFIX}/api/scope?path=${encodeURIComponent(outsider)}`)
+      assert.equal(forbiddenScope.statusCode, 403)
+      const forbiddenPlan = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/scope/plan`, { path: outsider })
+      assert.equal(forbiddenPlan.statusCode, 403)
+      const malformed = await call(deps, ctx, 'POST', `${WEB_ROUTE_PREFIX}/api/build/jobs`, '{"mode":')
+      assert.equal(malformed.statusCode, 400)
+      assert.equal(malformed.json().error.code, 'graphify/invalid-json')
+      const wrongMethod = await call(deps, ctx, 'GET', `${WEB_ROUTE_PREFIX}/api/build/jobs`)
+      assert.equal(wrongMethod.statusCode, 405)
+      assert.equal(wrongMethod.headers.allow, 'POST')
+      assert.equal(buildCalls, 0)
+    } finally {
+      jobs.dispose()
+    }
   })
 })

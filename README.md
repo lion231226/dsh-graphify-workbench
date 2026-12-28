@@ -16,6 +16,8 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
   - `graphify_call` / `graphify_capabilities` / resources (`graphify_project_resource`, `graphify_resource`).
 - **`/graphify` command** — `status`, `build [code|update|full]`, `update`, `export`, `query`, `path`, `explain`, `affected`, `lookup`, `adv`, … run by the Host without a model round-trip. `build` / `build code` are local AST (the same `graphify update` path as the page button); `full` / `build full` run semantic extraction; `build --code-only` runs an extract-based code-only scan that deliberately records no full-corpus freshness baseline.
 - **Web workbench** — a sidebar **Graphify** page with stats, confidence breakdown, god nodes, communities, `GRAPH_REPORT.md` preview, the original interactive `graph.html`, build/update/full/export buttons and logs. Self-contained React; follows DSH theme tokens. It explains a stale graph inline (for example, when non-code files changed since indexing, code updates cannot refresh them and a Full extract is required).
+- **Whole-workspace builds (no manual subfolder picking)** — before a page build, the workbench runs a lightweight metadata-only inventory of the whole workspace. Engineering rules skip models/bulk assets, backups, duplicate git worktrees, hidden config directories and dependency caches; ambiguous folders are reviewed by AI. The skip decisions are written to a **managed block** in the workspace root `.graphifyignore` (user content is preserved byte-for-byte) and enforced by Graphify's own `update` / `extract`, so one workspace stays one build target and `_tools`, `_backups`, `_wt-*`-style directories neither slow down nor pollute the graph.
+- **Background build jobs** — page builds run as server-side jobs and stream output to `<project>/graphify-out/.dsh-graphify-build.log`. Leaving the page/session and returning re-attaches to the running job and its live log; a **Cancel build** button stops it explicitly. Long workspace builds are no longer killed by the old 3-minute / 15-minute request timeouts. The latest job snapshot is persisted to `graphify-out/.dsh-graphify-job.json`; after a DSH restart the last log remains viewable and a job caught mid-run is reported as interrupted.
 - **Always-on guidance** — a prompt section rendered only when a graph exists for the session project, plus a pre-tool guard:
   - `soft` (default): never blocks; injects a bounded reminder to consult the graph before raw source reads/searches.
   - `strict`: denies the first raw source read/search per session and redirects to graph tools, then allows.
@@ -37,7 +39,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 
 1. Install the Graphify engine: `uv tool install "graphifyy[mcp]==0.9.133"`.
 2. Install this plugin from the release tarball (or `github:lion231226/dsh-graphify-workbench`):
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"`.
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz"`.
 3. In a session run `/graphify build code`, or open **Graphify** in the DSH sidebar and click **Build now** (`开始构建` in Chinese). A graph is written to `graphify-out/` of the project.
 
 ## Install
@@ -45,7 +47,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **DSH Desktop / `dsh web` plugin manager**
 
 1. Plugins → Add plugin → install the GitHub release tarball URL or the repository:
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz`
    - or `github:lion231226/dsh-graphify-workbench`
 2. Install the Graphify engine (above) if you do not set `autoProvision: true`.
 3. Restart/reload DSH; ask the agent for `graphify_status`, or open **Graphify** in the sidebar.
@@ -53,7 +55,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz"
 ```
 
 First run: ask the agent to “build the graph for this project”, run `/graphify build code`, or open **Graphify** in the sidebar and click **Build now** (`开始构建`).
@@ -73,6 +75,9 @@ All fields are optional; edit the row config in your profile patch (or the plugi
 | `freshness.mode` | `warn` | `off` / `warn` / `auto` — check (and in `auto`, incrementally update) before queries |
 | `freshness.updateTimeoutMs` | `120000` | Timeout for coalesced auto updates |
 | `autoIndex.mode` | `off` | `watch` to rebuild on edits (needs an existing graph); `debounceMs` 20000, `minIntervalMs` 180000 |
+| `scope.enabled` | `true` | Inventory the workspace before builds, skip directories that need no graph, and maintain the managed `.graphifyignore` block |
+| `scope.ai` | `true` | Let AI review ambiguous directories; prefers the DSH host's configured model, falling back to the API-key endpoint below |
+| `scope.aiModel` / `scope.aiBaseUrl` / `scope.aiApiKeyEnv` / `scope.aiTimeoutMs` | `deepseek-chat` / — / `DEEPSEEK_API_KEY` / `20000` | Fallback OpenAI-compatible endpoint for AI review (used only when no host model is available; `aiBaseUrl` defaults to `DEEPSEEK_BASE_URL` or `https://api.deepseek.com`) |
 | `web.enabled` | `true` | Register the workbench page API/routes |
 | `autoProvision` | `false` | On missing runtime + uv, install pinned `graphifyy[mcp]` once |
 | `graphifyVersion` | `0.9.133` | Pinned version for uv fallback/provisioning |
@@ -109,6 +114,9 @@ Example patch row:
 - **Build**: `/graphify build code` (or `/graphify update`, or the **Build now** / **Build index** button) is local AST only. `/graphify full` runs headless semantic extraction (needs a backend key). Without a key, load the `graphify` skill and let the agent drive extraction through DSH subagents.
 - **Export**: `graphify_export` supports all eight formats — `html`, `svg`, `graphml`, `obsidian`, `wiki`, `callflow-html`, `neo4j`, `falkordb`; `/graphify export <format>` uses the same implementation. The page dropdown offers `wiki`, `html`, `svg`, `graphml`, `obsidian`. (`neo4j`/`falkordb` write `cypher.txt`; remote pushes are intentionally blocked.)
 - **Page**: sidebar Graphify → pick/enter a registered workspace path → inspect or build.
+- **Recommended for large workspaces**: select the whole workspace root (or any subdirectory you prefer) and click **Build now**. The page first shows the automatic scan scope — which folders are skipped and why, plus the AI review verdict — then builds in the background; leave and return to resume the view. After the first code build, **Update** only re-extracts changed files. **Full extract** additionally sends in-scope docs/images to the semantic LLM backend and can still be slow or costly; check the doc/image counts on the scope card first.
+- **What the AI reviewer sees**: directory metadata only — names, file counts/sizes, code/doc/image ratios, project markers and a few sample filenames. No file contents and no absolute paths are sent. When `scope.ai` is off, no host model is available and no API key exists, or the call fails, it falls back to engineering rules with the reason shown in the log/scope card.
+- **Scope safety valve**: set `scope.enabled: false` to disable automatic scoping (legacy whole-directory behavior); click **Re-analyze scope** to re-inventory and rewrite the managed block. Only the block between `# >>> dsh-graphify-workbench auto scope (managed) >>>` and `# <<< dsh-graphify-workbench auto scope <<<` is modified; all other `.graphifyignore` rules stay untouched.
 
 ## Screenshots
 
@@ -122,7 +130,9 @@ Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside 
 
 ## Security and limits
 
-- The plugin itself never edits your source files. Build, update and export artifacts are written under `<project>/graphify-out/`. A few explicit `graphify_advanced` actions write elsewhere by design: `add-url` fetches the URL and writes into the project's `raw/` directory (or a project-contained `dir`); `tree --output`, `reflect --out`, `merge-graphs --out`, `save-result --memory-dir`, `export obsidian --dir` and `export callflow-html --output` write only to the project-contained path you pass; `hook-install`/`hook-uninstall` modify the project's `.git/hooks`; `global-*` and `provider-*` write Graphify's own global config/cache under `~/.graphify`; `clone-repo` writes to a project-contained `out`, or to `~/.graphify/repos` when `out` is omitted. `autoProvision: true` additionally runs `uv tool install` into uv's tool directory. `provider-add` stores the provider `base_url`, model and the **name** of an environment variable; it never stores API keys.
+- The plugin never edits your source files. Build, update and export artifacts are written under `<project>/graphify-out/`; automatic scoping only maintains the managed block in the workspace-root `.graphifyignore` (remove the block or set `scope.enabled: false` to opt out; the file is not tracked by git unless you commit it yourself). A few explicit `graphify_advanced` actions write elsewhere by design: `add-url` fetches the URL and writes into the project's `raw/` directory (or a project-contained `dir`); `tree --output`, `reflect --out`, `merge-graphs --out`, `save-result --memory-dir`, `export obsidian --dir` and `export callflow-html --output` write only to the project-contained path you pass; `hook-install`/`hook-uninstall` modify the project's `.git/hooks`; `global-*` and `provider-*` write Graphify's own global config/cache under `~/.graphify`; `clone-repo` writes to a project-contained `out`, or to `~/.graphify/repos` when `out` is omitted. `autoProvision: true` additionally runs `uv tool install` into uv's tool directory. `provider-add` stores the provider `base_url`, model and the **name** of an environment variable; it never stores API keys.
+- AI scope review sends only directory metadata (names, counts, sizes, markers, sample filenames) to the DSH host model (or the fallback OpenAI-compatible endpoint) — never file contents or absolute paths. `full` semantic extraction still sends selected doc/image content to the configured Graphify LLM backend.
+- Background build processes are cancelled when the plugin unloads or the host exits; logs and job snapshots stay under the project's `graphify-out/`, and a job caught mid-run is reported as interrupted after restart.
 - Model-invoked tools are restricted to the session workspace unless `allowExternalProjects: true`. Project-contained path arguments of `graphify_export`/`graphify_advanced` are validated (including symlink-aware containment), except the documented `clone-repo` default cache.
 - Web routes accept registered workspace roots and directories inside them, plus a configured `cwd`; `process.cwd()` is used only when neither a registered workspace nor `config.cwd` exists. Reads are limited to fixed `graphify-out` artifacts with size caps; build/export write only under the addressed project's `graphify-out/`. Because subdirectories of a registered workspace are addressable, prefer narrow workspace roots for least privilege.
 - Semantic extraction (`full`, or docs/PDF/images in skill mode) sends selected document content to the configured LLM backend; code extraction is local. `add-url` performs an outbound HTTP(S) fetch of the URL you give it (including localhost/private addresses if you pass them), and `provider-add` + `graphify_build full --backend <name>` can send content to the provider's configured `base_url` using the key in its named environment variable — invoke those actions deliberately.
@@ -136,7 +146,7 @@ Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside 
 | --- | --- |
 | DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code` |
 | graphifyy 0.9.133 | code build / incremental update, wiki export, `graph.html` artifact, `graphify_export` and `graphify_lookup` through DSH tools |
-| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (365 tests: 360 passed, 5 env-gated real-CLI skipped, 0 failed) |
+| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (392 tests: 387 passed, 5 env-gated real-CLI skipped, 0 failed) |
 | Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, interactive graph inside the CSP sandbox, LLM `full` extraction with a real key |
 
 ## Development

@@ -1,4 +1,4 @@
-# Architecture and module contracts (v0.1.1)
+# Architecture and module contracts (v0.2.0)
 
 `dsh-graphify-workbench` is a DeepSeek Harness (DSH) plugin for DSH `0.4.0-rc.1` (Cordis 4.3). It exposes the Graphify knowledge-graph engine as native tools, a `/graphify` slash command, a sidebar workbench page, prompt guidance, a read-first guard, an optional auto-index watcher and a runtime `graphify` skill.
 
@@ -13,7 +13,7 @@
 | Module | Responsibility |
 |---|---|
 | `src/index.ts` | Cordis entry: exports `name`, `Config`, `apply`; wires prompt, MCP tools, CLI tools, guard, auto-index, `/graphify`, skill provider and web routes through `ctx.effect`/`ctx.inject`; disposes in reverse order |
-| `src/config.ts` | Schemastery `Config`: `command`/`args`, `graphifyVersion`, `cliCommand`/`cliArgs`, `graphPath`, `autoDetect`, `enablePromptSection`, `timeoutMs`, `toolPrefix` (`graphify_`), `toolMode` (`full`/`compact`), `freshness`, `reconnect`, `allowExternalProjects`, `cwd`, `guard`, `autoIndex`, `web`, `autoProvision` |
+| `src/config.ts` | Schemastery `Config`: `command`/`args`, `graphifyVersion`, `cliCommand`/`cliArgs`, `graphPath`, `autoDetect`, `enablePromptSection`, `timeoutMs`, `toolPrefix` (`graphify_`), `toolMode` (`full`/`compact`), `freshness`, `reconnect`, `allowExternalProjects`, `cwd`, `guard`, `autoIndex`, `web`, `autoProvision`, `scope` (`enabled`, `ai`, `aiModel`, `aiBaseUrl`, `aiApiKeyEnv`, `aiTimeoutMs`) |
 | `src/server-process.ts` | Runtime discovery, version probe, `uv` fallback, remediation text, optional one-shot `autoProvision` |
 | `src/detector.ts`, `src/project-resolver.ts` | Locate `graphify-out/graph.json` (walk up to ancestors, `.graphify_root` marker) and resolve a project per session/tool call |
 | `src/client.ts`, `src/lossless-json.ts` | MCP client (stdio) with reconnect policy, tool/resource calls and lossless JSON handling |
@@ -21,6 +21,10 @@
 | `src/prompt.ts` | Graph-gated prompt section `graphify:guidance` (order 250); emits nothing when the session project has no graph |
 | `src/commands.ts` | `/graphify` host command: `status`, `build [code|update|full]`, `update`, `full`; delegates the rest via `runGraphifyCliCommand` |
 | `src/cli-ops.ts` | Safe CLI operations: `spawn(shell:false)`, per-project queue, abort/timeout process-tree kill, allowlisted build/export/advanced flags, project-contained paths, freshness baseline recording (`recordBuildFreshness`) |
+| `src/scope.ts` | Automatic workspace scan scope: metadata-only inventory (prunes dirs Graphify always ignores), deterministic rules (`bulk-assets`, `backup-dir`, `worktree-duplicate`, `hidden-dir`), plan cache (`graphify-out/.dsh-graphify-scope.json`), managed `.graphifyignore` block (`applyScopePlan`, preserves user rules), log summary |
+| `src/scope-ai.ts` | Optional AI review of rule-included top-level dirs: one JSON chat-completions call (or DSH host model via `generate`), metadata-only prompt, strict validation, failures degrade to rules; never throws |
+| `src/host-llm.ts` | `createHostLlmText(ctx)`: best-effort adapter over DSH `ctx.llm.stream` using `agentDefaultModel.currentSelection()` / live agent header / first provider-model; text-delta + block-end accumulation, timeout/finish-error handling, label for logs |
+| `src/build-jobs.ts` | Background build job manager: one active job per project, auto-scope + `.graphifyignore` apply before CLI, streaming output to memory tail and `graphify-out/.dsh-graphify-build.log`, persisted snapshot `.dsh-graphify-job.json`, attach/cancel/dispose, interrupted detection after restart, `scopeAiFromConfig(config, hostLlm?)` |
 | `src/cli-tools.ts` | 4 CLI-backed tools: `graphify_build` (`code`/`update` → `graphify update`; `full` → `graphify extract`), `graphify_export` (8 formats), `graphify_lookup` (7 actions), `graphify_advanced` (25 actions); compact keeps only `graphify_build` |
 | `src/freshness.ts` | Freshness checks (metadata v3 per-path baseline → git heuristic → filesystem heuristic), git-change inventory, metadata write (`'r+'` fd + fsync + atomic rename; Windows-safe), auto-update eligibility |
 | `src/status.ts` | Status aggregation (`error` > `unavailable` > `missing` > `unprobed` > `stale`/`healthy`/`unknown`) and text formatting |
@@ -28,7 +32,7 @@
 | `src/guard.ts` | `tools/pre-execute` waterfall listener: soft nudge via `agent.inject` (bounded) or strict first-deny; read/grep/glob/bash/pwsh only, project-contained and graph-fresh only; fail-open |
 | `src/auto-index.ts` | Optional watcher (`autoIndex.mode: "watch"`): per-project debounce + minimum interval + shared queue → `runGraphifyBuild(update)` |
 | `src/skill-provider.ts` | Registers the runtime `graphify` skill from `skills/graphify/SKILL.md` with `resourceBase` pointing at the package `skills/graphify` directory |
-| `src/web-routes.ts` | Prefix `/graphify-workbench`: guarded REST API, report/HTML serving, CSP sandbox, size caps; `registerGraphifyWebRoutes` owns its effect |
+| `src/web-routes.ts` | Prefix `/graphify-workbench`: guarded REST API, report/HTML serving, CSP sandbox, size caps; legacy sync build/export; background jobs (`POST /api/build/jobs`, `GET /api/build/jobs/current`, `POST /api/build/jobs/cancel`); automatic scope (`GET /api/scope`, `POST /api/scope/plan`); `registerGraphifyWebRoutes` owns its effect + job manager |
 | `client.js` | Self-contained browser UI (`window.__ModuleLoader__.load`; only `require('react')`): sidebar entry `Graphify` and workbench page; zh/en dictionaries; DSH theme tokens only |
 | `locale/{zh,en}.json`, `icon.svg`, `assets/icon-180.png`, `screenshots.json` | Plugin display metadata, raster storefront icon, market screenshots |
 | `skills/graphify/` | DSH-adapted runbook, references and attribution (Apache-2.0 / MIT notices) |
@@ -101,7 +105,7 @@ Boundary: paths must be absolute existing directories; after realpath they must 
 pnpm install
 pnpm run typecheck
 pnpm run build
-pnpm test                                   # CI mode: 365 tests, 5 env-gated real-CLI tests skipped
+pnpm test                                   # CI mode: 392 tests, 5 env-gated real-CLI tests skipped
 GRAPHIFY_E2E=1 node --test "test/*.test.ts" # full suite with real graphify 0.9.133
 npx -y dsh-standards@1.7.0 check . --scope entry --entry-claim static --no-exec --host-version 0.4.0-rc.1
 ```

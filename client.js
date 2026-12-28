@@ -108,6 +108,36 @@ window.__ModuleLoader__.load({
       building: '正在执行…',
       buildDone: '完成',
       buildFailed: '失败',
+      buildCancelled: '已取消',
+      buildStarting: '正在分析工作区范围并启动后台构建…',
+      cancelBuild: '取消构建',
+      cancelling: '正在取消…',
+      cancelHint: '只结束当前构建进程，不会删除已有图谱。',
+      logFileHint: '构建在后台运行并写入 graphify-out/.dsh-graphify-build.log；离开本页再回来会继续显示进度和结果。',
+      scopeTitle: '自动扫描范围',
+      scopeHint: '首次构建会自动盘点整个工作区：工程规则跳过模型、备份、重复工作树等无需建图的目录，AI 复核拿不准的目录；AI 只看目录名称/大小/扩展名等清单，不看文件内容，未配置 Key 时只用规则。',
+      scopeDisabled: '自动扫描范围已关闭（scope.enabled=false），将构建整个项目。',
+      scopeReanalyze: '重新分析范围',
+      scopeReanalyzing: '正在分析…',
+      scopeAnalyzing: '正在分析工作区范围…',
+      scopeNoPlan: '尚未分析扫描范围；下次构建会自动分析，也可以点“重新分析范围”。',
+      scopeSummary: '本次索引 {included} 个目录（{files} 个文件 / {size}，代码 {code} 个）；跳过 {skipped} 个目录（{skippedFiles} 个文件 / {skippedSize}）',
+      scopeTotal: '全工作区共 {files} 个文件 / {size}，本次纳入 {includedFiles} 个。',
+      scopeSkippedTitle: '已跳过的目录',
+      scopeWarnings: '提示',
+      scopeAiUsed: 'AI 复核：{model}（{seconds}s）',
+      scopeAiSummary: 'AI 结论：{summary}',
+      scopeAiNoKey: 'AI 未运行：未找到 API Key，已用工程规则完成判断。',
+      scopeAiDisabled: 'AI 复核已关闭（scope.ai=false），仅使用工程规则。',
+      scopeAiFailed: 'AI 复核失败，已回退到工程规则：{error}',
+      'scopeReason_bulk-assets': '大体积资源/模型（代码占比低）',
+      'scopeReason_backup-dir': '备份目录',
+      'scopeReason_worktree-duplicate': '重复工作树/检出副本',
+      'scopeReason_hidden-dir': '隐藏配置目录',
+      'scopeReason_deps-or-cache': '依赖或缓存目录',
+      'scopeReason_ai-exclude': 'AI 判定无需建图',
+      'scopeReason_ai-include': 'AI 判定纳入',
+      'scopeReason_default-include': '纳入索引',
       buildEmptyLog: '（CLI 没有输出）',
       graphFile: '图谱文件',
       runtimeLabel: '运行时',
@@ -194,6 +224,36 @@ window.__ModuleLoader__.load({
       building: 'Running…',
       buildDone: 'Done',
       buildFailed: 'Failed',
+      buildCancelled: 'Cancelled',
+      buildStarting: 'Analyzing the workspace scope and starting a background build…',
+      cancelBuild: 'Cancel build',
+      cancelling: 'Cancelling…',
+      cancelHint: 'Stops the running build process; the existing graph is kept.',
+      logFileHint: 'The build runs in the background and writes graphify-out/.dsh-graphify-build.log; leave this page and come back to resume watching its progress and result.',
+      scopeTitle: 'Automatic scan scope',
+      scopeHint: 'The first build inventories the whole workspace: engineering rules skip models, backups, duplicate worktrees and other folders that do not need a graph; an AI reviews the ambiguous folders. The AI only sees a directory list (names, sizes, extensions) — never file contents. Without an API key, rules alone decide.',
+      scopeDisabled: 'Automatic scan scope is disabled (scope.enabled=false); the whole project will be built.',
+      scopeReanalyze: 'Re-analyze scope',
+      scopeReanalyzing: 'Analyzing…',
+      scopeAnalyzing: 'Analyzing workspace scope…',
+      scopeNoPlan: 'No scan scope analyzed yet; the next build analyzes it automatically, or click “Re-analyze scope”.',
+      scopeSummary: 'Indexing {included} folders ({files} files / {size}, {code} code files); skipping {skipped} folders ({skippedFiles} files / {skippedSize})',
+      scopeTotal: 'Workspace total: {files} files / {size}; {includedFiles} files in scope.',
+      scopeSkippedTitle: 'Skipped folders',
+      scopeWarnings: 'Notes',
+      scopeAiUsed: 'AI review: {model} ({seconds}s)',
+      scopeAiSummary: 'AI verdict: {summary}',
+      scopeAiNoKey: 'AI review skipped: no API key found; engineering rules decided.',
+      scopeAiDisabled: 'AI review disabled (scope.ai=false); engineering rules only.',
+      scopeAiFailed: 'AI review failed; fell back to engineering rules: {error}',
+      'scopeReason_bulk-assets': 'bulk assets / models (low code share)',
+      'scopeReason_backup-dir': 'backup directory',
+      'scopeReason_worktree-duplicate': 'duplicate worktree/checkout',
+      'scopeReason_hidden-dir': 'hidden configuration directory',
+      'scopeReason_deps-or-cache': 'dependency or cache directory',
+      'scopeReason_ai-exclude': 'excluded by AI review',
+      'scopeReason_ai-include': 'kept by AI review',
+      'scopeReason_default-include': 'in scope',
       buildEmptyLog: '(the CLI produced no output)',
       graphFile: 'Graph file',
       runtimeLabel: 'Runtime',
@@ -221,6 +281,16 @@ window.__ModuleLoader__.load({
 .gwb-btn-primary:hover{background:color-mix(in srgb,var(--gwb-brand) 20%,transparent);border-color:var(--gwb-brand)}
 .gwb-btn-ghost{border-color:transparent}
 .gwb-btn-ghost:hover{border-color:transparent;background:var(--gwb-surface2)}
+.gwb-btn-sm{min-height:26px;padding:0 10px;font-size:12px;line-height:18px;border-radius:13px}
+.gwb-log-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gwb-scope-summary{font-size:13px;color:var(--gwb-fg);margin-bottom:4px;line-height:1.6}
+.gwb-scope-details{margin-top:8px}
+.gwb-scope-details summary{cursor:pointer;font-size:12px;color:var(--gwb-fg2)}
+.gwb-scope-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto}
+.gwb-scope-item{display:flex;align-items:baseline;gap:10px;font-size:12px;padding:3px 6px;border-radius:8px;min-width:0}
+.gwb-scope-item:hover{background:var(--gwb-surface2)}
+.gwb-scope-warnings{margin-top:8px;font-size:12px;line-height:1.6;color:var(--gwb-warn);word-break:break-word}
+.gwb-scope-hint{margin-top:8px;font-size:12px;line-height:1.6}
 .gwb-path{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
 .gwb-select{height:36px;max-width:230px;min-width:0;border:.5px solid var(--gwb-border2);border-radius:12px;background:var(--gwb-bg);color:var(--gwb-fg);font:inherit;font-size:13px;padding:0 10px;outline:none}
 .gwb-select option{background:var(--gwb-bg);color:var(--gwb-fg)}
@@ -477,6 +547,12 @@ window.__ModuleLoader__.load({
       return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[index]}`;
     }
 
+    /** Thousands-separated integer count. */
+    function formatCount(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return '—';
+      return Math.round(value).toLocaleString('en-US');
+    }
+
     /** Percentage of a total, safe for a zero total. */
     function percentOf(value, total) {
       if (typeof value !== 'number' || !Number.isFinite(value) || total <= 0) return 0;
@@ -585,6 +661,10 @@ window.__ModuleLoader__.load({
       const reportAbortRef = React.useRef(null);
       const reportSeqRef = React.useRef(0);
       const statusAbortRef = React.useRef(null);
+      const scopeAbortRef = React.useRef(null);
+      const pollStateRef = React.useRef({ stopped: true, timer: null, controller: null, refreshed: false });
+      const [scope, setScope] = React.useState({ plan: null, loading: false, error: '', enabled: true });
+      const [cancelling, setCancelling] = React.useState(false);
 
       // Unmount cleanup: ignore late responses and abort in-flight reads.
       React.useEffect(() => {
@@ -601,6 +681,25 @@ window.__ModuleLoader__.load({
             reportAbortRef.current?.abort();
           } catch {
             // Already settled.
+          }
+          try {
+            scopeAbortRef.current?.abort();
+          } catch {
+            // Already settled.
+          }
+          // Stop watching a background job, but never cancel the job itself:
+          // the server keeps building and the page re-attaches on return.
+          const poll = pollStateRef.current;
+          if (poll) {
+            poll.stopped = true;
+            if (poll.timer) clearTimeout(poll.timer);
+            poll.timer = null;
+            try {
+              poll.controller?.abort();
+            } catch {
+              // Already settled.
+            }
+            poll.controller = null;
           }
         };
       }, []);
@@ -641,6 +740,153 @@ window.__ModuleLoader__.load({
       const refresh = React.useCallback(() => {
         setReloadTick((tick) => tick + 1);
       }, []);
+
+      // Stop watching the current job's poll loop (does NOT cancel the server job).
+      const stopPolling = React.useCallback(() => {
+        const st = pollStateRef.current;
+        if (!st) return;
+        st.stopped = true;
+        if (st.timer) {
+          clearTimeout(st.timer);
+          st.timer = null;
+        }
+        try {
+          st.controller?.abort();
+        } catch {
+          // Already settled.
+        }
+        st.controller = null;
+      }, []);
+
+      // Reflect one build-job snapshot in the local busy/log/scope state.
+      const applyJobView = React.useCallback(
+        (jobView) => {
+          if (!aliveRef.current || !jobView) return;
+          const active = jobView.status === 'analyzing' || jobView.status === 'running';
+          const phase = active
+            ? 'running'
+            : jobView.status === 'succeeded'
+              ? 'done'
+              : jobView.status === 'cancelled'
+                ? 'cancelled'
+                : 'failed';
+          const text =
+            typeof jobView.log === 'string' && jobView.log !== ''
+              ? jobView.log
+              : active
+                ? t('buildStarting')
+                : t('buildEmptyLog');
+          setLog({ text, phase });
+          if (jobView.plan) setScope((previous) => ({ ...previous, plan: jobView.plan, loading: false, error: '' }));
+          if (active) {
+            setBusy(jobView.mode || 'code');
+          } else {
+            setBusy('');
+            setCancelling(false);
+          }
+        },
+        [t],
+      );
+
+      // Poll the current job for this project; stops on terminal status and refreshes stats once.
+      const pollJob = React.useCallback(() => {
+        const st = pollStateRef.current;
+        if (!st || st.stopped || !aliveRef.current) return;
+        const current = st;
+        const query = `?path=${encodeURIComponent(projectPath)}`;
+        current.controller = new AbortController();
+        callApi(`/api/build/jobs/current${query}`, { signal: current.controller.signal })
+          .then((value) => {
+            if (!aliveRef.current || current.stopped) return;
+            const jobView = value?.job || null;
+            if (!jobView) {
+              current.stopped = true;
+              return;
+            }
+            applyJobView(jobView);
+            if (jobView.status === 'analyzing' || jobView.status === 'running') {
+              current.timer = setTimeout(pollJob, 800);
+            } else {
+              current.stopped = true;
+              if (!current.refreshed) {
+                current.refreshed = true;
+                refresh();
+              }
+            }
+          })
+          .catch((error) => {
+            if (!aliveRef.current || current.stopped) return;
+            if (error && error.name === 'AbortError') return;
+            current.timer = setTimeout(pollJob, 2000);
+          });
+      }, [projectPath, applyJobView, refresh]);
+
+      const scheduleJobPoll = React.useCallback(
+        (delay) => {
+          const st = pollStateRef.current;
+          if (!st) return;
+          st.stopped = false;
+          st.refreshed = false;
+          if (st.timer) clearTimeout(st.timer);
+          st.timer = setTimeout(pollJob, typeof delay === 'number' ? delay : 400);
+        },
+        [pollJob],
+      );
+
+      // Job + scope lifecycle: on mount or project switch, load the persisted scope
+      // plan and re-attach to a running (or last finished) background build.
+      React.useEffect(() => {
+        if (!booted) return undefined;
+        let cancelled = false;
+        stopPolling();
+        setBusy('');
+        setLog({ text: '', phase: '' });
+        setCancelling(false);
+        setScope({ plan: null, loading: true, error: '', enabled: true });
+        const st = { stopped: false, timer: null, controller: null, refreshed: false };
+        pollStateRef.current = st;
+        const query = projectPath !== '' ? `?path=${encodeURIComponent(projectPath)}` : '';
+        const scopeController = new AbortController();
+        scopeAbortRef.current = scopeController;
+        callApi(`/api/scope${query}`, { signal: scopeController.signal })
+          .then((value) => {
+            if (cancelled || !aliveRef.current || scopeController.signal.aborted) return;
+            setScope({ plan: value?.plan ?? null, loading: false, error: '', enabled: value?.enabled !== false });
+          })
+          .catch((error) => {
+            if (cancelled || !aliveRef.current || scopeController.signal.aborted) return;
+            if (error && error.name === 'AbortError') return;
+            setScope((previous) => ({ ...previous, loading: false, error: errorMessage(error) }));
+          });
+        callApi(`/api/build/jobs/current${query}`)
+          .then((value) => {
+            if (cancelled || !aliveRef.current || st.stopped) return;
+            const jobView = value?.job || null;
+            if (!jobView) {
+              st.stopped = true;
+              return;
+            }
+            applyJobView(jobView);
+            if (jobView.status === 'analyzing' || jobView.status === 'running') {
+              st.timer = setTimeout(pollJob, 800);
+            } else {
+              st.stopped = true;
+            }
+          })
+          .catch(() => {
+            // No persisted job (or route unavailable): keep the page usable.
+            st.stopped = true;
+          });
+        return () => {
+          cancelled = true;
+          stopPolling();
+          try {
+            scopeController.abort();
+          } catch {
+            // Already settled.
+          }
+        };
+      }, [booted, projectPath, stopPolling, applyJobView, pollJob]);
 
       // Status fetch: re-runs on project switch, explicit refresh, and after build/export.
       React.useEffect(() => {
@@ -720,17 +966,19 @@ window.__ModuleLoader__.load({
       };
 
       const switchProject = (next) => {
-        closeReport();
-        setLog({ text: '', phase: '' });
         if (next === projectPath) {
           refresh();
           return;
         }
+        closeReport();
+        stopPolling();
+        setLog({ text: '', phase: '' });
+        setBusy('');
+        setCancelling(false);
         setProjectPath(next);
       };
 
       const applyPath = () => {
-        if (busy !== '') return;
         const next = typeof inputPath === 'string' ? inputPath.trim() : '';
         if (next !== '') rememberPath(next);
         switchProject(next);
@@ -746,27 +994,64 @@ window.__ModuleLoader__.load({
 
       const runBuild = async (mode) => {
         if (busy !== '') return;
+        stopPolling();
         setBusy(mode);
-        setLog({ text: '', phase: 'running' });
+        setCancelling(false);
+        setLog({ text: t('buildStarting'), phase: 'running' });
         try {
-          const result = await callApi('/api/build', {
+          const result = await callApi('/api/build/jobs', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ path: projectPath, mode }),
           });
           if (!aliveRef.current) return;
-          const ok = result?.ok === true;
-          setLog({
-            text: typeof result?.text === 'string' && result.text !== '' ? result.text : t('buildEmptyLog'),
-            phase: ok ? 'done' : 'failed',
-          });
-          closeReport();
-          refresh();
+          const jobView = result?.job || null;
+          if (!jobView) throw apiError(t('buildFailed'), '');
+          applyJobView(jobView);
+          scheduleJobPoll(400);
         } catch (error) {
           if (!aliveRef.current) return;
+          setBusy('');
           setLog({ text: errorMessage(error), phase: 'failed' });
-        } finally {
-          if (aliveRef.current) setBusy('');
+        }
+      };
+
+      const cancelBuild = async () => {
+        if (busy === '' || cancelling) return;
+        setCancelling(true);
+        try {
+          const result = await callApi('/api/build/jobs/cancel', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ path: projectPath }),
+          });
+          if (!aliveRef.current) return;
+          if (result?.job) applyJobView(result.job);
+          scheduleJobPoll(300);
+        } catch (error) {
+          if (!aliveRef.current) return;
+          setCancelling(false);
+          setLog((previous) => ({
+            text: `${previous.text ? `${previous.text}\n` : ''}${errorMessage(error)}`,
+            phase: previous.phase || 'failed',
+          }));
+        }
+      };
+
+      const reanalyzeScope = async () => {
+        if (scope.loading || busy !== '') return;
+        setScope((previous) => ({ ...previous, loading: true, error: '' }));
+        try {
+          const value = await callApi('/api/scope/plan', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ path: projectPath }),
+          });
+          if (!aliveRef.current) return;
+          setScope((previous) => ({ plan: value?.plan ?? null, loading: false, error: '', enabled: previous.enabled !== false }));
+        } catch (error) {
+          if (!aliveRef.current) return;
+          setScope((previous) => ({ ...previous, loading: false, error: errorMessage(error) }));
         }
       };
 
@@ -1221,13 +1506,19 @@ window.__ModuleLoader__.load({
           : null;
 
       const logPhaseClass =
-        log.phase === 'failed'
+        log.phase === 'failed' || log.phase === 'cancelled'
           ? 'gwb-phase gwb-phase-failed'
           : log.phase === 'done'
             ? 'gwb-phase gwb-phase-done'
             : 'gwb-phase gwb-phase-running';
       const logPhaseLabel =
-        log.phase === 'failed' ? t('buildFailed') : log.phase === 'done' ? t('buildDone') : t('building');
+        log.phase === 'failed'
+          ? t('buildFailed')
+          : log.phase === 'cancelled'
+            ? t('buildCancelled')
+            : log.phase === 'done'
+              ? t('buildDone')
+              : t('building');
       const buildLog =
         log.text !== '' || log.phase === 'running'
           ? h(
@@ -1237,13 +1528,155 @@ window.__ModuleLoader__.load({
                 'div',
                 { className: 'gwb-card-head' },
                 h('h2', null, t('logTitle')),
-                h('span', { className: logPhaseClass }, logPhaseLabel),
+                h(
+                  'div',
+                  { className: 'gwb-log-actions' },
+                  h('span', { className: logPhaseClass }, logPhaseLabel),
+                  busy !== ''
+                    ? h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'gwb-btn gwb-btn-ghost gwb-btn-sm',
+                          onClick: cancelBuild,
+                          disabled: cancelling,
+                          title: t('cancelHint'),
+                        },
+                        cancelling ? t('cancelling') : t('cancelBuild'),
+                      )
+                    : null,
+                ),
               ),
               h(
                 'pre',
                 { tabIndex: 0, 'aria-label': t('logTitle'), 'aria-live': 'polite', 'aria-busy': log.phase === 'running' ? 'true' : undefined },
                 log.text !== '' ? log.text : t('building'),
               ),
+              h('div', { className: 'gwb-muted', style: { marginTop: '8px' } }, t('logFileHint')),
+            )
+          : null;
+
+      const scopePlan = scope.plan !== null && typeof scope.plan === 'object' ? scope.plan : null;
+      const scopeSkipped = scopePlan && Array.isArray(scopePlan.excluded) ? scopePlan.excluded : [];
+      const reasonLabel = (reason) => {
+        const key = `scopeReason_${String(reason || '')}`;
+        const label = t(key);
+        return label !== key ? label : String(reason || '');
+      };
+      let scopeAiLine = '';
+      if (scopePlan) {
+        const ai = scopePlan.ai !== null && typeof scopePlan.ai === 'object' ? scopePlan.ai : {};
+        if (ai.used === true) {
+          const seconds = typeof ai.durationMs === 'number' ? (ai.durationMs / 1000).toFixed(1) : '?';
+          scopeAiLine = t('scopeAiUsed', { model: ai.model || 'AI', seconds });
+          if (typeof ai.rationale === 'string' && ai.rationale !== '') {
+            scopeAiLine += ` · ${t('scopeAiSummary', { summary: ai.rationale })}`;
+          }
+        } else if (typeof ai.error === 'string' && ai.error !== '') {
+          scopeAiLine = t('scopeAiFailed', { error: ai.error });
+        } else if (ai.enabled === false || ai.skippedReason === 'disabled') {
+          scopeAiLine = t('scopeAiDisabled');
+        } else if (ai.skippedReason === 'no-api-key') {
+          scopeAiLine = t('scopeAiNoKey');
+        }
+      }
+      const scopeCard =
+        state.phase === 'ready'
+          ? h(
+              'div',
+              { className: 'gwb-card gwb-scope' },
+              h(
+                'div',
+                { className: 'gwb-card-head' },
+                h('h2', null, t('scopeTitle')),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'gwb-btn gwb-btn-ghost gwb-btn-sm',
+                    onClick: reanalyzeScope,
+                    disabled: scope.loading || busy !== '' || scope.enabled === false,
+                    title: t('scopeHint'),
+                  },
+                  scope.loading ? t('scopeReanalyzing') : t('scopeReanalyze'),
+                ),
+              ),
+              scope.error !== ''
+                ? h('div', { className: 'gwb-notice gwb-notice-warn', role: 'status' }, h('div', null, scope.error))
+                : null,
+              scope.enabled === false ? h('p', { className: 'gwb-muted' }, t('scopeDisabled')) : null,
+              scope.loading && scopePlan === null
+                ? h(
+                    'div',
+                    { className: 'gwb-loading', role: 'status' },
+                    h('span', { className: 'gwb-spinner', 'aria-hidden': true }),
+                    t('scopeAnalyzing'),
+                  )
+                : null,
+              scopePlan !== null
+                ? h(
+                    'div',
+                    { className: 'gwb-scope-body' },
+                    h(
+                      'div',
+                      { className: 'gwb-scope-summary' },
+                      t('scopeSummary', {
+                        included: Array.isArray(scopePlan.included) ? scopePlan.included.length : 0,
+                        files: formatCount(scopePlan.estimated?.includedFiles ?? 0),
+                        size: formatBytes(scopePlan.estimated?.includedBytes ?? 0),
+                        code: formatCount(scopePlan.estimated?.includedCodeFiles ?? 0),
+                        skipped: scopeSkipped.length,
+                        skippedFiles: formatCount(scopePlan.estimated?.excludedFiles ?? 0),
+                        skippedSize: formatBytes(scopePlan.estimated?.excludedBytes ?? 0),
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'gwb-muted' },
+                      t('scopeTotal', {
+                        files: formatCount(scopePlan.totals?.files ?? 0),
+                        size: formatBytes(scopePlan.totals?.bytes ?? 0),
+                        includedFiles: formatCount(scopePlan.estimated?.includedFiles ?? 0),
+                      }),
+                    ),
+                    scopeAiLine !== '' ? h('div', { className: 'gwb-muted' }, scopeAiLine) : null,
+                    scopeSkipped.length > 0
+                      ? h(
+                          'details',
+                          { className: 'gwb-scope-details' },
+                          h('summary', null, `${t('scopeSkippedTitle')} (${scopeSkipped.length})`),
+                          h(
+                            'ul',
+                            { className: 'gwb-scope-list' },
+                            ...scopeSkipped.map((item, index) =>
+                              h(
+                                'li',
+                                { key: `${item.path}-${index}`, className: 'gwb-scope-item', title: typeof item.detail === 'string' ? item.detail : '' },
+                                h('span', { className: 'gwb-name' }, `${item.path}/`),
+                                h(
+                                  'span',
+                                  { className: 'gwb-meta' },
+                                  `${reasonLabel(item.reason)} · ${formatCount(item.files)} · ${formatBytes(item.bytes)}`,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : null,
+                    Array.isArray(scopePlan.warnings) && scopePlan.warnings.length > 0
+                      ? h(
+                          'div',
+                          { className: 'gwb-scope-warnings' },
+                          ...scopePlan.warnings.map((warningText, index) =>
+                            h('div', { key: `scope-warning-${index}` }, `⚠ ${warningText}`),
+                          ),
+                        )
+                      : null,
+                    h('div', { className: 'gwb-muted gwb-scope-hint' }, t('scopeHint')),
+                  )
+                : !scope.loading && scope.enabled !== false
+                  ? h('p', { className: 'gwb-muted' }, t('scopeNoPlan'))
+                  : null,
             )
           : null;
 
@@ -1270,6 +1703,7 @@ window.__ModuleLoader__.load({
             cliNotice,
             errorNotice,
             graphErrorNotice,
+            scopeCard,
             loading,
             metrics,
             emptyState,

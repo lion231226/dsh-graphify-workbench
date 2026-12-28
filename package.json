@@ -1,6 +1,6 @@
 {
   "name": "dsh-graphify-workbench",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Graphify knowledge-graph workbench for DeepSeek Harness: native tools, /graphify command, Web workbench, guardrails and an adapted Graphify skill over the local graphify engine.",
   "keywords": [
     "deepseek",

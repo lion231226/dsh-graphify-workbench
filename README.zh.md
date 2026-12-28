@@ -16,6 +16,8 @@
   - `graphify_call` / `graphify_capabilities` / 资源类工具（`graphify_project_resource`、`graphify_resource`）。
 - **`/graphify` 命令**：`status`、`build [code|update|full]`、`update`、`export`、`query`、`path`、`explain`、`affected`、`lookup`、`adv` 等由 Host 直接执行，不进模型回合。`build` / `build code` 是本地 AST（与页面按钮同为 `graphify update` 路径）；`full` / `build full` 做语义抽取；`build --code-only` 走 extract 的纯代码扫描，且**不**建立全量新鲜度基线。
 - **Web 工作台**：侧栏 **Graphify** 页面，含统计、置信度构成、god nodes、社区 Top、`GRAPH_REPORT.md` 预览、原版交互 `graph.html`、构建/增量更新/全面抽取/导出按钮与日志。自包含 React，跟随 DSH 主题 token。图谱过期时页面会内联解释原因（例如索引后非代码文件有变更，代码增量更新无法刷新，需要运行“全面抽取”重建基线）。
+- **工作区整体构建（不用手工挑子目录）**：页面“开始构建/全面抽取”会先对所选工作区做一次轻量全量盘点（只读目录元数据），工程规则自动跳过模型/大体积资源、备份、重复工作树、隐藏配置目录与依赖缓存；拿不准的目录交给 AI 复核。跳过决定写入工作区根目录 `.graphifyignore` 的**托管块**（保留用户已有内容），由 Graphify 的 `update` / `extract` 直接执行。因此一个工作区就是一个构建目标，`_tools`、`_backups`、`_wt-*` 这类型目录不会拖慢或污染图谱。
+- **后台构建任务**：页面构建不再绑定一次 HTTP 请求——服务端以任务运行、实时落盘到 `<项目>/graphify-out/.dsh-graphify-build.log` 并暴露当前任务；切到别的会话/页面再回来会自动续看进度与结果，支持**显式取消构建**，长任务不再被 3 分钟/15 分钟硬超时杀掉。最近一次任务快照保存在 `graphify-out/.dsh-graphify-job.json`，DSH 重启后仍可查看上次日志（运行中的任务会标为 interrupted）。
 - **Always-on 引导**：只有会话项目存在图谱时才渲染的 prompt 段，加上工具前置守卫：
   - `soft`（默认）：不拦截，按会话限额注入“先查图再读源”的提醒；
   - `strict`：每会话首次源码读取/搜索直接拒绝并重定向到图工具，之后放行。
@@ -37,7 +39,7 @@
 
 1. 安装 Graphify 引擎：`uv tool install "graphifyy[mcp]==0.9.133"`。
 2. 安装本插件（Release tarball 或 `github:lion231226/dsh-graphify-workbench`）：
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"`。
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz"`。
 3. 在会话里运行 `/graphify build code`，或打开 DSH 侧栏 **Graphify** 点 **开始构建**。图谱写入项目的 `graphify-out/`。
 
 ## 安装
@@ -45,7 +47,7 @@
 **DSH Desktop / `dsh web` 插件管理**
 
 1. 插件 → 安装插件 → 填入 GitHub Release tarball 或仓库源：
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz`
    - 或 `github:lion231226/dsh-graphify-workbench`
 2. 若不开 `autoProvision: true`，先安装上面的 Graphify 引擎。
 3. 重启/重载 DSH；对 Agent 说 `graphify_status`，或打开侧栏 **Graphify**。
@@ -53,7 +55,7 @@
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.0/dsh-graphify-workbench-0.2.0.tgz"
 ```
 
 首次使用：让 Agent“给这个项目建图”，或跑 `/graphify build code`，或打开侧栏 **Graphify** 点 **开始构建**。
@@ -73,6 +75,9 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 | `freshness.mode` | `warn` | `off` / `warn` / `auto`（查询前做增量更新） |
 | `freshness.updateTimeoutMs` | `120000` | 合并自动更新的超时 |
 | `autoIndex.mode` | `off` | `watch` 编辑后自动更新（需已有图）；`debounceMs` 20000，`minIntervalMs` 180000 |
+| `scope.enabled` | `true` | 构建前自动盘点工作区、跳过无需建图目录，并维护 `.graphifyignore` 托管块 |
+| `scope.ai` | `true` | 允许 AI 复核拿不准的目录；优先使用 DSH 宿主当前模型，无宿主模型时用下面的 API key 端点 |
+| `scope.aiModel` / `scope.aiBaseUrl` / `scope.aiApiKeyEnv` / `scope.aiTimeoutMs` | `deepseek-chat` / — / `DEEPSEEK_API_KEY` / `20000` | AI 复盘的回退 HTTP 端点与模型（仅当宿主模型不可用时使用；`aiBaseUrl` 默认 `DEEPSEEK_BASE_URL` 或 `https://api.deepseek.com`） |
 | `web.enabled` | `true` | 注册工作台 API / 路由 |
 | `autoProvision` | `false` | 运行时缺失且有 uv 时自动安装一次固定版本的 `graphifyy[mcp]` |
 | `graphifyVersion` | `0.9.133` | uv fallback / 自动安装的固定版本 |
@@ -92,6 +97,9 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 - **建图**：`/graphify build code`（或 `/graphify update`，或页面的 **开始构建** / **构建索引** 按钮）是本地 AST；`/graphify full` 走无头语义抽取（需要后端 key）。没有 key 时加载 `graphify` 技能，让 Agent 用 DSH 子代理驱动抽取。
 - **导出**：`graphify_export` 支持全部 8 种格式：`html`、`svg`、`graphml`、`obsidian`、`wiki`、`callflow-html`、`neo4j`、`falkordb`；`/graphify export <format>` 走同一实现。页面下拉提供 `wiki`、`html`、`svg`、`graphml`、`obsidian`。（`neo4j`/`falkordb` 只写 `cypher.txt`，远端推送被有意禁止。）
 - **页面**：侧栏 Graphify → 选/填已注册工作区路径 → 查看或构建。
+- **大工作区的推荐用法**：工作区直接选整个工作区根目录即可（或任意子目录，按需选择）。首次点“开始构建”，页面先显示自动扫描范围（哪些目录被跳过、为什么；AI 复核结论），随后在后台建图；切走再回来会继续显示进度。代码构建完成后，后续“增量更新”只重抽变更文件。`全面抽取` 会额外对纳入范围的文档/图片调用语义模型，仍可能很耗时/计费，建议先看范围卡里的文档/图片数量。
+- **AI 复盘看什么**：只发送目录清单（名称、文件数/大小、代码/文档/图片占比、构建标记、少量示例文件名），**不发送文件内容、不发送绝对路径**；`ai` 关闭、宿主无模型且无 key、或调用失败时自动回退到工程规则，并在日志/范围卡中说明原因。
+- **自动范围的安全阀**：`scope.enabled: false` 可完全关闭自动范围（恢复“整个目录照单全收”）；手动点“重新分析范围”会重新盘点并更新 `.graphifyignore` 托管块；它只改动 `.graphifyignore` 中 `# >>> dsh-graphify-workbench auto scope (managed) >>> … <<<` 之间的内容，其余用户规则逐字节保留。
 
 ## 界面截图
 
@@ -105,7 +113,9 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 
 ## 安全与限制
 
-- 插件本身不修改源码；构建、增量更新与导出产物写在 `<项目>/graphify-out/`。少数显式 `graphify_advanced` 动作按设计会写到别处：`add-url` 会抓取 URL 并把内容写到项目的 `raw/`（或项目内指定的 `dir`）；`tree --output`、`reflect --out`、`merge-graphs --out`、`save-result --memory-dir`、`export obsidian --dir`、`export callflow-html --output` 只写你传入且经校验位于项目内的路径；`hook-install`/`hook-uninstall` 改项目 `.git/hooks`；`global-*` 与 `provider-*` 写 Graphify 自己的全局配置/缓存在 `~/.graphify`；`clone-repo` 写到项目内 `out`，省略 `out` 时用 `~/.graphify/repos` 缓存。`autoProvision: true` 还会执行 `uv tool install` 写入 uv 工具目录。`provider-add` 只保存 provider 的 `base_url`、模型和**环境变量名**，不保存 API key。
+- 插件不修改源码；构建、增量更新与导出产物写在 `<项目>/graphify-out/`；自动范围只维护工作区根目录 `.graphifyignore` 的托管块（可删除该块或设 `scope.enabled: false` 关闭；该文件不影响源码与 git 跟踪，除非你自行提交）。少数显式 `graphify_advanced` 动作按设计会写到别处：`add-url` 会抓取 URL 并把内容写到项目的 `raw/`（或项目内指定的 `dir`）；`tree --output`、`reflect --out`、`merge-graphs --out`、`save-result --memory-dir`、`export obsidian --dir`、`export callflow-html --output` 只写你传入且经校验位于项目内的路径；`hook-install`/`hook-uninstall` 改项目 `.git/hooks`；`global-*` 与 `provider-*` 写 Graphify 自己的全局配置/缓存在 `~/.graphify`；`clone-repo` 写到项目内 `out`，省略 `out` 时用 `~/.graphify/repos` 缓存。`autoProvision: true` 还会执行 `uv tool install` 写入 uv 工具目录。`provider-add` 只保存 provider 的 `base_url`、模型和**环境变量名**，不保存 API key。
+- 自动范围 AI 复盘只向 DSH 宿主模型（或回退的 OpenAI 兼容端点）发送目录元数据（目录名、计数、大小、标记、示例文件名），不发送文件内容和绝对路径；`full` 语义抽取仍会将选中文档/图片内容发给所配置的 Graphify LLM 后端。
+- 后台构建进程在插件卸载/宿主退出时会被中止；任务日志与快照保存在项目 `graphify-out/` 下，重启后运行中的任务显示为 interrupted。
 - 默认模型工具只能访问会话工作区（`allowExternalProjects: true` 可放开）。`graphify_export`/`graphify_advanced` 的项目内路径参数会做包含校验（含符号链接感知），`clone-repo` 默认缓存目录除外。
 - Web 路由接受已注册工作区根及其内部目录，以及配置的 `cwd`；`process.cwd()` 仅在既无已注册工作区、也无 `config.cwd` 时作为回退根。读取限于固定的 `graphify-out` 产物并有大小上限；构建/导出只写被访问项目的 `graphify-out/`。由于已注册工作区的子目录可被寻址，请尽量使用范围较窄的工作区以获得最小权限。
 - 语义抽取（`full`，或技能模式下的 docs/PDF/图片）会把选中文档内容发给所配置的 LLM 后端；代码抽取完全本地。`add-url` 会对你给出的 URL 发起出站 HTTP(S) 请求（包括你传入的 localhost/内网地址）；`provider-add` + `graphify_build full --backend <name>` 可以把内容发到该 provider 配置的 `base_url`，并使用其环境变量里的 key——请显式、谨慎地调用这些动作。
@@ -119,7 +129,7 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 | --- | --- |
 | DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code` |
 | graphifyy 0.9.133 | 代码建图 / 增量更新、Wiki 导出、`graph.html` 产物、经 DSH 工具调用 `graphify_export` 与 `graphify_lookup` |
-| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（365 个测试：360 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
+| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（392 个测试：387 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
 | 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、CSP sandbox 下的交互图、使用真实 key 的 LLM `full` 抽取 |
 
 ## 开发

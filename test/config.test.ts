@@ -19,6 +19,11 @@ describe('Configuration Validation', () => {
     assert.deepEqual(config.autoIndex, { mode: 'off', debounceMs: 20000, minIntervalMs: 180000 })
     assert.deepEqual(config.web, { enabled: true })
     assert.equal(config.autoProvision, false)
+    assert.equal(config.scope.enabled, true)
+    assert.equal(config.scope.ai, true)
+    assert.equal(config.scope.aiModel, 'deepseek-chat')
+    assert.equal(config.scope.aiApiKeyEnv, 'DEEPSEEK_API_KEY')
+    assert.equal(config.scope.aiTimeoutMs, 20000)
   })
 
   it('fills nested defaults for partially specified new sections', () => {
@@ -89,6 +94,36 @@ describe('Configuration Validation', () => {
     const config = Config({})
     ;(config as { toolMode: unknown }).toolMode = 'medium'
     assert.throws(() => validateConfig(config), /toolMode must be 'compact' or 'full'/)
+  })
+
+  it('validates scope settings', () => {
+    const defaults = Config({})
+    assert.equal(defaults.scope.enabled, true)
+    const partial = Config({ scope: { ai: false } })
+    assert.equal(partial.scope.ai, false)
+    assert.equal(partial.scope.enabled, true)
+    assert.equal(partial.scope.aiModel, 'deepseek-chat')
+
+    const badEnabled = Config({})
+    ;(badEnabled.scope as { enabled: unknown }).enabled = 'yes'
+    assert.throws(() => validateConfig(badEnabled), /scope\.enabled must be a boolean/)
+
+    const badAi = Config({})
+    ;(badAi.scope as { ai: unknown }).ai = 1
+    assert.throws(() => validateConfig(badAi), /scope\.ai must be a boolean/)
+
+    const emptyModel = Config({ scope: { aiModel: '   ' } })
+    assert.throws(() => validateConfig(emptyModel), /scope\.aiModel must be a non-empty string/)
+
+    const badBaseUrl = Config({ scope: { aiBaseUrl: '' } })
+    assert.throws(() => validateConfig(badBaseUrl), /scope\.aiBaseUrl must be a non-empty string/)
+
+    const emptyEnv = Config({})
+    ;(emptyEnv.scope as { aiApiKeyEnv: unknown }).aiApiKeyEnv = ''
+    assert.throws(() => validateConfig(emptyEnv), /scope\.aiApiKeyEnv must be a non-empty string/)
+
+    const badTimeout = Config({ scope: { aiTimeoutMs: 0 } })
+    assert.throws(() => validateConfig(badTimeout), /scope\.aiTimeoutMs must be a positive number/)
   })
 
   it('rejects invalid freshness.mode', () => {

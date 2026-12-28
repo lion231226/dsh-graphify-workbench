@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Graphify 知识图谱工作台",
-    "description": "为 DeepSeek Harness 增加 Graphify 知识图谱工作台：侧栏页面展示节点、边、社区与置信度统计、上帝节点、社区 Top、GRAPH_REPORT.md 预览和生成的 graph.html。页面可执行构建索引（本地 AST 解析，不需要 LLM Key）、增量更新、全面抽取（需要 LLM 后端与 API Key），以及导出 Wiki、HTML、SVG、GraphML 或 Obsidian 产物。建图与导出由已安装的 graphify CLI 完成；页面只允许打开已注册工作区及其子目录、配置的 cwd（两者都没有时回退到当前工作目录）。"
+    "description": "为 DeepSeek Harness 增加 Graphify 知识图谱工作台：侧栏页面展示节点、边、社区与置信度统计、上帝节点、社区 Top、GRAPH_REPORT.md 预览和生成的 graph.html。页面可执行构建索引（本地 AST 解析，不需要 LLM Key）、增量更新、全面抽取（需要 LLM 后端与 API Key），以及导出 Wiki、HTML、SVG、GraphML 或 Obsidian 产物。构建在后台任务中运行并落盘日志，离开页面再回来可续看进度，也可以显式取消。构建前会自动盘点整个工作区，用工程规则跳过模型/大体积资源、备份、重复工作树等无需建图的目录，并可让已配置的 DSH 模型（或 API Key 端点）复核拿不准的目录，结果维护在 .graphifyignore 的托管块中。建图与导出由已安装的 graphify CLI 完成；页面只允许打开已注册工作区及其子目录、配置的 cwd（两者都没有时回退到当前工作目录）。"
   }
 }

@@ -6,6 +6,8 @@ export interface CliOpRequest {
     signal?: AbortSignal;
     timeoutMs?: number;
     env?: Record<string, string>;
+    /** Optional streaming callback invoked as stdout/stderr chunks arrive. */
+    onOutput?: (chunk: string) => void;
 }
 export interface CliOpResult {
     ok: boolean;
@@ -19,6 +21,8 @@ export interface BuildRequest {
     signal?: AbortSignal;
     /** Optional override for the child-process timeout; defaults by mode. */
     timeoutMs?: number;
+    /** Optional streaming callback invoked as CLI output arrives. */
+    onOutput?: (chunk: string) => void;
 }
 /** Pinned Graphify CLI version used for uv fallback and remediation text (frozen contract: 0.9.133). */
 export declare const PINNED_GRAPHIFY_VERSION = "0.9.133";

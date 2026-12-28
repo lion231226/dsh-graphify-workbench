@@ -2,6 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Context } from '@deepseek-ai/cordis';
 import type { Config } from './config.ts';
 import type { ProjectResolver } from './project-resolver.ts';
+import { BuildJobManager } from './build-jobs.ts';
+import { type ScopePlan, type ScopePlanOptions } from './scope.ts';
+import { type HostLlmText } from './host-llm.ts';
 /** Build/export operations; defaults to the real CLI operations from `cli-ops.ts`. */
 export interface WebRoutesOps {
     build?: (config: Config, request: {
@@ -33,6 +36,17 @@ export interface WebRoutesDeps {
     };
     /** Optional test seam for the CLI operations; production omits it and uses cli-ops.ts directly. */
     ops?: WebRoutesOps;
+    /** Optional background job manager (production creates one at registration; tests may inject). */
+    jobs?: BuildJobManager;
+    /** Optional test seams for automatic workspace scope analysis. */
+    scopeOps?: {
+        plan?: (root: string, options?: ScopePlanOptions) => Promise<ScopePlan>;
+        apply?: (root: string, plan: ScopePlan) => Promise<{
+            changed: boolean;
+        }>;
+    };
+    /** Optional DSH host model adapter for AI scope review (production sets it lazily from ctx). */
+    hostLlm?: HostLlmText;
 }
 /** Prefix under which every route of this plugin is mounted. */
 export declare const WEB_ROUTE_PREFIX = "/graphify-workbench";

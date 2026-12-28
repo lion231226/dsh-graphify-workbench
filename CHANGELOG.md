@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.0] - 2026-12-28
+
+### Added
+
+- **Whole-workspace automatic scan scope (rules + AI review).** Before a page build, a metadata-only inventory covers the entire selected workspace (no file contents read). Deterministic rules automatically skip `bulk-assets` (models / huge low-code directories), `backup-dir`, `worktree-duplicate` (git worktrees and `_wt-*` copies), `hidden-dir` and dependency/cache directories that Graphify always ignores. Ambiguous top-level directories are reviewed by an optional AI planner, which prefers the DSH host's own configured model (`ctx.llm`, no separate key) and falls back to an OpenAI-compatible endpoint from config/env when no host model is available. Only directory metadata (names, counts, sizes, markers, sample filenames) is sent — never contents or absolute paths. Failures/no-key/invalid output fall back to engineering rules and say so in the log and scope card.
+- **Managed `.graphifyignore` block.** The plan is applied by writing/replacing a marked block in `<workspace>/.graphifyignore` (`# >>> dsh-graphify-workbench auto scope (managed) >>> … <<<`), preserving all user-authored rules byte-for-byte. Graphify's own `update` and `extract` enforce it, so one workspace is one build target and the user never has to pick subfolders one by one. Plan + signature are cached in `graphify-out/.dsh-graphify-scope.json`; `scope.enabled: false` opts out; "Re-analyze scope" reruns the planner.
+- **Background build jobs with persisted logs and re-attach.** New routes: `POST /api/build/jobs`, `GET /api/build/jobs/current`, `POST /api/build/jobs/cancel`, `GET /api/scope`, `POST /api/scope/plan`. CLI output streams to `graphify-out/.dsh-graphify-build.log`; the job snapshot persists to `graphify-out/.dsh-graphify-job.json`; page builds run with no artificial 3/15-minute timeout and are aborted only on explicit cancel or plugin disposal. Leaving the page/session and returning re-attaches to the running job and live log; a Cancel build button stops it explicitly. A job caught mid-run across a DSH restart is reported as interrupted.
+- **Workbench UI**: new automatic scan-scope card (included/skipped stats, skipped directories with reason labels, AI verdict/rationale/fallback reason, warnings, Re-analyze scope button), background-job re-attach on mount/project switch, cancel button, persisted-log hint, and a `cancelled` log phase.
+- **Config**: new `scope` section — `enabled` (default true), `ai` (default true), `aiModel` (`deepseek-chat`), `aiBaseUrl` (optional), `aiApiKeyEnv` (`DEEPSEEK_API_KEY`), `aiTimeoutMs` (`20000`).
+
+### Changed
+
+- `runGraphifyBuild` accepts `onOutput` (streaming callback) and `timeoutMs: 0` (no timeout) for background jobs; the legacy synchronous `POST /api/build` and tool paths remain for compatibility.
+- The existing page build flow now uses background jobs; page builds no longer fail/lose their state when the page unmounts or the HTTP connection closes.
+- `graphify_status`/version fallback updated to `0.2.0`.
+
+### Tests
+
+- 392 tests (387 pass, 5 env-gated real-CLI skipped, 0 fail): new `test/scope.test.ts` (10), `test/build-jobs.test.ts` (7), `test/host-llm.test.ts` (5), plus new scope/job route tests and scope config validation.
+
 ## [0.1.1] - 2026-12-28
 
 ### Fixed

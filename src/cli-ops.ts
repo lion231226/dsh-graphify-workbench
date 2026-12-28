@@ -79,6 +79,8 @@ export interface CliOpRequest {
   signal?: AbortSignal
   timeoutMs?: number
   env?: Record<string, string>
+  /** Optional streaming callback invoked as stdout/stderr chunks arrive. */
+  onOutput?: (chunk: string) => void
 }
 
 export interface CliOpResult {
@@ -94,6 +96,8 @@ export interface BuildRequest {
   signal?: AbortSignal
   /** Optional override for the child-process timeout; defaults by mode. */
   timeoutMs?: number
+  /** Optional streaming callback invoked as CLI output arrives. */
+  onOutput?: (chunk: string) => void
 }
 
 /** Pinned Graphify CLI version used for uv fallback and remediation text (frozen contract: 0.9.133). */
@@ -2112,10 +2116,16 @@ interface ProcessOutcome {
 function runProcess(
   command: string,
   args: string[],
-  options: { cwd: string; env: NodeJS.ProcessEnv; timeoutMs: number; signal?: AbortSignal }
+  options: {
+    cwd: string
+    env: NodeJS.ProcessEnv
+    timeoutMs: number
+    signal?: AbortSignal
+    onOutput?: (chunk: string) => void
+  }
 ): Promise<ProcessOutcome> {
   return new Promise((resolve) => {
-    const { cwd, env, timeoutMs, signal } = options
+    const { cwd, env, timeoutMs, signal, onOutput } = options
     if (signal?.aborted) {
       resolve({ exitCode: null, signal: null, stdout: '', stderr: '', timedOut: false, aborted: true })
       return
@@ -2167,11 +2177,21 @@ function runProcess(
     }
     const onAbort = () => forceStop('abort')
 
+    const forward = (chunk: Buffer | string) => {
+      if (typeof onOutput !== 'function') return
+      try {
+        onOutput(typeof chunk === 'string' ? chunk : chunk.toString('utf8'))
+      } catch {
+        // A streaming consumer must never break child-process handling.
+      }
+    }
     child.stdout?.on('data', (chunk: Buffer) => {
       stdout = appendBounded(stdout, chunk)
+      forward(chunk)
     })
     child.stderr?.on('data', (chunk: Buffer) => {
       stderr = appendBounded(stderr, chunk)
+      forward(chunk)
     })
     child.once('error', (error) => {
       finish({ exitCode: null, signal: null, stdout, stderr, timedOut, aborted, spawnError: error })
@@ -2298,6 +2318,7 @@ export async function runGraphifyCli(config: Config, request: CliOpRequest): Pro
         env: { ...process.env, ...extraEnv },
         timeoutMs,
         signal,
+        onOutput: request?.onOutput,
       })
       const output = composeStreams(outcome.stdout, outcome.stderr)
 
@@ -2357,13 +2378,19 @@ export async function runGraphifyBuild(config: Config, request: BuildRequest): P
 
     const operationArgs = mode === 'full' ? ['extract', projectRoot, ...flags.tokens] : ['update', projectRoot, ...flags.tokens]
     const baseTimeout = positiveNumber(config?.timeoutMs, DEFAULT_CLI_TIMEOUT_MS)
-    const timeoutMs = positiveNumber(request?.timeoutMs, Math.max(baseTimeout, mode === 'full' ? FULL_TIMEOUT_MS : UPDATE_TIMEOUT_MS))
+    // `timeoutMs: 0` explicitly disables the timeout (used by background jobs;
+    // the user cancels those explicitly instead of losing a long workspace build).
+    const timeoutMs =
+      request?.timeoutMs === 0
+        ? 0
+        : positiveNumber(request?.timeoutMs, Math.max(baseTimeout, mode === 'full' ? FULL_TIMEOUT_MS : UPDATE_TIMEOUT_MS))
     const result = await runGraphifyCli(config, {
       operation: mode === 'full' ? 'extract' : 'update',
       args: operationArgs,
       cwd: projectRoot,
       signal: request?.signal,
       timeoutMs,
+      onOutput: request?.onOutput,
     })
     if (result.ok) recordBuildFreshness(projectRoot, mode, flags.tokens)
     if (!result.ok && mode === 'full' && looksLikeMissingLlmKey(result.text)) {

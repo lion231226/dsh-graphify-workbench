@@ -128,6 +128,31 @@ export interface Config {
      * background at plugin mount. Defaults to false.
      */
     autoProvision: boolean;
+    /**
+     * Automatic workspace scan scoping for builds.
+     *
+     * Before a page/tool build, a cheap metadata-only inventory covers the whole
+     * workspace. Engineering rules skip obvious bulk assets, backups, duplicate
+     * worktrees, caches and hidden config directories; the skipped patterns are
+     * maintained in a managed block of `<root>/.graphifyignore`. When `ai` is
+     * enabled and an LLM key is available, a small model call reviews the
+     * remaining ambiguous directories (names/sizes/sample filenames only — never
+     * file contents) and decides which belong in this workspace's graph.
+     */
+    scope: {
+        /** Enable automatic scope analysis + managed `.graphifyignore` block. Default true. */
+        enabled: boolean;
+        /** Let an LLM review ambiguous directories when a key is available. Default true. */
+        ai: boolean;
+        /** Chat model used by the scope planner (default `deepseek-chat`). */
+        aiModel: string;
+        /** Optional OpenAI-compatible base URL; defaults to DEEPSEEK_BASE_URL or DeepSeek's endpoint. */
+        aiBaseUrl?: string;
+        /** Environment variable holding the planner API key (default `DEEPSEEK_API_KEY`). */
+        aiApiKeyEnv: string;
+        /** Timeout in milliseconds for the planner call (default 20000). */
+        aiTimeoutMs: number;
+    };
 }
 export declare const Config: Schema<Config>;
 /**

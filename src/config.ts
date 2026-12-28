@@ -147,6 +147,32 @@ export interface Config {
    * background at plugin mount. Defaults to false.
    */
   autoProvision: boolean
+
+  /**
+   * Automatic workspace scan scoping for builds.
+   *
+   * Before a page/tool build, a cheap metadata-only inventory covers the whole
+   * workspace. Engineering rules skip obvious bulk assets, backups, duplicate
+   * worktrees, caches and hidden config directories; the skipped patterns are
+   * maintained in a managed block of `<root>/.graphifyignore`. When `ai` is
+   * enabled and an LLM key is available, a small model call reviews the
+   * remaining ambiguous directories (names/sizes/sample filenames only — never
+   * file contents) and decides which belong in this workspace's graph.
+   */
+  scope: {
+    /** Enable automatic scope analysis + managed `.graphifyignore` block. Default true. */
+    enabled: boolean
+    /** Let an LLM review ambiguous directories when a key is available. Default true. */
+    ai: boolean
+    /** Chat model used by the scope planner (default `deepseek-chat`). */
+    aiModel: string
+    /** Optional OpenAI-compatible base URL; defaults to DEEPSEEK_BASE_URL or DeepSeek's endpoint. */
+    aiBaseUrl?: string
+    /** Environment variable holding the planner API key (default `DEEPSEEK_API_KEY`). */
+    aiApiKeyEnv: string
+    /** Timeout in milliseconds for the planner call (default 20000). */
+    aiTimeoutMs: number
+  }
 }
 
 export const Config: Schema<Config> = Schema.object({
@@ -186,6 +212,14 @@ export const Config: Schema<Config> = Schema.object({
     enabled: Schema.boolean().default(true).description('Register the workbench HTTP routes and page'),
   }).default({ enabled: true }).description('Web workbench options'),
   autoProvision: Schema.boolean().default(false).description('Install graphifyy[mcp] once in the background when the runtime is missing and uv is available'),
+  scope: Schema.object({
+    enabled: Schema.boolean().default(true).description('Automatically analyze workspace scan scope and skip directories that do not need indexing'),
+    ai: Schema.boolean().default(true).description('Use an LLM to review ambiguous workspace directories (metadata only, no file contents)'),
+    aiModel: Schema.string().default('deepseek-chat').description('Model used by the AI scope planner'),
+    aiBaseUrl: Schema.string().description('Optional OpenAI-compatible base URL for the AI scope planner'),
+    aiApiKeyEnv: Schema.string().default('DEEPSEEK_API_KEY').description('Environment variable holding the AI scope planner API key'),
+    aiTimeoutMs: Schema.number().default(20000).description('Timeout in milliseconds for the AI scope planner call'),
+  }).default({ enabled: true, ai: true, aiModel: 'deepseek-chat', aiApiKeyEnv: 'DEEPSEEK_API_KEY', aiTimeoutMs: 20000 }).description('Automatic workspace scan scope options'),
 })
 
 /**
@@ -244,6 +278,27 @@ export function validateConfig(config: Config): void {
     }
     if (typeof config.freshness.updateTimeoutMs !== 'number' || config.freshness.updateTimeoutMs <= 0 || !Number.isFinite(config.freshness.updateTimeoutMs)) {
       throw new Error(`Invalid dsh-graphify configuration: freshness.updateTimeoutMs must be a positive number, got ${config.freshness.updateTimeoutMs}.`)
+    }
+  }
+
+  if (config.scope) {
+    if (typeof config.scope.enabled !== 'boolean') {
+      throw new Error(`Invalid dsh-graphify configuration: scope.enabled must be a boolean, got ${typeof config.scope.enabled}.`)
+    }
+    if (typeof config.scope.ai !== 'boolean') {
+      throw new Error(`Invalid dsh-graphify configuration: scope.ai must be a boolean, got ${typeof config.scope.ai}.`)
+    }
+    if (typeof config.scope.aiModel !== 'string' || config.scope.aiModel.trim() === '') {
+      throw new Error('Invalid dsh-graphify configuration: scope.aiModel must be a non-empty string.')
+    }
+    if (config.scope.aiBaseUrl !== undefined && (typeof config.scope.aiBaseUrl !== 'string' || config.scope.aiBaseUrl.trim() === '')) {
+      throw new Error('Invalid dsh-graphify configuration: scope.aiBaseUrl must be a non-empty string when provided.')
+    }
+    if (typeof config.scope.aiApiKeyEnv !== 'string' || config.scope.aiApiKeyEnv.trim() === '') {
+      throw new Error('Invalid dsh-graphify configuration: scope.aiApiKeyEnv must be a non-empty string.')
+    }
+    if (typeof config.scope.aiTimeoutMs !== 'number' || !Number.isFinite(config.scope.aiTimeoutMs) || config.scope.aiTimeoutMs <= 0) {
+      throw new Error('Invalid dsh-graphify configuration: scope.aiTimeoutMs must be a positive number.')
     }
   }
 

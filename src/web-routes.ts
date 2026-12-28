@@ -42,6 +42,9 @@ import type { GraphFreshnessInfo, ResolvedProject } from './types.ts'
 import { runGraphifyBuild, runGraphifyExport } from './cli-ops.ts'
 import { checkGraphFreshness, evaluateAutoUpdateEligibility } from './freshness.ts'
 import { resolveGraphifyCliRuntime, getDetectedGraphifyVersion } from './server-process.ts'
+import { BuildJobManager, scopeAiFromConfig, type BuildJobView, type BuildJobMode } from './build-jobs.ts'
+import { applyScopePlan, planWorkspaceScope, type ScopePlan, type ScopePlanOptions } from './scope.ts'
+import { createHostLlmText, type HostLlmText } from './host-llm.ts'
 
 /** Build/export operations; defaults to the real CLI operations from `cli-ops.ts`. */
 export interface WebRoutesOps {
@@ -63,6 +66,15 @@ export interface WebRoutesDeps {
   logger?: { debug?(...args: unknown[]): void; info?(...args: unknown[]): void; warn?(...args: unknown[]): void }
   /** Optional test seam for the CLI operations; production omits it and uses cli-ops.ts directly. */
   ops?: WebRoutesOps
+  /** Optional background job manager (production creates one at registration; tests may inject). */
+  jobs?: BuildJobManager
+  /** Optional test seams for automatic workspace scope analysis. */
+  scopeOps?: {
+    plan?: (root: string, options?: ScopePlanOptions) => Promise<ScopePlan>
+    apply?: (root: string, plan: ScopePlan) => Promise<{ changed: boolean }>
+  }
+  /** Optional DSH host model adapter for AI scope review (production sets it lazily from ctx). */
+  hostLlm?: HostLlmText
 }
 
 /** Prefix under which every route of this plugin is mounted. */
@@ -830,7 +842,65 @@ const KNOWN_ROUTES: Record<string, string> = {
   [`${WEB_ROUTE_PREFIX}/api/report`]: 'GET',
   [`${WEB_ROUTE_PREFIX}/graph.html`]: 'GET',
   [`${WEB_ROUTE_PREFIX}/api/build`]: 'POST',
+  [`${WEB_ROUTE_PREFIX}/api/build/jobs`]: 'POST',
+  [`${WEB_ROUTE_PREFIX}/api/build/jobs/current`]: 'GET',
+  [`${WEB_ROUTE_PREFIX}/api/build/jobs/cancel`]: 'POST',
+  [`${WEB_ROUTE_PREFIX}/api/scope`]: 'GET',
+  [`${WEB_ROUTE_PREFIX}/api/scope/plan`]: 'POST',
   [`${WEB_ROUTE_PREFIX}/api/export`]: 'POST',
+}
+
+const lazyJobManagers = new WeakMap<WebRoutesDeps, BuildJobManager>()
+
+function createJobManager(deps: WebRoutesDeps): BuildJobManager {
+  return new BuildJobManager({
+    config: deps.config,
+    logger: deps.logger,
+    scopeEnabled: deps.config.scope?.enabled !== false,
+    scopeAi: scopeAiFromConfig(deps.config, deps.hostLlm),
+    planScope: deps.scopeOps?.plan,
+    applyScope: deps.scopeOps?.apply,
+  })
+}
+
+/** Resolve the job manager for a request. Injected in production; lazy for direct test calls. */
+function jobsFor(deps: WebRoutesDeps): BuildJobManager {
+  if (deps.jobs) return deps.jobs
+  let manager = lazyJobManagers.get(deps)
+  if (!manager) {
+    manager = createJobManager(deps)
+    lazyJobManagers.set(deps, manager)
+  }
+  return manager
+}
+
+function scopePlanFile(root: string): string {
+  return path.join(root, 'graphify-out', '.dsh-graphify-scope.json')
+}
+
+function readStoredScopePlan(root: string): ScopePlan | null {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(scopePlanFile(root), 'utf8'))
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const record = parsed as Record<string, unknown>
+    if (record.version !== 1 || !Array.isArray(record.excludes) || !Array.isArray(record.decisions)) return null
+    return parsed as ScopePlan
+  } catch {
+    return null
+  }
+}
+
+/** Parse a JSON request body's optional `mode` (defaults to 'code'). */
+function readBuildMode(body: Record<string, unknown>): BuildMode {
+  if (body.mode !== undefined && body.mode !== null && typeof body.mode !== 'string') {
+    throw new RouteError(400, 'graphify/invalid-mode', `mode must be one of ${BUILD_MODES.join(', ')}`)
+  }
+  const rawMode = textOf(body.mode).toLowerCase()
+  const mode = rawMode === '' ? 'code' : rawMode
+  if (!(BUILD_MODES as readonly string[]).includes(mode)) {
+    throw new RouteError(400, 'graphify/invalid-mode', `mode must be one of ${BUILD_MODES.join(', ')}`)
+  }
+  return mode as BuildMode
 }
 
 /**
@@ -908,6 +978,75 @@ export async function handleGraphifyWebRequest(
         'content-security-policy': 'sandbox allow-scripts allow-popups allow-downloads allow-forms',
         'referrer-policy': 'no-referrer',
       })
+      return
+    }
+
+    if (routeKey === `POST ${WEB_ROUTE_PREFIX}/api/build/jobs`) {
+      const body = await readJsonBody(req, WEB_LIMITS.bodyBytes)
+      const mode = readBuildMode(body)
+      if (body.path !== undefined && body.path !== null && typeof body.path !== 'string') {
+        throw new RouteError(400, 'graphify/invalid-path', 'path must be a string')
+      }
+      const allowed = await resolveAllowedProject(ctx, config, typeof body.path === 'string' ? body.path : null)
+      let result: { job: BuildJobView; attached: boolean }
+      try {
+        result = jobsFor(deps).start(allowed.path, mode as BuildJobMode)
+      } catch (error) {
+        throw new RouteError(500, 'graphify/build-job-failed', errorMessage(error))
+      }
+      sendJson(res, 200, { ok: true, value: result })
+      return
+    }
+
+    if (routeKey === `GET ${WEB_ROUTE_PREFIX}/api/build/jobs/current`) {
+      const allowed = await resolveAllowedProject(ctx, config, url.searchParams.get('path'))
+      sendJson(res, 200, { ok: true, value: { job: jobsFor(deps).get(allowed.path) } })
+      return
+    }
+
+    if (routeKey === `POST ${WEB_ROUTE_PREFIX}/api/build/jobs/cancel`) {
+      const body = await readJsonBody(req, WEB_LIMITS.bodyBytes)
+      if (body.path !== undefined && body.path !== null && typeof body.path !== 'string') {
+        throw new RouteError(400, 'graphify/invalid-path', 'path must be a string')
+      }
+      const allowed = await resolveAllowedProject(ctx, config, typeof body.path === 'string' ? body.path : null)
+      sendJson(res, 200, { ok: true, value: { job: jobsFor(deps).cancel(allowed.path) } })
+      return
+    }
+
+    if (routeKey === `GET ${WEB_ROUTE_PREFIX}/api/scope`) {
+      const allowed = await resolveAllowedProject(ctx, config, url.searchParams.get('path'))
+      sendJson(res, 200, {
+        ok: true,
+        value: { plan: readStoredScopePlan(allowed.path), enabled: config.scope?.enabled !== false },
+      })
+      return
+    }
+
+    if (routeKey === `POST ${WEB_ROUTE_PREFIX}/api/scope/plan`) {
+      const body = await readJsonBody(req, WEB_LIMITS.bodyBytes)
+      if (body.path !== undefined && body.path !== null && typeof body.path !== 'string') {
+        throw new RouteError(400, 'graphify/invalid-path', 'path must be a string')
+      }
+      const allowed = await resolveAllowedProject(ctx, config, typeof body.path === 'string' ? body.path : null)
+      const planFn = deps.scopeOps?.plan ?? planWorkspaceScope
+      const applyFn = deps.scopeOps?.apply ?? applyScopePlan
+      let plan: ScopePlan
+      try {
+        plan = await planFn(allowed.path, { ai: scopeAiFromConfig(config, deps.hostLlm), logger: deps.logger, force: true })
+      } catch (error) {
+        throw new RouteError(500, 'graphify/scope-failed', errorMessage(error))
+      }
+      let changed = false
+      try {
+        if (plan.excludes.length > 0) {
+          const applied = await applyFn(allowed.path, plan)
+          changed = applied.changed === true
+        }
+      } catch (error) {
+        throw new RouteError(500, 'graphify/scope-apply-failed', errorMessage(error))
+      }
+      sendJson(res, 200, { ok: true, value: { plan, changed } })
       return
     }
 
@@ -1021,6 +1160,12 @@ export function registerGraphifyWebRoutes(ctx: Context, deps: WebRoutesDeps): ()
 
   let disposed = false
   let unregister: (() => void) | undefined
+  // Use the DSH host's configured model for the optional AI scope review when
+  // available (no extra API key); fall back to the configured env-key endpoint.
+  const hostLlm = deps.hostLlm ?? createHostLlmText(ctx)
+  const baseDeps: WebRoutesDeps = hostLlm ? { ...deps, hostLlm } : deps
+  const ownedJobs = deps.jobs ? null : createJobManager(baseDeps)
+  const routeDeps: WebRoutesDeps = ownedJobs ? { ...baseDeps, jobs: ownedJobs } : baseDeps
 
   const mount = (): (() => void) => {
     if (disposed) return () => {}
@@ -1032,7 +1177,7 @@ export function registerGraphifyWebRoutes(ctx: Context, deps: WebRoutesDeps): ()
         kind: 'prefix',
         path: WEB_ROUTE_PREFIX,
         handler: (req, res) => {
-          void handleGraphifyWebRequest(ctx, deps, req, res).catch((error) => {
+          void handleGraphifyWebRequest(ctx, routeDeps, req, res).catch((error) => {
             logger?.warn?.('[dsh-graphify-workbench] unhandled web route error', error)
             sendError(res, 500, 'graphify/internal', errorMessage(error))
           })
@@ -1048,6 +1193,12 @@ export function registerGraphifyWebRoutes(ctx: Context, deps: WebRoutesDeps): ()
           release?.()
         } catch (error) {
           logger?.warn?.('[dsh-graphify-workbench] could not release web routes', error)
+        }
+        // Any build still running belongs to this mounted route; cancel it on disposal.
+        try {
+          ownedJobs?.dispose()
+        } catch {
+          // Ignore disposal failures.
         }
       }
     } catch (error) {
