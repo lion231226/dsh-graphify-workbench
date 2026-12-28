@@ -136,7 +136,7 @@ Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside 
 | --- | --- |
 | DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code` |
 | graphifyy 0.9.133 | code build / incremental update, wiki export, `graph.html` artifact, `graphify_export` and `graphify_lookup` through DSH tools |
-| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (364 tests: 359 passed, 5 env-gated real-CLI skipped, 0 failed) |
+| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (365 tests: 360 passed, 5 env-gated real-CLI skipped, 0 failed) |
 | Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, interactive graph inside the CSP sandbox, LLM `full` extraction with a real key |
 
 ## Development

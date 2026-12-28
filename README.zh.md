@@ -119,7 +119,7 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 | --- | --- |
 | DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code` |
 | graphifyy 0.9.133 | 代码建图 / 增量更新、Wiki 导出、`graph.html` 产物、经 DSH 工具调用 `graphify_export` 与 `graphify_lookup` |
-| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（364 个测试：359 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
+| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（365 个测试：360 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
 | 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、CSP sandbox 下的交互图、使用真实 key 的 LLM `full` 抽取 |
 
 ## 开发

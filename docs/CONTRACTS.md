@@ -101,7 +101,7 @@ Boundary: paths must be absolute existing directories; after realpath they must 
 pnpm install
 pnpm run typecheck
 pnpm run build
-pnpm test                                   # CI mode: 364 tests, 5 env-gated real-CLI tests skipped
+pnpm test                                   # CI mode: 365 tests, 5 env-gated real-CLI tests skipped
 GRAPHIFY_E2E=1 node --test "test/*.test.ts" # full suite with real graphify 0.9.133
 npx -y dsh-standards@1.7.0 check . --scope entry --entry-claim static --no-exec --host-version 0.4.0-rc.1
 ```
