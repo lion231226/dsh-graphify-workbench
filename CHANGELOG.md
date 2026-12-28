@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1] - 2026-12-28
+
+### Fixed
+
+- Version reporting for copies installed from GitHub: when the DSH host loads the plugin through a loader whose module URL does not resolve `package.json`, the diagnostic tools (`graphify_status` / `/graphify status`) reported `vunknown`. `getPackageVersion()` now also resolves through package self-resolution, the active DSH profile's installed copy, and a build-time fallback constant that is asserted against `package.json` by the tests. Failed lookups are no longer cached permanently.
+- Install links in README point at the v0.1.1 release tarball.
+
 ## [0.1.0] - 2026-12-28
 
 First release of the fused workbench.

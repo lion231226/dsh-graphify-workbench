@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getPackageVersion } from '../src/version.ts'
+import { FALLBACK_PACKAGE_VERSION, getPackageVersion } from '../src/version.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const rootDir = path.resolve(__dirname, '..')
@@ -16,5 +16,10 @@ describe('Package Version Resolution', () => {
     const version = getPackageVersion()
     assert.equal(version, pkgJson.version)
     assert.match(version, /^\d+\.\d+\.\d+/)
+    assert.equal(
+      FALLBACK_PACKAGE_VERSION,
+      pkgJson.version,
+      'FALLBACK_PACKAGE_VERSION must be bumped together with package.json version',
+    )
   })
 })

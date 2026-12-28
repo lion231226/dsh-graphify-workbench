@@ -37,7 +37,7 @@
 
 1. 安装 Graphify 引擎：`uv tool install "graphifyy[mcp]==0.9.133"`。
 2. 安装本插件（Release tarball 或 `github:lion231226/dsh-graphify-workbench`）：
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"`。
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"`。
 3. 在会话里运行 `/graphify build code`，或打开 DSH 侧栏 **Graphify** 点 **开始构建**。图谱写入项目的 `graphify-out/`。
 
 ## 安装
@@ -45,7 +45,7 @@
 **DSH Desktop / `dsh web` 插件管理**
 
 1. 插件 → 安装插件 → 填入 GitHub Release tarball 或仓库源：
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz`
    - 或 `github:lion231226/dsh-graphify-workbench`
 2. 若不开 `autoProvision: true`，先安装上面的 Graphify 引擎。
 3. 重启/重载 DSH；对 Agent 说 `graphify_status`，或打开侧栏 **Graphify**。
@@ -53,7 +53,7 @@
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"
 ```
 
 首次使用：让 Agent“给这个项目建图”，或跑 `/graphify build code`，或打开侧栏 **Graphify** 点 **开始构建**。

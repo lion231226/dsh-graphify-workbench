@@ -37,7 +37,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 
 1. Install the Graphify engine: `uv tool install "graphifyy[mcp]==0.9.133"`.
 2. Install this plugin from the release tarball (or `github:lion231226/dsh-graphify-workbench`):
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"`.
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"`.
 3. In a session run `/graphify build code`, or open **Graphify** in the DSH sidebar and click **Build now** (`开始构建` in Chinese). A graph is written to `graphify-out/` of the project.
 
 ## Install
@@ -45,7 +45,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **DSH Desktop / `dsh web` plugin manager**
 
 1. Plugins → Add plugin → install the GitHub release tarball URL or the repository:
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz`
    - or `github:lion231226/dsh-graphify-workbench`
 2. Install the Graphify engine (above) if you do not set `autoProvision: true`.
 3. Restart/reload DSH; ask the agent for `graphify_status`, or open **Graphify** in the sidebar.
@@ -53,7 +53,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.0/dsh-graphify-workbench-0.1.0.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.1.1/dsh-graphify-workbench-0.1.1.tgz"
 ```
 
 First run: ask the agent to “build the graph for this project”, run `/graphify build code`, or open **Graphify** in the sidebar and click **Build now** (`开始构建`).
