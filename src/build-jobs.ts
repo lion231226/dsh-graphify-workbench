@@ -103,6 +103,8 @@ interface ActiveJob {
   id: string
   root: string
   mode: BuildJobMode
+  /** Started by the auto-index scheduler (never calls an LLM for scope review). */
+  auto: boolean
   status: BuildJobStatus
   startedAt: string
   endedAt?: string
@@ -260,6 +262,7 @@ function activeView(job: ActiveJob): BuildJobView {
 export class BuildJobManager {
   private readonly deps: BuildJobDeps
   private readonly active = new Map<string, ActiveJob>()
+  private readonly jobWaiters = new Map<string, Array<(view: BuildJobView) => void>>()
   private disposed = false
 
   constructor(deps: BuildJobDeps) {
@@ -291,7 +294,7 @@ export class BuildJobManager {
   }
 
   /** Start (or attach to) a background build for a project. */
-  start(root: string, mode: BuildJobMode): { job: BuildJobView; attached: boolean } {
+  start(root: string, mode: BuildJobMode, options: { auto?: boolean } = {}): { job: BuildJobView; attached: boolean } {
     const resolved = path.resolve(root)
     const key = pathKey(resolved)
     const existing = this.active.get(key)
@@ -306,6 +309,7 @@ export class BuildJobManager {
       id: randomUUID(),
       root: resolved,
       mode,
+      auto: options.auto === true,
       status: 'analyzing',
       startedAt: startedAt.toISOString(),
       log: '',
@@ -318,6 +322,26 @@ export class BuildJobManager {
     persist(job)
     void this.run(job)
     return { job: activeView(job), attached: false }
+  }
+
+  /**
+   * Resolves with the terminal view of a job started (or attached) by this
+   * manager. Resolves immediately when the job already settled. Used by the
+   * auto-index scheduler so background builds share the same job state, log and
+   * single-active-job lock as page-triggered builds.
+   */
+  waitForJob(root: string, jobId: string): Promise<BuildJobView | null> {
+    const resolved = path.resolve(root)
+    const active = this.active.get(pathKey(resolved))
+    if (active && active.id === jobId) {
+      return new Promise<BuildJobView>((resolve) => {
+        const waiters = this.jobWaiters.get(jobId) ?? []
+        waiters.push(resolve)
+        this.jobWaiters.set(jobId, waiters)
+      })
+    }
+    const settled = this.get(resolved)
+    return Promise.resolve(settled && settled.id === jobId ? settled : null)
   }
 
   /** Request cancellation of the active job (kills the CLI process tree when it is running). */
@@ -427,10 +451,18 @@ export class BuildJobManager {
       this.appendLog(job, '[scope] Analyzing workspace scan scope...\n')
       let plan: ScopePlan
       try {
+        // Automatic runs stay free of LLM calls: reuse the cached scope plan
+        // even when the inventory drifted, and never invoke the AI reviewer.
+        // A manual build or "re-analyze scope" refreshes the plan as configured.
+        const scopeAi = job.auto ? { ...this.deps.scopeAi, enabled: false } : this.deps.scopeAi
+        if (job.auto) {
+          this.appendLog(job, '[scope] Automatic run: reusing the cached scope plan without AI review.\n')
+        }
         plan = await planScope(job.root, {
-          ai: this.deps.scopeAi,
+          ai: scopeAi,
           logger: this.deps.logger,
           force: false,
+          reuseCachedPlan: job.auto,
         })
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
@@ -524,6 +556,18 @@ export class BuildJobManager {
         if (this.active.get(key) === job) this.active.delete(key)
       } catch {
         // Ignore.
+      }
+      const waiters = this.jobWaiters.get(job.id)
+      if (waiters) {
+        this.jobWaiters.delete(job.id)
+        const finalView = activeView(job)
+        for (const resolve of waiters) {
+          try {
+            resolve(finalView)
+          } catch {
+            // A waiter callback must never break job settlement.
+          }
+        }
       }
     }
   }

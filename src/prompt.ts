@@ -105,6 +105,17 @@ export function createGraphifyPromptSection(
       '- `graphify_build` builds or refreshes the graph: `mode: "code"` or `"update"` runs the fast AST-only `graphify update` (no LLM key); `mode: "full"` runs headless `graphify extract` (AST + semantic extraction, needs an LLM backend key).'
     )
 
+    const autoIndexMode = config?.autoIndex?.mode
+    if (autoIndexMode === 'auto') {
+      lines.push(
+        '- Auto-indexing is enabled (`autoIndex.mode: "auto"`): new workspaces are built automatically and file edits trigger background incremental updates, so do not run `graphify_build` just to refresh after edits. Check `graphify_status` when freshness is uncertain; if it reports stale because non-code files changed, a full (`mode: "full"`) refresh may be required.'
+      )
+    } else if (autoIndexMode === 'watch') {
+      lines.push(
+        '- Auto-indexing is enabled in watch mode (`autoIndex.mode: "watch"`): edits to workspaces that already have a graph trigger background incremental updates. Check `graphify_status` when freshness is uncertain.'
+      )
+    }
+
     if (!isCompact) {
       lines.push(
         '- `graphify_export` writes a local artifact: `format: "html" | "svg" | "graphml" | "obsidian" | "wiki" | "callflow-html" | "neo4j" | "falkordb"`.',

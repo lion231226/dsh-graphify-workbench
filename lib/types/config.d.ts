@@ -107,16 +107,29 @@ export interface Config {
         nudgeCap: number;
     };
     /**
-     * Optional edit-triggered auto-indexing for active session projects.
-     * Defaults to mode 'off'; 'watch' debounces filesystem events and runs an
-     * incremental `graphify update` no more often than `minIntervalMs`.
+     * Per-workspace automatic indexing.
+     * - 'auto' (default): watch every registered workspace; auto-build a graph
+     *   for a newly created workspace or a workspace opened by a session, and
+     *   incrementally refresh existing graphs after edits.
+     * - 'watch': legacy watch-only mode for workspaces that already have a graph.
+     * - 'off': disabled.
      */
     autoIndex: {
-        mode: 'off' | 'watch';
-        /** Quiet period after the last observed edit before scheduling an update (default 20000). */
+        mode: 'off' | 'watch' | 'auto';
+        /** Quiet period after the last observed edit before scheduling an update (default 5000). */
         debounceMs: number;
-        /** Minimum interval between two auto-index updates of the same project (default 180000). */
+        /** Minimum interval between two auto-index updates of the same project (default 15000). */
         minIntervalMs: number;
+        /** Auto mode only: build a graph when a workspace has none (default true). */
+        autoBuild: boolean;
+        /** Auto mode only: delay before a bootstrap build starts (default 1500). */
+        autoBuildDelayMs: number;
+        /** Auto mode only: maximum concurrent auto build/update runs across workspaces (default 1). */
+        maxConcurrentRuns: number;
+        /** Auto mode only: skip eager bootstrap when the workspace has more files than this (default 30000). */
+        maxAutoBuildFiles: number;
+        /** Auto mode only: how often the workspace registry is re-scanned (default 5000; 0 disables). */
+        discoverIntervalMs: number;
     };
     /** Workbench HTTP routes and page. Defaults to enabled. */
     web: {

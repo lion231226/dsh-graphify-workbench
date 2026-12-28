@@ -75,6 +75,9 @@ export interface ScopePlanOptions {
   logger?: ScopeLogger
   /** Bypass a cached plan and re-run rules + AI (if enabled). */
   force?: boolean
+  /** Reuse any valid cached plan even when the inventory signature changed.
+   *  Automatic background runs use this so an edit cannot trigger an LLM call. */
+  reuseCachedPlan?: boolean
   /** Defaults to process.env. */
   env?: NodeJS.ProcessEnv
   /** Safety cap for directories+files visited during inventory (default 500000). */
@@ -624,9 +627,9 @@ export async function planWorkspaceScope(root: string, options: ScopePlanOptions
   // 2) Reuse a cached plan when the inventory signature is unchanged.
   if (!options.force) {
     const cached = readCachedPlan(resolvedRoot)
-    if (cacheReusable(cached, signature, aiOptions, env)) {
-      logger?.debug?.(`[scope] Reusing cached scope plan for ${path.basename(resolvedRoot)} (${cached?.excludes.length ?? 0} excluded dirs)`)
-      return cached as ScopePlan
+    if (cached && (options.reuseCachedPlan === true || cacheReusable(cached, signature, aiOptions, env))) {
+      logger?.debug?.(`[scope] Reusing cached scope plan for ${path.basename(resolvedRoot)} (${cached.excludes.length} excluded dirs)`)
+      return cached
     }
   }
 

@@ -64,15 +64,25 @@ export declare function scopeAiFromConfig(config: Config, hostLlm?: HostLlmText)
 export declare class BuildJobManager {
     private readonly deps;
     private readonly active;
+    private readonly jobWaiters;
     private disposed;
     constructor(deps: BuildJobDeps);
     /** Current active job or the persisted last job for a project (tail log included). */
     get(root: string): BuildJobView | null;
     /** Start (or attach to) a background build for a project. */
-    start(root: string, mode: BuildJobMode): {
+    start(root: string, mode: BuildJobMode, options?: {
+        auto?: boolean;
+    }): {
         job: BuildJobView;
         attached: boolean;
     };
+    /**
+     * Resolves with the terminal view of a job started (or attached) by this
+     * manager. Resolves immediately when the job already settled. Used by the
+     * auto-index scheduler so background builds share the same job state, log and
+     * single-active-job lock as page-triggered builds.
+     */
+    waitForJob(root: string, jobId: string): Promise<BuildJobView | null>;
     /** Request cancellation of the active job (kills the CLI process tree when it is running). */
     cancel(root: string): BuildJobView | null;
     /** Abort all running jobs (plugin disposal / host shutdown). */

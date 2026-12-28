@@ -124,16 +124,29 @@ export interface Config {
   }
 
   /**
-   * Optional edit-triggered auto-indexing for active session projects.
-   * Defaults to mode 'off'; 'watch' debounces filesystem events and runs an
-   * incremental `graphify update` no more often than `minIntervalMs`.
+   * Per-workspace automatic indexing.
+   * - 'auto' (default): watch every registered workspace; auto-build a graph
+   *   for a newly created workspace or a workspace opened by a session, and
+   *   incrementally refresh existing graphs after edits.
+   * - 'watch': legacy watch-only mode for workspaces that already have a graph.
+   * - 'off': disabled.
    */
   autoIndex: {
-    mode: 'off' | 'watch'
-    /** Quiet period after the last observed edit before scheduling an update (default 20000). */
+    mode: 'off' | 'watch' | 'auto'
+    /** Quiet period after the last observed edit before scheduling an update (default 5000). */
     debounceMs: number
-    /** Minimum interval between two auto-index updates of the same project (default 180000). */
+    /** Minimum interval between two auto-index updates of the same project (default 15000). */
     minIntervalMs: number
+    /** Auto mode only: build a graph when a workspace has none (default true). */
+    autoBuild: boolean
+    /** Auto mode only: delay before a bootstrap build starts (default 1500). */
+    autoBuildDelayMs: number
+    /** Auto mode only: maximum concurrent auto build/update runs across workspaces (default 1). */
+    maxConcurrentRuns: number
+    /** Auto mode only: skip eager bootstrap when the workspace has more files than this (default 30000). */
+    maxAutoBuildFiles: number
+    /** Auto mode only: how often the workspace registry is re-scanned (default 5000; 0 disables). */
+    discoverIntervalMs: number
   }
 
   /** Workbench HTTP routes and page. Defaults to enabled. */
@@ -204,10 +217,15 @@ export const Config: Schema<Config> = Schema.object({
     nudgeCap: Schema.number().default(3).description('Maximum soft reminders per session'),
   }).default({ mode: 'soft', nudgeCap: 3 }).description('Pre-tool source-read guard options'),
   autoIndex: Schema.object({
-    mode: Schema.union(['off', 'watch']).default('off').description('Auto-index mode: off or watch'),
-    debounceMs: Schema.number().default(20000).description('Debounce window after edits in milliseconds'),
-    minIntervalMs: Schema.number().default(180000).description('Minimum interval between auto-index updates in milliseconds'),
-  }).default({ mode: 'off', debounceMs: 20000, minIntervalMs: 180000 }).description('Optional edit-triggered auto-index options'),
+    mode: Schema.union(['off', 'watch', 'auto']).default('auto').description('Auto-index mode: off, watch (existing graphs only), or auto (auto-build new workspaces and auto-update edits)'),
+    debounceMs: Schema.number().default(5000).description('Debounce window after edits in milliseconds'),
+    minIntervalMs: Schema.number().default(15000).description('Minimum interval between auto-index updates in milliseconds'),
+    autoBuild: Schema.boolean().default(true).description('Auto mode: build a graph when a workspace has none'),
+    autoBuildDelayMs: Schema.number().default(1500).description('Auto mode: delay before a bootstrap build starts'),
+    maxConcurrentRuns: Schema.number().default(1).description('Auto mode: maximum concurrent auto build/update runs across workspaces'),
+    maxAutoBuildFiles: Schema.number().default(30000).description('Auto mode: skip eager bootstrap when a workspace contains more files than this'),
+    discoverIntervalMs: Schema.number().default(5000).description('Auto mode: workspace registry rescan interval in milliseconds (0 disables polling)'),
+  }).default({ mode: 'auto', debounceMs: 5000, minIntervalMs: 15000, autoBuild: true, autoBuildDelayMs: 1500, maxConcurrentRuns: 1, maxAutoBuildFiles: 30000, discoverIntervalMs: 5000 }).description('Per-workspace automatic indexing options'),
   web: Schema.object({
     enabled: Schema.boolean().default(true).description('Register the workbench HTTP routes and page'),
   }).default({ enabled: true }).description('Web workbench options'),
@@ -257,14 +275,29 @@ export function validateConfig(config: Config): void {
   }
 
   if (config.autoIndex) {
-    if (config.autoIndex.mode !== 'off' && config.autoIndex.mode !== 'watch') {
-      throw new Error(`Invalid dsh-graphify configuration: autoIndex.mode must be 'off' or 'watch', got '${config.autoIndex.mode}'.`)
+    if (config.autoIndex.mode !== 'off' && config.autoIndex.mode !== 'watch' && config.autoIndex.mode !== 'auto') {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.mode must be 'off', 'watch', or 'auto', got '${config.autoIndex.mode}'.`)
     }
     if (typeof config.autoIndex.debounceMs !== 'number' || !Number.isFinite(config.autoIndex.debounceMs) || config.autoIndex.debounceMs < 0) {
       throw new Error(`Invalid dsh-graphify configuration: autoIndex.debounceMs must be a non-negative number, got ${config.autoIndex.debounceMs}.`)
     }
     if (typeof config.autoIndex.minIntervalMs !== 'number' || !Number.isFinite(config.autoIndex.minIntervalMs) || config.autoIndex.minIntervalMs < 0) {
       throw new Error(`Invalid dsh-graphify configuration: autoIndex.minIntervalMs must be a non-negative number, got ${config.autoIndex.minIntervalMs}.`)
+    }
+    if (typeof config.autoIndex.autoBuild !== 'boolean') {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.autoBuild must be a boolean, got ${typeof config.autoIndex.autoBuild}.`)
+    }
+    if (typeof config.autoIndex.autoBuildDelayMs !== 'number' || !Number.isFinite(config.autoIndex.autoBuildDelayMs) || config.autoIndex.autoBuildDelayMs < 0) {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.autoBuildDelayMs must be a non-negative number, got ${config.autoIndex.autoBuildDelayMs}.`)
+    }
+    if (typeof config.autoIndex.maxConcurrentRuns !== 'number' || !Number.isInteger(config.autoIndex.maxConcurrentRuns) || config.autoIndex.maxConcurrentRuns < 1) {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.maxConcurrentRuns must be a positive integer, got ${config.autoIndex.maxConcurrentRuns}.`)
+    }
+    if (typeof config.autoIndex.maxAutoBuildFiles !== 'number' || !Number.isFinite(config.autoIndex.maxAutoBuildFiles) || config.autoIndex.maxAutoBuildFiles < 0) {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.maxAutoBuildFiles must be a non-negative number, got ${config.autoIndex.maxAutoBuildFiles}.`)
+    }
+    if (typeof config.autoIndex.discoverIntervalMs !== 'number' || !Number.isFinite(config.autoIndex.discoverIntervalMs) || config.autoIndex.discoverIntervalMs < 0) {
+      throw new Error(`Invalid dsh-graphify configuration: autoIndex.discoverIntervalMs must be a non-negative number, got ${config.autoIndex.discoverIntervalMs}.`)
     }
   }
 

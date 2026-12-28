@@ -65,6 +65,9 @@ export interface ScopePlanOptions {
     logger?: ScopeLogger;
     /** Bypass a cached plan and re-run rules + AI (if enabled). */
     force?: boolean;
+    /** Reuse any valid cached plan even when the inventory signature changed.
+     *  Automatic background runs use this so an edit cannot trigger an LLM call. */
+    reuseCachedPlan?: boolean;
     /** Defaults to process.env. */
     env?: NodeJS.ProcessEnv;
     /** Safety cap for directories+files visited during inventory (default 500000). */

@@ -16,7 +16,16 @@ describe('Configuration Validation', () => {
     assert.equal(config.reconnect.maxAttempts, 10)
     assert.equal(config.toolPrefix, 'graphify_')
     assert.deepEqual(config.guard, { mode: 'soft', nudgeCap: 3 })
-    assert.deepEqual(config.autoIndex, { mode: 'off', debounceMs: 20000, minIntervalMs: 180000 })
+    assert.deepEqual(config.autoIndex, {
+      mode: 'auto',
+      debounceMs: 5000,
+      minIntervalMs: 15000,
+      autoBuild: true,
+      autoBuildDelayMs: 1500,
+      maxConcurrentRuns: 1,
+      maxAutoBuildFiles: 30000,
+      discoverIntervalMs: 5000,
+    })
     assert.deepEqual(config.web, { enabled: true })
     assert.equal(config.autoProvision, false)
     assert.equal(config.scope.enabled, true)
@@ -30,7 +39,20 @@ describe('Configuration Validation', () => {
     const guardOnly = Config({ guard: { mode: 'strict' } })
     assert.deepEqual(guardOnly.guard, { mode: 'strict', nudgeCap: 3 })
     const watchOnly = Config({ autoIndex: { mode: 'watch' } })
-    assert.deepEqual(watchOnly.autoIndex, { mode: 'watch', debounceMs: 20000, minIntervalMs: 180000 })
+    assert.deepEqual(watchOnly.autoIndex, {
+      mode: 'watch',
+      debounceMs: 5000,
+      minIntervalMs: 15000,
+      autoBuild: true,
+      autoBuildDelayMs: 1500,
+      maxConcurrentRuns: 1,
+      maxAutoBuildFiles: 30000,
+      discoverIntervalMs: 5000,
+    })
+    const autoOnly = Config({ autoIndex: { autoBuild: false, maxConcurrentRuns: 2 } })
+    assert.equal(autoOnly.autoIndex.mode, 'auto')
+    assert.equal(autoOnly.autoIndex.autoBuild, false)
+    assert.equal(autoOnly.autoIndex.maxConcurrentRuns, 2)
     const webOff = Config({ web: { enabled: false } })
     assert.equal(webOff.web.enabled, false)
     assert.equal(webOff.guard.mode, 'soft')
@@ -53,7 +75,7 @@ describe('Configuration Validation', () => {
   it('rejects invalid autoIndex settings', () => {
     const badMode = Config({})
     ;(badMode.autoIndex as { mode: unknown }).mode = 'poll'
-    assert.throws(() => validateConfig(badMode), /autoIndex\.mode must be 'off' or 'watch'/)
+    assert.throws(() => validateConfig(badMode), /autoIndex\.mode must be 'off', 'watch', or 'auto'/)
 
     const negativeDebounce = Config({})
     negativeDebounce.autoIndex.debounceMs = -1
@@ -62,6 +84,26 @@ describe('Configuration Validation', () => {
     const negativeInterval = Config({})
     negativeInterval.autoIndex.minIntervalMs = Number.NaN
     assert.throws(() => validateConfig(negativeInterval), /autoIndex\.minIntervalMs must be a non-negative number/)
+
+    const badBuild = Config({})
+    ;(badBuild.autoIndex as { autoBuild: unknown }).autoBuild = 'yes'
+    assert.throws(() => validateConfig(badBuild), /autoIndex\.autoBuild must be a boolean/)
+
+    const badConcurrency = Config({})
+    badConcurrency.autoIndex.maxConcurrentRuns = 0
+    assert.throws(() => validateConfig(badConcurrency), /autoIndex\.maxConcurrentRuns must be a positive integer/)
+
+    const badDelay = Config({})
+    badDelay.autoIndex.autoBuildDelayMs = -1
+    assert.throws(() => validateConfig(badDelay), /autoIndex\.autoBuildDelayMs must be a non-negative number/)
+
+    const badDiscover = Config({})
+    badDiscover.autoIndex.discoverIntervalMs = -1
+    assert.throws(() => validateConfig(badDiscover), /autoIndex\.discoverIntervalMs must be a non-negative number/)
+
+    const badMaxFiles = Config({})
+    badMaxFiles.autoIndex.maxAutoBuildFiles = -1
+    assert.throws(() => validateConfig(badMaxFiles), /autoIndex\.maxAutoBuildFiles must be a non-negative number/)
   })
 
   it('rejects non-boolean web.enabled, autoProvision, or non-string toolPrefix', () => {

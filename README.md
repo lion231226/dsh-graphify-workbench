@@ -21,7 +21,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 - **Always-on guidance** — a prompt section rendered only when a graph exists for the session project, plus a pre-tool guard:
   - `soft` (default): never blocks; injects a bounded reminder to consult the graph before raw source reads/searches.
   - `strict`: denies the first raw source read/search per session and redirects to graph tools, then allows.
-- **Optional auto-index** — `autoIndex.mode: "watch"` watches active projects (debounced, minimum interval, shared per-project queue) and runs `graphify update`.
+- **Automatic per-workspace indexing (default `auto`)** — every registered workspace is watched. A newly created workspace, or a session opened in a graph-less workspace, gets its code graph built automatically in the background (auto scope + `graphify update`, no LLM key); edits trigger debounced incremental updates through the shared build-job manager (one active job per project, global concurrency 1). Stale graphs found at attach are refreshed when incrementally eligible; non-code changes that require a full extract are left for a manual Full extraction and reported. **Automatic runs never call the LLM**: the shared job manager marks them automatic, disables the AI scope reviewer and reuses the cached scope plan even when the inventory drifted (a manual build or “re-analyze scope” refreshes it with AI as configured). Existing workspaces are baselined in `~/.dsh/graphify-workbench/auto-index-state.json`, so enabling the default does not rebuild them all at once. `autoIndex.mode: "watch"` keeps the old existing-graphs-only behavior; `"off"` disables. Details: [docs/AUTO-INDEX.md](./docs/AUTO-INDEX.md).
 - **DSH-adapted `graphify` skill** — on demand; covers the full build workflow including semantic extraction of docs/PDF/images via DSH subagents when no API key is configured.
 - **Runtime provisioning** — discovers `graphify` on PATH, in `~/.local/bin` (Windows `.exe`), an explicit `cliCommand`, or runs it through `uv run --with graphifyy==<version>`. With `autoProvision: true` it runs `uv tool install "graphifyy[mcp]==<graphifyVersion>"` once when missing.
 
@@ -39,7 +39,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 
 1. Install the Graphify engine: `uv tool install "graphifyy[mcp]==0.9.133"`. For SVG export add the `svg` extra and `scipy`: `uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133" --with scipy --force` (graphs over 5,000 nodes skip SVG).
 2. Install this plugin from the release tarball (or `github:lion231226/dsh-graphify-workbench`):
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz"`.
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.3.0/dsh-graphify-workbench-0.3.0.tgz"`.
 3. In a session run `/graphify build code`, or open **Graphify** in the DSH sidebar and click **Build now** (`开始构建` in Chinese). A graph is written to `graphify-out/` of the project.
 
 ## Install
@@ -47,7 +47,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **DSH Desktop / `dsh web` plugin manager**
 
 1. Plugins → Add plugin → install the GitHub release tarball URL or the repository:
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.3.0/dsh-graphify-workbench-0.3.0.tgz`
    - or `github:lion231226/dsh-graphify-workbench`
 2. Install the Graphify engine (above) if you do not set `autoProvision: true`.
 3. Restart/reload DSH; ask the agent for `graphify_status`, or open **Graphify** in the sidebar.
@@ -55,7 +55,7 @@ A DeepSeek Harness (DSH) plugin that brings the **Graphify** code knowledge grap
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.3.0/dsh-graphify-workbench-0.3.0.tgz"
 ```
 
 First run: ask the agent to “build the graph for this project”, run `/graphify build code`, or open **Graphify** in the sidebar and click **Build now** (`开始构建`).
@@ -74,7 +74,7 @@ All fields are optional; edit the row config in your profile patch (or the plugi
 | `guard.nudgeCap` | `3` | Max soft reminders per session |
 | `freshness.mode` | `warn` | `off` / `warn` / `auto` — check (and in `auto`, incrementally update) before queries |
 | `freshness.updateTimeoutMs` | `120000` | Timeout for coalesced auto updates |
-| `autoIndex.mode` | `off` | `watch` to rebuild on edits (needs an existing graph); `debounceMs` 20000, `minIntervalMs` 180000 |
+| `autoIndex.mode` | `auto` | `off` / `watch` / `auto`. `auto`: watch every registered workspace; auto-build missing graphs for newly created workspaces and workspaces opened by a new session; auto-update edits; refresh stale graphs at attach when incrementally eligible. Existing live sessions at plugin mount do not trigger builds for old graph-less workspaces. `watch`: existing graphs only. Related: `autoBuild` true, `autoBuildDelayMs` 1500, `maxConcurrentRuns` 1, `maxAutoBuildFiles` 30000, `discoverIntervalMs` 5000, `debounceMs` 5000, `minIntervalMs` 15000 |
 | `scope.enabled` | `true` | Inventory the workspace before builds, skip directories that need no graph, and maintain the managed `.graphifyignore` block |
 | `scope.ai` | `true` | Let AI review ambiguous directories; prefers the DSH host's configured model, falling back to the API-key endpoint below |
 | `scope.aiModel` / `scope.aiBaseUrl` / `scope.aiApiKeyEnv` / `scope.aiTimeoutMs` | `deepseek-chat` / — / `DEEPSEEK_API_KEY` / `20000` | Fallback OpenAI-compatible endpoint for AI review (used only when no host model is available; `aiBaseUrl` defaults to `DEEPSEEK_BASE_URL` or `https://api.deepseek.com`) |
@@ -104,7 +104,7 @@ Example patch row:
     freshness:
       mode: auto
     autoIndex:
-      mode: watch
+      mode: auto
     autoProvision: true
 ```
 
@@ -139,15 +139,16 @@ Real captures from DSH Desktop 0.4.0-rc.1 — the workbench page renders inside 
 - Opening the interactive graph loads `vis-network` from `unpkg.com` (upstream `graph.html`); the route serves it with a sandbox CSP, so it cannot read DSH data, but it does make an outbound request. Offline, the interactive graph may not render; the report, Wiki, SVG and GraphML exports remain local.
 - SVG export uses a networkx spring layout and needs `scipy` in the Graphify tool environment (the `svg` extra only declares matplotlib); graphs above 5,000 nodes are skipped up front with a hint to use HTML, Wiki, GraphML or Obsidian.
 - The plugin requires an external Python Graphify engine and uv; it does not bundle Python. Graphify CLI output formats change between upstream releases; the default is pinned to `0.9.133`.
-- `autoIndex.mode: "watch"` updates in-flight runs are not cancelled on plugin dispose (they finish under the per-project queue and only write `graphify-out/`).
+- Auto runs are owned by the plugin's shared build-job manager and are aborted on plugin dispose (the job is marked cancelled; the next plugin start retries when the workspace is stale or a session opens). Non-code-only changes (docs/images) cannot be refreshed by `graphify update`: auto mode leaves the graph stale and the page/status reports that a Full extract is required.
+- Automatic runs stay LLM-free by design: they reuse the cached scope plan (even when the inventory changed) and run deterministic rules only when no cached plan exists. New top-level directories are therefore not auto-excluded by a fresh AI review until a manual build or “re-analyze scope” refreshes the plan.
 
 ## Verified on
 
 | Component | Tested |
 | --- | --- |
-| DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code`; v0.2.1: whole-workspace auto scope + host-model AI review on a 55k-file / 35 GB workspace, 166.4 s background build with switch-away re-attach, large-graph stats (39,410 nodes / 66 MiB); v0.2.2: in-app interactive graph viewer (2,429 community nodes rendered), visible export status banner (HTML/Wiki), large-graph SVG guard, workbench route survives plugin disable/enable |
+| DSH Desktop 0.4.0-rc.1, Windows 11 | sidebar slot, workbench page (empty / populated / building / complete), real `/graphify` and `graphify_*` tool calls, bare `/graphify build code`; v0.2.1: whole-workspace auto scope + host-model AI review on a 55k-file / 35 GB workspace, 166.4 s background build with switch-away re-attach, large-graph stats (39,410 nodes / 66 MiB); v0.2.2: in-app interactive graph viewer (2,429 community nodes rendered), visible export status banner (HTML/Wiki), large-graph SVG guard, workbench route survives plugin disable/enable; v0.3.0: automatic mode on the real host — a newly added workspace was auto-built (job `code`, 1.9 s, 9 nodes / 11 edges), a source edit auto-updated it (job `update`, 1.8 s, new symbol present), and a stale existing graph was refreshed automatically at plugin mount (job `update`, 9.4 s, no code drift) |
 | graphifyy 0.9.133 | code build / incremental update, wiki export, `graph.html` artifact, `graphify_export` and `graphify_lookup` through DSH tools |
-| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (397 tests: 392 passed, 5 env-gated real-CLI skipped, 0 failed) |
+| GitHub Actions `ubuntu-latest`, Node 24 | `pnpm install --frozen-lockfile`, typecheck, build, `pnpm test` (411 tests: 405 passed, 6 env-gated real-CLI skipped, 0 failed) |
 | Not yet verified | macOS, manual Linux run, dark theme, English UI, ≤900 px layouts, LLM `full` semantic extraction of a whole workspace (code-only builds and host-model scope review were verified on the large workspace; its doc/image extraction pass was not run) |
 
 ## Development
@@ -162,6 +163,15 @@ GRAPHIFY_E2E=1 node --test "test/*.test.ts"   # full suite incl. real-CLI tests
 ```
 
 `lib/` is committed so `github:` installs work without a build step. See [docs/CONTRACTS.md](./docs/CONTRACTS.md) for the current module map and [docs/UI.md](./docs/UI.md) for the workbench UI/API (Chinese).
+
+## Research and evaluation
+
+The plugin is built Agent-first: auto-maintained fresh graphs and query-first guidance are meant to save the Agent tokens and tool calls, not just to look good in a UI. Whether they actually do is an empirical question with a protocol, not a marketing claim:
+
+- [docs/EVALUATION.md](./docs/EVALUATION.md) — pre-registration draft for the paired study: conditions (no graph / stale graph / fresh auto graph + soft guard / fresh graph + strict guard), task families (architecture Q&A, dependency/impact; localization/fix secondary), independent ground truth, cache-aware token and USD accounting, build/update amortisation, blind grading, power/analysis plan. **Status: planned, not yet run.**
+- [docs/PAPER-PLAN.md](./docs/PAPER-PLAN.md) — publication plan: arXiv (cs.SE primary, cs.AI cross-list; endorsement is required and is the critical path), Zenodo artifact, FSE 2027 Tool Demonstrations (due 2027-01-26) and AEE 2027 @ FSE (due 2027-02-11), title/positioning, related work, risk register. **Status: not submitted.**
+
+No evaluation numbers are reported in this repository yet; any future result will be added with raw traces, task/rubric versions, price-table date, and analysis scripts.
 
 ## Credits and license
 

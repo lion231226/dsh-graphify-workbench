@@ -83,6 +83,6 @@ describe('packed package contents', () => {
     assert.ok(defaults && typeof defaults === 'object')
     assert.equal((defaults.web as { enabled?: boolean } | undefined)?.enabled, true)
     assert.equal((defaults.guard as { mode?: string } | undefined)?.mode, 'soft')
-    assert.equal((defaults.autoIndex as { mode?: string } | undefined)?.mode, 'off')
+    assert.equal((defaults.autoIndex as { mode?: string } | undefined)?.mode, 'auto')
   })
 })

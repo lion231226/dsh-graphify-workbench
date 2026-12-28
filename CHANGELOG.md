@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- **Automatic per-workspace indexing is now the default (`autoIndex.mode: "auto"`).** The plugin watches every registered workspace, including graph-less ones:
+  - A workspace registered after the baseline is detected through `domain/changed` (with a 5 s registry rescan as fallback) and its code graph is built automatically in the background — shared build-job manager, auto scope, code-mode `graphify update`, no LLM key. A **new session** (`agent/created`) opened in an existing graph-less workspace triggers the same bootstrap; live agents already running at plugin mount do not launch builds for old graph-less workspaces (a reload cannot fan out builds across every open session). Empty workspaces are deferred until the first file arrives; graph-less workspaces above `maxAutoBuildFiles` (30000 files, excluding dependency/VCS directories) are skipped with a warning and left for a manual build.
+  - Edits in workspaces with a graph trigger debounced incremental updates (`debounceMs` 5000, `minIntervalMs` 15000); events during a run coalesce into one follow-up. Auto runs are capped by `maxConcurrentRuns` (default 1) across workspaces and one active run per root.
+  - A stale graph found at attach is refreshed automatically when incremental refresh is eligible. When non-code changes require a full refresh, the scheduler leaves it for a manual full extraction and records the reason.
+  - Already-registered workspaces are baselined in `~/.dsh/graphify-workbench/auto-index-state.json`, so enabling the default does not rebuild every old workspace at once; old graph-less workspaces build when a session opens or their files change.
+  - Auto runs reuse the plugin's `BuildJobManager`: they share the single-active-job lock, persisted `graphify-out/.dsh-graphify-job.json` snapshot and `.dsh-graphify-build.log` with page builds. New `BuildJobManager.waitForJob(root, jobId)` resolves when a job settles.
+  - **Automatic runs never call an LLM**: `BuildJobManager.start(root, mode, { auto: true })` disables the AI scope reviewer for that job and passes `reuseCachedPlan: true` to `planWorkspaceScope`, so a cached plan is reused even when the inventory signature drifted (an edit changes directory byte counts). With no cached plan only deterministic rules run. Manual page builds and “re-analyze scope” keep the configured AI reviewer. Build logs state `Automatic run: reusing the cached scope plan without AI review.`
+  - Directory-only watch events are ignored so an indexer's own directory mtime change does not schedule a redundant follow-up build; generated/dependency paths remain ignored.
+- Config: `autoIndex.mode` is now `off | watch | auto` (default `auto`), with `autoBuild` (true), `autoBuildDelayMs` (1500), `maxConcurrentRuns` (1), `maxAutoBuildFiles` (30000) and `discoverIntervalMs` (5000). `watch` keeps the existing-graphs-only behavior; `off` disables. `debounceMs`/`minIntervalMs` defaults lowered from 20000/180000 to 5000/15000.
+- Prompt guidance for auto/watch modes tells the agent not to call `graphify_build` merely to refresh after edits and to use `graphify_status` when freshness is uncertain.
+- `test/auto-build-e2e.test.ts` (`GRAPHIFY_E2E=1`): real Graphify CLI bootstraps a graph-less temp workspace after a session opens, then incrementally updates it after a source edit through the shared job manager.
+- Documentation: [docs/AUTO-INDEX.md](./docs/AUTO-INDEX.md) describes triggers, baseline, queueing, limits and how to disable.
+
+### Changed
+
+- Default `autoIndex.mode` changed from `off` to `auto`; default debounce/interval shortened for fresher graphs.
+
+### Tests
+
+- 411 tests (405 pass, 6 env-gated real-CLI skipped, 0 fail): 13 new unit/integration tests cover auto bootstrap, stale-on-attach refresh and non-code skip, cross-workspace concurrency queue, CLI-unavailable skip, empty-workspace deferral, directory-event filtering, the `maxAutoBuildFiles` guard, live-agent non-eager behavior, `registerAutoIndex` baseline/new-workspace/session flow, shared-manager jobs being marked automatic, LLM-free automatic scope reuse (job manager + scope cache), and `BuildJobManager.waitForJob`; plus the real-CLI auto-build e2e.
+
+### Verified on a real host (Windows 11 + DSH Desktop 0.4.0-rc.1)
+
+- Real CLI e2e: a graph-less temp project was auto-built after its session opened (job mode `code`, status succeeded, 9 nodes / 11 edges, ~1.9 s on the real host), then incrementally updated after a source edit (job mode `update`, 1.8 s, new symbol `multiply` present in `graph.json`).
+- Real host, new workspace: adding a fresh fixture workspace caused auto-discovery to queue a `code` job that succeeded (9 nodes / 11 edges / 2 communities; 3 files, 2 code); no manual build was clicked.
+- Real host, edit: appending `multiply` to `src/math.ts` led to an automatic `update` job (`Incremental: re-extracting 1 of 3 scanned files`), 10 nodes / 12 edges, graph updated.
+- Real host, stale at attach: reloading the plugin refreshed the existing `Dokimel AI` graph automatically (`update`, 9.0 s, `none of the 1125 scanned files differ from the last build`) and the build log contains `[scope] Automatic run: reusing the cached scope plan without AI review.` with the cached scope plan not rewritten during the job.
+- Safety/cleanup: the first scan only baselined the 12 existing workspaces (no eager builds); an accidental large non-code workspace failed its auto build as expected (no code files) and was removed together with its managed `.graphifyignore`/`graphify-out`; the temporary admin helper used for cleanup was removed. Full record: `verify/VERIFICATION-v0.3.0.md`.
+
 ## [0.2.2] - 2026-12-29
 
 ### Fixed

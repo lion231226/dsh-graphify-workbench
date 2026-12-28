@@ -405,6 +405,56 @@ describe('optional AI scope review', () => {
     }
   })
 
+  it('reuseCachedPlan reuses a cached plan after the inventory changes without calling the model', async () => {
+    const root = makeWorkspace()
+    try {
+      write(root, 'app/a.py', 'def a():\n    return 1\n')
+      write(root, 'old-demo/b.py', 'def b():\n    return 2\n')
+      let calls = 0
+      const fakeFetch = (async () => {
+        calls += 1
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    summary: 'Excluded old demo.',
+                    decisions: [{ path: 'old-demo', action: 'exclude', reason: 'old', detail: 'Old demo.' }],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        )
+      }) as typeof fetch
+      const options: ScopePlanOptions = {
+        ai: { enabled: true, fetchImpl: fakeFetch },
+        env: { DEEPSEEK_API_KEY: 'test-key' },
+        thresholds: SMALL_THRESHOLDS,
+      }
+      const first = await planWorkspaceScope(root, options)
+      assert.equal(calls, 1)
+
+      write(root, 'app/c.py', 'def c():\n    return 3\n')
+      const reused = await planWorkspaceScope(root, {
+        ...options,
+        ai: { enabled: false },
+        reuseCachedPlan: true,
+      })
+      assert.equal(calls, 1, 'reuseCachedPlan must not call the model')
+      assert.equal(reused.signature, first.signature, 'the stale cached plan is returned as-is')
+      assert.ok(reused.excludes.includes('old-demo/'))
+
+      const rulesOnly = await planWorkspaceScope(root, { ...options, ai: { enabled: false } })
+      assert.equal(calls, 1, 'AI disabled never calls the model')
+      assert.notEqual(rulesOnly.signature, first.signature, 'a manual rules-only run recomputes the plan')
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('falls back to engineering rules on API error / invalid JSON and retries on a later call', async () => {
     const root = makeWorkspace()
     try {

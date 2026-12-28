@@ -78,6 +78,39 @@ function makeDeps(root: string, overrides: Partial<BuildJobDeps> = {}): BuildJob
 }
 
 describe('BuildJobManager', () => {
+  it('waitForJob resolves with the terminal view for active, attached and already-settled jobs', async () => {
+    const root = makeRoot()
+    try {
+      let release!: () => void
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const manager = new BuildJobManager(
+        makeDeps(root, {
+          scopeEnabled: false,
+          runBuild: async () => {
+            await gate
+            return { ok: true, text: 'Done', exitCode: 0 }
+          },
+        }),
+      )
+      const started = manager.start(root, 'update')
+      const attached = manager.start(root, 'update')
+      assert.equal(attached.attached, true)
+      const waiting = manager.waitForJob(root, started.job.id)
+      release()
+      const view = await waiting
+      assert.equal(view?.status, 'succeeded')
+      assert.equal(view?.exitCode, 0)
+      const settled = await manager.waitForJob(root, started.job.id)
+      assert.equal(settled?.status, 'succeeded')
+      assert.equal(await manager.waitForJob(root, 'missing-job-id'), null)
+      manager.dispose()
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('runs a build in the background, streams output to memory and log file, persists the job and applies the scope plan', async () => {
     const root = makeRoot()
     try {
@@ -372,6 +405,41 @@ describe('BuildJobManager', () => {
       } finally {
         tailManager.dispose()
       }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps automatic jobs LLM-free by disabling AI scope review and reusing the cached plan', async () => {
+    const root = makeRoot()
+    try {
+      const seen: Array<{ aiEnabled: boolean | undefined; reuse: boolean | undefined }> = []
+      const manager = new BuildJobManager(
+        makeDeps(root, {
+          scopeAi: {
+            enabled: true,
+            fetchImpl: (async () => {
+              throw new Error('automatic or AI-disabled runs must not call the model')
+            }) as typeof fetch,
+          },
+          planScope: async (_root, options) => {
+            seen.push({ aiEnabled: options?.ai?.enabled, reuse: options?.reuseCachedPlan })
+            return fakePlan(root)
+          },
+        }),
+      )
+      const auto = manager.start(root, 'update', { auto: true })
+      const autoView = await manager.waitForJob(root, auto.job.id)
+      assert.equal(autoView?.status, 'succeeded')
+      assert.deepEqual(seen[0], { aiEnabled: false, reuse: true })
+      assert.match(autoView?.log ?? '', /Automatic run: reusing the cached scope plan without AI review/)
+
+      const manual = manager.start(root, 'update')
+      const manualView = await manager.waitForJob(root, manual.job.id)
+      assert.equal(manualView?.status, 'succeeded')
+      assert.deepEqual(seen[1], { aiEnabled: true, reuse: false })
+      assert.doesNotMatch(manualView?.log ?? '', /Automatic run/)
+      manager.dispose()
     } finally {
       fs.rmSync(root, { recursive: true, force: true })
     }

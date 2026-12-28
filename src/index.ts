@@ -22,9 +22,11 @@ import { collectGraphifyStatus, formatGraphifyStatus } from './status.ts'
 import { getPackageVersion } from './version.ts'
 import { registerCliTools } from './cli-tools.ts'
 import { registerGraphifyGuard } from './guard.ts'
-import { registerAutoIndex } from './auto-index.ts'
+import { registerAutoIndex, resolveAutoIndexSettings } from './auto-index.ts'
 import { registerGraphifySkill } from './skill-provider.ts'
 import { registerGraphifyWebRoutes } from './web-routes.ts'
+import { BuildJobManager, scopeAiFromConfig } from './build-jobs.ts'
+import { createHostLlmText } from './host-llm.ts'
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url))
 /** Package root: `..` from `src/` (tests) or `lib/` (built). Holds `skills/`. */
@@ -125,6 +127,16 @@ export function apply(ctx: Context, config?: Config): void {
   const resolver = new ProjectResolver(cfg)
   const initialProject = resolver.resolve()
   const workingDir = initialProject.projectRoot
+  const autoIndexSettings = resolveAutoIndexSettings(cfg)
+  const sharedJobs =
+    cfg.web?.enabled !== false || autoIndexSettings.mode !== 'off'
+      ? new BuildJobManager({
+          config: cfg,
+          logger,
+          scopeEnabled: cfg.scope?.enabled !== false,
+          scopeAi: scopeAiFromConfig(cfg, createHostLlmText(ctx)),
+        })
+      : undefined
 
   const client = new GraphifyMcpClient({
     resolveRuntime: () => resolveGraphifyRuntime(cfg, initialProject.graphJsonPath || undefined),
@@ -175,7 +187,7 @@ export function apply(ctx: Context, config?: Config): void {
     track(() => registerGraphifyTools(ctx, client, cfg, initialProject.hasGraph ? initialProject : null, resolver))
     track(() => registerCliTools(ctx, { config: cfg, resolver, logger }))
     track(() => registerGraphifyGuard(ctx, { config: cfg, resolver, logger }))
-    track(() => registerAutoIndex(ctx, { config: cfg, resolver, logger }))
+    track(() => registerAutoIndex(ctx, { config: cfg, resolver, logger, jobs: sharedJobs }))
 
     return async () => {
       for (const dispose of disposers.splice(0).reverse()) {
@@ -192,6 +204,11 @@ export function apply(ctx: Context, config?: Config): void {
       }
       try {
         await client.dispose()
+      } catch {
+        // Ignore disposal errors.
+      }
+      try {
+        sharedJobs?.dispose()
       } catch {
         // Ignore disposal errors.
       }
@@ -249,7 +266,7 @@ export function apply(ctx: Context, config?: Config): void {
       webCtx.effect(() => {
         let dispose: (() => void) | undefined
         try {
-          dispose = registerGraphifyWebRoutes(webCtx, { config: cfg, resolver, logger })
+          dispose = registerGraphifyWebRoutes(webCtx, { config: cfg, resolver, logger, jobs: sharedJobs })
         } catch (error) {
           try {
             logger?.warn?.('[dsh-graphify] Failed to register workbench web routes', error)

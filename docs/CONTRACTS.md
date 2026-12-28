@@ -1,4 +1,4 @@
-# Architecture and module contracts (v0.2.2)
+# Architecture and module contracts (v0.3.0)
 
 `dsh-graphify-workbench` is a DeepSeek Harness (DSH) plugin for DSH `0.4.0-rc.1` (Cordis 4.3). It exposes the Graphify knowledge-graph engine as native tools, a `/graphify` slash command, a sidebar workbench page, prompt guidance, a read-first guard, an optional auto-index watcher and a runtime `graphify` skill.
 
@@ -30,7 +30,7 @@
 | `src/status.ts` | Status aggregation (`error` > `unavailable` > `missing` > `unprobed` > `stale`/`healthy`/`unknown`) and text formatting |
 | `src/schema-drift.ts`, `src/version.ts`, `src/types.ts` | Tool-surface drift check, package version reader, shared types |
 | `src/guard.ts` | `tools/pre-execute` waterfall listener: soft nudge via `agent.inject` (bounded) or strict first-deny; read/grep/glob/bash/pwsh only, project-contained and graph-fresh only; fail-open |
-| `src/auto-index.ts` | Optional watcher (`autoIndex.mode: "watch"`): per-project debounce + minimum interval + shared queue → `runGraphifyBuild(update)` |
+| `src/auto-index.ts` | Per-workspace automatic indexing (`autoIndex.mode: "auto"` default; `watch` legacy): registry/agent discovery, baseline state file, graph-less bootstrap and edit-triggered updates, per-root debounce/min-interval, global `maxConcurrentRuns` queue, shared `BuildJobManager` runs, attach freshness check |
 | `src/skill-provider.ts` | Registers the runtime `graphify` skill from `skills/graphify/SKILL.md` with `resourceBase` pointing at the package `skills/graphify` directory |
 | `src/web-routes.ts` | Prefix `/graphify-workbench`: guarded REST API, report/HTML serving, CSP sandbox, size caps; legacy sync build/export; background jobs (`POST /api/build/jobs`, `GET /api/build/jobs/current`, `POST /api/build/jobs/cancel`); automatic scope (`GET /api/scope`, `POST /api/scope/plan`); `registerGraphifyWebRoutes` owns its effect + job manager |
 | `client.js` | Self-contained browser UI (`window.__ModuleLoader__.load`; only `require('react')`): sidebar entry `Graphify` and workbench page; zh/en dictionaries; DSH theme tokens only |
@@ -77,8 +77,13 @@
 
 ### Auto-index
 
-- `autoIndex.mode: "off"` by default. In `watch`, roots come from `agent/created` sessions, new/listed workspaces and known agents; only projects with an existing graph are watched.
-- Events are debounced (`debounceMs` 20000) and rate-limited (`minIntervalMs` 180000); one run per project at a time; in-flight events coalesce into one follow-up run. Ignored segments include `graphify-out`, `node_modules`, `.git`, `.dsh`, `dist`, `lib`, `build`, `target`, coverage caches, etc. Disposal closes watchers/timers.
+- `autoIndex.mode: "auto"` by default; `off` disables; `watch` keeps the legacy existing-graphs-only behavior. In `auto`:
+  - roots come from `agent/created`, listed workspaces and live agents; graph-less roots are watched too. Discovery through the live-agent list only observes; it does not eagerly build graph-less baseline workspaces. A new `agent/created` event or a file event does.
+  - a known-workspace baseline lives in `~/.dsh/graphify-workbench/auto-index-state.json` (injectable via `runtime.stateFile`). First activation baselines current workspace main directories without eager builds; a main directory registered later is "new" and gets a bootstrap build; a session opened in a graph-less workspace also requests one; empty workspaces are deferred until the first file event.
+  - `domain/changed` triggers a debounced (300 ms) registry rescan; `discoverIntervalMs` (5000; 0 disables) is a polling fallback.
+  - bootstrap runs use mode `code` (shared job manager applies auto scope + `graphify update`, `timeoutMs: 0`); graph-present runs use `update`. Empty workspaces are deferred until the first file event; graph-less workspaces with more than `maxAutoBuildFiles` (30000; dependency/VCS/cache directories excluded, 0 disables) are skipped once with a warning and left for a manual build. A stale graph at attach schedules `update` only when `autoUpdateEligible !== false`; non-code-only staleness is logged and left for a manual full refresh.
+  - events debounce (`debounceMs` 5000) and are rate-limited per root (`minIntervalMs` 15000); one run per root; up to `maxConcurrentRuns` 1 across roots; in-flight events coalesce into one follow-up. Directory-only events and ignored segments (`graphify-out`, `node_modules`, `.git`, `.dsh`, `dist`, `lib`, `build`, `target`, caches, etc.) are ignored. Disposal closes watchers/timers.
+  - `BuildJobManager.waitForJob(root, jobId)` resolves with the terminal job view; auto runs share the single-active-job lock and persisted snapshot/log with page builds.
 
 ### Web route API (`/graphify-workbench`)
 
@@ -105,7 +110,7 @@ Boundary: paths must be absolute existing directories; after realpath they must 
 pnpm install
 pnpm run typecheck
 pnpm run build
-pnpm test                                   # CI mode: 397 tests, 5 env-gated real-CLI tests skipped
+pnpm test                                   # CI mode: 411 tests, 6 env-gated real-CLI tests skipped
 GRAPHIFY_E2E=1 node --test "test/*.test.ts" # full suite with real graphify 0.9.133
 npx -y dsh-standards@1.7.0 check . --scope entry --entry-claim static --no-exec --host-version 0.4.0-rc.1
 ```

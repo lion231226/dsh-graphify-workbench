@@ -50,6 +50,14 @@ function projectDir(): string {
   return dir
 }
 
+/** Graph-less temp project with one source file so a bootstrap build has work to do. */
+function sourceProjectDir(): string {
+  const dir = tempDir()
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'src', 'index.ts'), 'export const value = 1\n')
+  return dir
+}
+
 function makeConfig(autoIndex: unknown, cwd?: string): Config {
   return {
     cwd: cwd ?? process.cwd(),
@@ -194,20 +202,28 @@ function createHarness(options: {
   autoIndex?: unknown
   debounceMs?: number
   minIntervalMs?: number
-  run?: (config: Config, request: BuildRequest) => unknown
+  run?: ((config: Config, request: BuildRequest) => unknown) | null
   resolver?: ProjectResolver | null
   watch?: ((root: string, opts: { recursive: true }, listener: WatchListener) => FakeWatcher) | null
+  isCliAvailable?: () => boolean
+  checkFreshness?: (root: string) => { state: 'fresh' | 'stale' | 'unknown'; autoUpdateEligible?: boolean; reason?: string; autoUpdateBlockReason?: string }
+  jobs?: unknown
 } = {}) {
   const clock = createClock()
   const watchSpy = createWatchSpy()
   const logSpy = createLogSpy()
   const runs: RunRecord[] = []
   const config = makeConfig(options.autoIndex ?? { mode: 'watch' })
-  const runImpl = options.run ?? (async () => ({ ok: true, text: 'updated', exitCode: 0 }))
-  const recordingRun = (c: Config, request: BuildRequest): Promise<CliOpResult> => {
-    runs.push({ config: c, request, at: clock.now() })
-    return runImpl(c, request) as Promise<CliOpResult>
-  }
+  const runImpl =
+    options.run === null
+      ? undefined
+      : (options.run ?? (async () => ({ ok: true, text: 'updated', exitCode: 0 })))
+  const recordingRun = runImpl
+    ? (c: Config, request: BuildRequest): Promise<CliOpResult> => {
+        runs.push({ config: c, request, at: clock.now() })
+        return runImpl(c, request) as Promise<CliOpResult>
+      }
+    : undefined
   const scheduler = new AutoIndexScheduler({
     config,
     resolver:
@@ -220,6 +236,9 @@ function createHarness(options: {
     now: clock.now,
     watch: options.watch === undefined ? watchSpy.watch : options.watch,
     run: recordingRun,
+    isCliAvailable: options.isCliAvailable,
+    checkFreshness: options.checkFreshness,
+    jobs: options.jobs as never,
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
     debounceMs: options.debounceMs,
@@ -264,20 +283,38 @@ function createFakeContext(services: Record<string, unknown> = {}) {
 
 describe('auto-index helpers', () => {
   it('normalizes autoIndex settings with safe defaults', () => {
-    assert.deepEqual({ ...DEFAULT_AUTO_INDEX_SETTINGS }, { mode: 'off', debounceMs: 20000, minIntervalMs: 180000 })
-    assert.deepEqual(resolveAutoIndexSettings(undefined), { mode: 'off', debounceMs: 20000, minIntervalMs: 180000 })
-    assert.deepEqual(resolveAutoIndexSettings({}), { mode: 'off', debounceMs: 20000, minIntervalMs: 180000 })
+    const defaults = {
+      mode: 'auto',
+      debounceMs: 5000,
+      minIntervalMs: 15000,
+      autoBuild: true,
+      autoBuildDelayMs: 1500,
+      maxConcurrentRuns: 1,
+      maxAutoBuildFiles: 30000,
+      discoverIntervalMs: 5000,
+    }
+    assert.deepEqual({ ...DEFAULT_AUTO_INDEX_SETTINGS }, defaults)
+    assert.deepEqual(resolveAutoIndexSettings(undefined), defaults)
+    assert.deepEqual(resolveAutoIndexSettings({}), defaults)
     assert.deepEqual(
       resolveAutoIndexSettings({ autoIndex: { mode: 'watch', debounceMs: 25, minIntervalMs: 0 } }),
-      { mode: 'watch', debounceMs: 25, minIntervalMs: 0 },
+      { ...defaults, mode: 'watch', debounceMs: 25, minIntervalMs: 0 },
     )
     assert.deepEqual(
       resolveAutoIndexSettings({ autoIndex: { mode: 'bogus', debounceMs: -5, minIntervalMs: Number.NaN } }),
-      { mode: 'off', debounceMs: 20000, minIntervalMs: 180000 },
+      defaults,
     )
     assert.deepEqual(
       resolveAutoIndexSettings({ autoIndex: { mode: 'watch', debounceMs: '100', minIntervalMs: Number.POSITIVE_INFINITY } }),
-      { mode: 'watch', debounceMs: 20000, minIntervalMs: 180000 },
+      { ...defaults, mode: 'watch' },
+    )
+    assert.deepEqual(
+      resolveAutoIndexSettings({ autoIndex: { mode: 'auto', autoBuild: false, autoBuildDelayMs: 0, maxConcurrentRuns: 3, maxAutoBuildFiles: 100, discoverIntervalMs: 0 } }),
+      { ...defaults, autoBuild: false, autoBuildDelayMs: 0, maxConcurrentRuns: 3, maxAutoBuildFiles: 100, discoverIntervalMs: 0 },
+    )
+    assert.deepEqual(
+      resolveAutoIndexSettings({ autoIndex: { mode: 'auto', autoBuild: 'no', maxConcurrentRuns: 0, discoverIntervalMs: -1 } }),
+      defaults,
     )
   })
 
@@ -881,6 +918,341 @@ describe('AutoIndexScheduler filtering and failure isolation', () => {
 // registerAutoIndex (DSH wiring)
 // ---------------------------------------------------------------------------
 
+describe('AutoIndexScheduler automatic mode', () => {
+  it('watches graph-less roots, bootstraps a new workspace, and refreshes after edits', async () => {
+    const clock = createClock()
+    const watchSpy = createWatchSpy()
+    const rootNew = sourceProjectDir()
+    const rootBaseline = sourceProjectDir()
+    const runs: RunRecord[] = []
+    const run = (c: Config, request: BuildRequest): Promise<CliOpResult> => {
+      runs.push({ config: c, request, at: clock.now() })
+      if (request.mode === 'code') addGraph(request.projectRoot)
+      return Promise.resolve({ ok: true, text: `${request.mode} ok`, exitCode: 0 })
+    }
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 30, minIntervalMs: 100, autoBuildDelayMs: 15, maxConcurrentRuns: 1 },
+      run,
+    })
+    try {
+      // Existing graph-less workspace at the baseline: watched but not built eagerly.
+      assert.equal(h.scheduler.observeRoot(rootBaseline, { autoBuild: false }), path.resolve(rootBaseline))
+      h.clock.advance(1000)
+      await settle()
+      assert.equal(runs.length, 0)
+      assert.equal(h.watchSpy.watchers.length, 1)
+
+      // New workspace: bootstrap after autoBuildDelayMs using mode 'code' and no timeout.
+      assert.equal(h.scheduler.observeRoot(rootNew, { autoBuild: true }), path.resolve(rootNew))
+      h.clock.advance(14)
+      await settle()
+      assert.equal(runs.length, 0)
+      h.clock.advance(1)
+      await settle()
+      assert.equal(runs.length, 1)
+      assert.equal(runs[0]!.request.mode, 'code')
+      assert.equal(runs[0]!.request.projectRoot, path.resolve(rootNew))
+      assert.equal(runs[0]!.request.timeoutMs, 0)
+      assert.equal(fs.existsSync(path.join(rootNew, 'graphify-out', 'graph.json')), true)
+
+      // Next edit is an incremental update, rate-limited by minIntervalMs.
+      const watcherNew = h.watchSpy.watchers.find((watcher) => watcher.root === path.resolve(rootNew))!
+      watcherNew.emit('src/new-file.ts')
+      h.clock.advance(99)
+      await settle()
+      assert.equal(runs.length, 1, 'cooldown must hold the second run back')
+      h.clock.advance(1)
+      await settle()
+      assert.equal(runs.length, 2)
+      assert.equal(runs[1]!.request.mode, 'update')
+      assert.equal(runs[1]!.request.projectRoot, path.resolve(rootNew))
+
+      // A file change in a graph-less baseline workspace bootstraps it with mode 'code'.
+      const watcherBaseline = h.watchSpy.watchers.find((watcher) => watcher.root === path.resolve(rootBaseline))!
+      watcherBaseline.emit('src/first.ts')
+      h.clock.advance(30)
+      await settle()
+      assert.equal(runs.length, 3)
+      assert.equal(runs[2]!.request.mode, 'code')
+      assert.equal(runs[2]!.request.projectRoot, path.resolve(rootBaseline))
+
+      // Agent/session events also request a bootstrap for a graph-less root.
+      assert.equal(
+        h.scheduler.observeAgentPayload({ agent: { session: { header: { cwd: rootNew } } } }),
+        path.resolve(rootNew),
+      )
+      h.clock.advance(1000)
+      await settle()
+      assert.equal(runs.length, 3, 'an existing graph must not be rebuilt on agent creation')
+    } finally {
+      h.scheduler.dispose()
+    }
+  })
+
+  it('refreshes stale graphs on attach only when incremental refresh is eligible', async () => {
+    const clock = createClock()
+    const stale = projectDir()
+    const blocked = projectDir()
+    const fresh = projectDir()
+    const runs: RunRecord[] = []
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 30, minIntervalMs: 100 },
+      checkFreshness: (root) => {
+        if (path.resolve(root) === path.resolve(blocked)) {
+          return { state: 'stale', autoUpdateEligible: false, autoUpdateBlockReason: 'non-code files changed' }
+        }
+        if (path.resolve(root) === path.resolve(stale)) return { state: 'stale', autoUpdateEligible: true }
+        return { state: 'fresh' }
+      },
+      run: (c, request) => {
+        runs.push({ config: c, request, at: clock.now() })
+        return Promise.resolve({ ok: true, text: 'updated', exitCode: 0 })
+      },
+    })
+    try {
+      h.scheduler.observeRoot(stale)
+      h.scheduler.observeRoot(blocked)
+      h.scheduler.observeRoot(fresh)
+      h.clock.advance(30)
+      await settle()
+      assert.equal(runs.length, 1)
+      assert.equal(runs[0]!.request.projectRoot, path.resolve(stale))
+      assert.equal(runs[0]!.request.mode, 'update')
+      assert.ok(
+        h.logSpy.infos().some((entry) => entry.text.includes('cannot be auto-updated') && entry.text.includes('non-code files changed')),
+      )
+    } finally {
+      h.scheduler.dispose()
+    }
+  })
+
+  it('runs at most maxConcurrentRuns across workspaces and drains the queue in order', async () => {
+    const clock = createClock()
+    const rootA = sourceProjectDir()
+    const rootB = sourceProjectDir()
+    const rootC = sourceProjectDir()
+    const gates = new Map<string, ReturnType<typeof deferred<CliOpResult>>>()
+    for (const root of [rootA, rootB, rootC]) gates.set(path.resolve(root), deferred<CliOpResult>())
+    const runs: RunRecord[] = []
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 10, minIntervalMs: 10, autoBuildDelayMs: 10, maxConcurrentRuns: 1 },
+      run: (c, request) => {
+        runs.push({ config: c, request, at: clock.now() })
+        return gates.get(path.resolve(request.projectRoot))!.promise
+      },
+    })
+    try {
+      h.scheduler.observeRoot(rootA, { autoBuild: true })
+      h.scheduler.observeRoot(rootB, { autoBuild: true })
+      h.scheduler.observeRoot(rootC, { autoBuild: true })
+      h.clock.advance(10)
+      await settle()
+      assert.deepEqual(runs.map((entry) => entry.request.projectRoot), [path.resolve(rootA)])
+      gates.get(path.resolve(rootA))!.resolve({ ok: true, text: 'built', exitCode: 0 })
+      await settle()
+      assert.deepEqual(runs.map((entry) => entry.request.projectRoot), [path.resolve(rootA), path.resolve(rootB)])
+      gates.get(path.resolve(rootB))!.resolve({ ok: true, text: 'built', exitCode: 0 })
+      await settle()
+      assert.deepEqual(runs.map((entry) => entry.request.projectRoot), [
+        path.resolve(rootA),
+        path.resolve(rootB),
+        path.resolve(rootC),
+      ])
+      gates.get(path.resolve(rootC))!.resolve({ ok: true, text: 'built', exitCode: 0 })
+      await settle()
+    } finally {
+      h.scheduler.dispose()
+      for (const gate of gates.values()) gate.resolve({ ok: true, text: 'late', exitCode: 0 })
+      await settle()
+    }
+  })
+
+  it('skips automatic builds when the Graphify CLI is unavailable', async () => {
+    const clock = createClock()
+    const root = sourceProjectDir()
+    const runs: RunRecord[] = []
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 10, minIntervalMs: 10, autoBuildDelayMs: 5 },
+      isCliAvailable: () => false,
+      run: (c, request) => {
+        runs.push({ config: c, request, at: clock.now() })
+        return Promise.resolve({ ok: true, text: 'should not run', exitCode: 0 })
+      },
+    })
+    try {
+      h.scheduler.observeRoot(root, { autoBuild: true })
+      h.clock.advance(1000)
+      await settle()
+      assert.equal(runs.length, 0)
+      assert.ok(h.logSpy.warnings().some((entry) => entry.text.includes('Graphify CLI is not available')))
+    } finally {
+      h.scheduler.dispose()
+    }
+  })
+
+  it('defers bootstrapping an empty workspace until the first file event', async () => {
+    const clock = createClock()
+    const watchSpy = createWatchSpy()
+    const root = tempDir()
+    const runs: RunRecord[] = []
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 10, minIntervalMs: 10, autoBuildDelayMs: 5 },
+      watch: watchSpy.watch,
+      run: (c, request) => {
+        runs.push({ config: c, request, at: clock.now() })
+        addGraph(request.projectRoot)
+        return Promise.resolve({ ok: true, text: 'built', exitCode: 0 })
+      },
+    })
+    try {
+      h.scheduler.observeRoot(root, { autoBuild: true })
+      h.clock.advance(100)
+      await settle()
+      assert.equal(runs.length, 0, 'empty workspace must not spawn a build')
+
+      fs.mkdirSync(path.join(root, 'src'), { recursive: true })
+      fs.writeFileSync(path.join(root, 'src', 'index.ts'), 'export const value = 1\n')
+      watchSpy.watchers[0]!.emit('src/index.ts')
+      h.clock.advance(10)
+      await settle()
+      assert.equal(runs.length, 1)
+      assert.equal(runs[0]!.request.mode, 'code')
+    } finally {
+      h.scheduler.dispose()
+    }
+  })
+
+  it('ignores directory-only events and still reacts to file events inside a directory', async () => {
+    const clock = createClock()
+    const watchSpy = createWatchSpy()
+    const root = projectDir()
+    fs.mkdirSync(path.join(root, 'src'), { recursive: true })
+    const runs: RunRecord[] = []
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 10, minIntervalMs: 10 },
+      watch: watchSpy.watch,
+      run: (c, request) => {
+        runs.push({ config: c, request, at: clock.now() })
+        return Promise.resolve({ ok: true, text: 'updated', exitCode: 0 })
+      },
+    })
+    try {
+      h.scheduler.observeRoot(root)
+      const watcher = watchSpy.watchers[0]!
+      watcher.emit('src')
+      h.clock.advance(100)
+      await settle()
+      assert.equal(runs.length, 0, 'a directory-only event is not a source change')
+
+      fs.writeFileSync(path.join(root, 'src', 'new-file.ts'), 'export const value = 1\n')
+      watcher.emit(path.join('src', 'new-file.ts'))
+      h.clock.advance(10)
+      await settle()
+      assert.equal(runs.length, 1)
+      assert.equal(runs[0]!.request.mode, 'update')
+    } finally {
+      h.scheduler.dispose()
+    }
+  })
+
+  it('skips eager bootstrap when a graph-less workspace exceeds maxAutoBuildFiles', async () => {
+    const clock = createClock()
+    const root = sourceProjectDir()
+    fs.writeFileSync(path.join(root, 'package.json'), '{"name":"large"}\n')
+    const runs: RunRecord[] = []
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 10, minIntervalMs: 10, autoBuildDelayMs: 5, maxAutoBuildFiles: 1 },
+      run: (c, request) => {
+        runs.push({ config: c, request, at: clock.now() })
+        return Promise.resolve({ ok: true, text: 'should not run', exitCode: 0 })
+      },
+    })
+    try {
+      h.scheduler.observeRoot(root, { autoBuild: true })
+      h.clock.advance(1000)
+      await settle()
+      assert.equal(runs.length, 0)
+      assert.ok(h.logSpy.warnings().some((entry) => entry.text.includes('more than 1 files')))
+      // The workspace stays blocked for the lifetime of this scheduler; a manual
+      // build or a plugin restart can still build it.
+      h.scheduler.observeAgentPayload({ agent: { session: { header: { cwd: root } } } })
+      h.clock.advance(1000)
+      await settle()
+      assert.equal(runs.length, 0)
+    } finally {
+      h.scheduler.dispose()
+    }
+  })
+
+  it('does not eagerly build graph-less workspaces found through existing live agents, but a new agent event does', async () => {
+    const clock = createClock()
+    const root = sourceProjectDir()
+    const runs: RunRecord[] = []
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 10, minIntervalMs: 10, autoBuildDelayMs: 5 },
+      run: (c, request) => {
+        runs.push({ config: c, request, at: clock.now() })
+        addGraph(request.projectRoot)
+        return Promise.resolve({ ok: true, text: 'built', exitCode: 0 })
+      },
+    })
+    try {
+      const attached = h.scheduler.observeAgents([{ session: { header: { cwd: root } } }])
+      assert.deepEqual(attached, [path.resolve(root)])
+      h.clock.advance(1000)
+      await settle()
+      assert.equal(runs.length, 0, 'existing live agents must not force a bootstrap build')
+
+      h.scheduler.observeAgentPayload({ agent: { session: { header: { cwd: root } } } })
+      h.clock.advance(5)
+      await settle()
+      assert.equal(runs.length, 1)
+      assert.equal(runs[0]!.request.mode, 'code')
+    } finally {
+      h.scheduler.dispose()
+    }
+  })
+
+  it('starts shared-manager jobs as automatic so they reuse the scope plan without AI', async () => {
+    const clock = createClock()
+    const root = sourceProjectDir()
+    const started: Array<{ root: string; mode: string; auto: boolean | undefined }> = []
+    const jobs = {
+      start: (jobRoot: string, mode: string, options?: { auto?: boolean }) => {
+        started.push({ root: jobRoot, mode, auto: options?.auto })
+        addGraph(jobRoot)
+        return { job: { id: 'job-auto-1' }, attached: false }
+      },
+      waitForJob: async (jobRoot: string, jobId: string) => ({
+        id: jobId,
+        root: jobRoot,
+        mode: 'code',
+        status: 'succeeded',
+        startedAt: new Date(clock.now()).toISOString(),
+        endedAt: new Date(clock.now()).toISOString(),
+        exitCode: 0,
+        log: '',
+        logFile: path.join(jobRoot, 'graphify-out', '.dsh-graphify-build.log'),
+      }),
+    }
+    const h = createHarness({
+      autoIndex: { mode: 'auto', debounceMs: 10, minIntervalMs: 10, autoBuildDelayMs: 5, maxConcurrentRuns: 1 },
+      run: null,
+      jobs,
+    })
+    try {
+      // No direct runner is injected: the scheduler must use the shared job manager.
+      h.scheduler.observeRoot(root, { autoBuild: true })
+      h.clock.advance(1000)
+      await settle()
+      assert.deepEqual(started, [{ root: path.resolve(root), mode: 'code', auto: true }])
+      assert.equal(h.runs.length, 0)
+    } finally {
+      h.scheduler.dispose()
+    }
+  })
+})
+
 describe('registerAutoIndex', () => {
   it('is a safe no-op when autoIndex is off, absent, fs.watch is unavailable, or ctx lacks hooks', () => {
     const base = tempDir()
@@ -920,16 +1292,18 @@ describe('registerAutoIndex', () => {
     assert.equal(runs.length, 0)
     offRelease()
 
-    // Missing autoIndex field behaves like off.
+    // Missing autoIndex field now defaults to mode 'auto' (graph-gated; no services here).
     const legacyConfig = makeConfig(undefined, base)
     const legacyCtx = createFakeContext()
     const legacyRelease = registerAutoIndex(legacyCtx as unknown as Context, {
       config: legacyConfig,
       resolver: new ProjectResolver(legacyConfig),
-      runtime,
+      runtime: { ...runtime, stateFile: path.join(base, 'legacy-state.json') },
     })
-    assert.equal(legacyCtx.onCalls.length, 0)
+    assert.deepEqual(legacyCtx.onCalls, ['agent/created', 'domain/changed'])
     legacyRelease()
+    assert.equal(legacyCtx.listenerCount('agent/created'), 0)
+    assert.equal(legacyCtx.listenerCount('domain/changed'), 0)
 
     // No fs.watch capability -> no subscription, no discovery, no throw.
     const noWatchCtx = createFakeContext({
@@ -1112,5 +1486,91 @@ describe('registerAutoIndex', () => {
     } finally {
       release()
     }
+  })
+
+  it('auto mode baselines existing workspaces, builds a newly registered workspace, and builds a graph-less workspace opened by a session', async () => {
+    const clock = createClock()
+    const watchSpy = createWatchSpy()
+    const logSpy = createLogSpy()
+    const base = tempDir()
+    const rootOld = sourceProjectDir()
+    const rootNew = sourceProjectDir()
+    let workspaces = [{ id: 'w-old', defaultEnvironmentId: 'env-old' }]
+    const registry = {
+      list: () => workspaces,
+      environments: {
+        mainDirectory: (id: unknown) => (id === 'env-old' ? rootOld : id === 'env-new' ? rootNew : undefined),
+      },
+    }
+    const ctx = createFakeContext({ workspaceRegistry: registry })
+    const runs: RunRecord[] = []
+    const config = makeConfig(
+      { mode: 'auto', debounceMs: 20, minIntervalMs: 50, autoBuildDelayMs: 10, maxConcurrentRuns: 1, discoverIntervalMs: 5000 },
+      base,
+    )
+    const stateFile = path.join(base, 'auto-index-state.json')
+    const release = registerAutoIndex(ctx as unknown as Context, {
+      config,
+      resolver: new ProjectResolver(config),
+      logger: logSpy.logger,
+      runtime: {
+        now: clock.now,
+        watch: watchSpy.watch,
+        run: (c, request) => {
+          runs.push({ config: c, request, at: clock.now() })
+          if (request.mode === 'code') addGraph(request.projectRoot)
+          return Promise.resolve({ ok: true, text: 'ok', exitCode: 0 })
+        },
+        isCliAvailable: () => true,
+        checkFreshness: () => ({ state: 'fresh' }),
+        setTimeout: clock.setTimeout,
+        clearTimeout: clock.clearTimeout,
+        stateFile,
+      },
+    })
+    try {
+      assert.deepEqual(ctx.onCalls, ['agent/created', 'domain/changed'])
+      // Baseline graph-less workspace: watcher attached, no eager build.
+      assert.equal(
+        watchSpy.watchers.some((watcher) => watcher.root === path.resolve(rootOld)),
+        true,
+      )
+      clock.advance(200)
+      await settle()
+      assert.equal(runs.length, 0)
+      assert.equal(fs.existsSync(stateFile), true)
+
+      // A workspace registered later is detected through domain/changed and auto-built.
+      workspaces = [
+        { id: 'w-old', defaultEnvironmentId: 'env-old' },
+        { id: 'w-new', defaultEnvironmentId: 'env-new' },
+      ]
+      ctx.emit('domain/changed', { domain: 'workspace', table: 'workspaces', key: 'w-new', operation: 'put' })
+      clock.advance(300)
+      clock.advance(10)
+      await settle()
+      assert.equal(runs.length, 1)
+      assert.equal(runs[0]!.request.projectRoot, path.resolve(rootNew))
+      assert.equal(runs[0]!.request.mode, 'code')
+
+      // A session opened in the baseline graph-less workspace also bootstraps it.
+      ctx.emit('agent/created', { agent: { session: { header: { cwd: rootOld } } }, source: 'startup' })
+      clock.advance(10)
+      await settle()
+      assert.equal(runs.length, 2)
+      assert.equal(runs[1]!.request.projectRoot, path.resolve(rootOld))
+      assert.equal(runs[1]!.request.mode, 'code')
+
+      // A known workspace with an existing graph is not rebuilt on a new session.
+      ctx.emit('agent/created', { agent: { session: { header: { cwd: rootNew } } }, source: 'resume' })
+      clock.advance(1000)
+      await settle()
+      assert.equal(runs.length, 2)
+    } finally {
+      release()
+      release()
+    }
+    assert.equal(watchSpy.watchers.every((watcher) => watcher.closed), true)
+    assert.equal(clock.pendingCount(), 0)
   })
 })

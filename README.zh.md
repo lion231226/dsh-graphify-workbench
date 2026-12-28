@@ -21,7 +21,7 @@
 - **Always-on 引导**：只有会话项目存在图谱时才渲染的 prompt 段，加上工具前置守卫：
   - `soft`（默认）：不拦截，按会话限额注入“先查图再读源”的提醒；
   - `strict`：每会话首次源码读取/搜索直接拒绝并重定向到图工具，之后放行。
-- **可选自动索引**：`autoIndex.mode: "watch"` 监听活跃项目（防抖、最小间隔、按项目共享队列）并运行 `graphify update`。
+- **按工作区自动索引（默认 `auto`）**：监听所有已注册工作区。新建工作区、或在没有图的工作区打开会话时，插件会在后台自动建图（自动范围 + `graphify update`，不耗 LLM Key）；文件变更触发防抖的增量更新，与页面构建共用同一套构建任务管理（单项目单任务、全局并发 1）。挂载时发现的过期图在可增量刷新时自动刷新；仅非代码文件变更、必须“全面抽取”的情况会保留过期状态并提示。**自动任务不调用 LLM**：共享任务管理器把它们标为自动任务，关闭 AI 范围复核，并复用缓存的范围计划（即使目录清单已变化）；只有手动构建或“重新分析范围”才会按配置调用 AI 刷新计划。已有工作区会记录在 `~/.dsh/graphify-workbench/auto-index-state.json` 作为基线，因此启用默认值不会一次性重建所有旧工作区。`autoIndex.mode: "watch"` 保持旧版“只监听已有图”的行为，`"off"` 关闭。详见 [docs/AUTO-INDEX.md](./docs/AUTO-INDEX.md)。
 - **DSH 版 `graphify` 技能**：按需加载；覆盖全量建图流程，包括没有 API key 时用 DSH 子代理对 docs/PDF/图片做语义抽取。
 - **运行时供给**：支持 PATH、`~/.local/bin`（Windows `.exe`）、显式 `cliCommand`、或 `uv run --with graphifyy==<version>`；`autoProvision: true` 时缺失即执行一次 `uv tool install "graphifyy[mcp]==<graphifyVersion>"`。
 
@@ -39,7 +39,7 @@
 
 1. 安装 Graphify 引擎：`uv tool install "graphifyy[mcp]==0.9.133"`。SVG 导出还需 `svg` extra 与 `scipy`：`uv tool install "graphifyy[mcp,svg,pdf,office]==0.9.133" --with scipy --force`（超过 5,000 节点的图会跳过 SVG）。
 2. 安装本插件（Release tarball 或 `github:lion231226/dsh-graphify-workbench`）：
-   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz"`。
+   `dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.3.0/dsh-graphify-workbench-0.3.0.tgz"`。
 3. 在会话里运行 `/graphify build code`，或打开 DSH 侧栏 **Graphify** 点 **开始构建**。图谱写入项目的 `graphify-out/`。
 
 ## 安装
@@ -47,7 +47,7 @@
 **DSH Desktop / `dsh web` 插件管理**
 
 1. 插件 → 安装插件 → 填入 GitHub Release tarball 或仓库源：
-   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz`
+   - `https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.3.0/dsh-graphify-workbench-0.3.0.tgz`
    - 或 `github:lion231226/dsh-graphify-workbench`
 2. 若不开 `autoProvision: true`，先安装上面的 Graphify 引擎。
 3. 重启/重载 DSH；对 Agent 说 `graphify_status`，或打开侧栏 **Graphify**。
@@ -55,7 +55,7 @@
 **CLI**
 
 ```sh
-dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.2.2/dsh-graphify-workbench-0.2.2.tgz"
+dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphify-workbench/releases/download/v0.3.0/dsh-graphify-workbench-0.3.0.tgz"
 ```
 
 首次使用：让 Agent“给这个项目建图”，或跑 `/graphify build code`，或打开侧栏 **Graphify** 点 **开始构建**。
@@ -74,7 +74,7 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 | `guard.nudgeCap` | `3` | soft 模式每会话提醒上限 |
 | `freshness.mode` | `warn` | `off` / `warn` / `auto`（查询前做增量更新） |
 | `freshness.updateTimeoutMs` | `120000` | 合并自动更新的超时 |
-| `autoIndex.mode` | `off` | `watch` 编辑后自动更新（需已有图）；`debounceMs` 20000，`minIntervalMs` 180000 |
+| `autoIndex.mode` | `auto` | `off` / `watch` / `auto`。`auto`：监听所有已注册工作区；新建工作区和有新会话的无图工作区自动建图；编辑后自动增量更新；挂载时对可增量的过期图自动刷新。挂载时已在运行的旧会话不会触发旧无图工作区批量建图。`watch`：只监听已有图的工作区。相关：`autoBuild` true、`autoBuildDelayMs` 1500、`maxConcurrentRuns` 1、`maxAutoBuildFiles` 30000、`discoverIntervalMs` 5000、`debounceMs` 5000、`minIntervalMs` 15000 |
 | `scope.enabled` | `true` | 构建前自动盘点工作区、跳过无需建图目录，并维护 `.graphifyignore` 托管块 |
 | `scope.ai` | `true` | 允许 AI 复核拿不准的目录；优先使用 DSH 宿主当前模型，无宿主模型时用下面的 API key 端点 |
 | `scope.aiModel` / `scope.aiBaseUrl` / `scope.aiApiKeyEnv` / `scope.aiTimeoutMs` | `deepseek-chat` / — / `DEEPSEEK_API_KEY` / `20000` | AI 复盘的回退 HTTP 端点与模型（仅当宿主模型不可用时使用；`aiBaseUrl` 默认 `DEEPSEEK_BASE_URL` 或 `https://api.deepseek.com`） |
@@ -122,15 +122,16 @@ dsh plugin --profile <profile> add -w "https://github.com/lion231226/dsh-graphif
 - 打开交互图时，上游 `graph.html` 会从 `unpkg.com` 加载 `vis-network`；路由以 sandbox CSP 返回（无法读取 DSH 数据），但仍会产生一次外发请求；离线时交互图可能无法渲染，报告、Wiki、SVG、GraphML 导出不受影响。
 - SVG 导出使用 networkx spring 布局，需要 Graphify 工具环境里有 `scipy`（`svg` extra 只声明了 matplotlib）；超过 5,000 节点的图会直接跳过并提示改用 HTML、Wiki、GraphML 或 Obsidian。
 - 插件依赖外部 Python 的 Graphify 引擎与 uv，不打包 Python。Graphify CLI 输出格式可能随上游版本漂移；默认固定 `0.9.133`。
-- `autoIndex.mode: "watch"` 插件卸载时不会取消在途更新（它们会在按项目队列里跑完，且只写 `graphify-out/`）。
+- 自动构建由插件共享的构建任务管理器持有，插件卸载时会中止在途任务（任务标记为 cancelled；下次插件启动时若工作区过期或打开会话会重试）。仅非代码文件（文档/图片）变更无法通过 `graphify update` 刷新：自动模式会让图保持“已过期”，页面与状态会提示需要“全面抽取”。
+- 自动任务在设计上保持零 LLM 调用：复用缓存的范围计划（即使目录清单已变化），没有缓存时只跑确定性规则；因此新增的顶层目录不会被 AI 自动复核排除，直到手动构建或“重新分析范围”刷新计划。
 
 ## 验证环境
 
 | 组件 | 已验证 |
 | --- | --- |
-| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code`；v0.2.1：在 5.5 万文件 / 35 GB 工作区上验证整工作区自动范围 + DSH 宿主模型 AI 复核、166.4 秒后台构建与切页重连、大图统计（39,410 节点 / 66 MiB）；v0.2.2：站内交互图查看器（渲染 2,429 个社区节点）、导出状态条（HTML/Wiki）、大图 SVG 守护、禁用再启用插件后工作台路由仍可用 |
+| DSH Desktop 0.4.0-rc.1，Windows 11 | 侧栏槽位、工作台页面（空态 / 有图 / 构建中 / 构建完成）、真实 `/graphify` 与 `graphify_*` 工具调用、裸 `/graphify build code`；v0.2.1：在 5.5 万文件 / 35 GB 工作区上验证整工作区自动范围 + DSH 宿主模型 AI 复核、166.4 秒后台构建与切页重连、大图统计（39,410 节点 / 66 MiB）；v0.2.2：站内交互图查看器（渲染 2,429 个社区节点）、导出状态条（HTML/Wiki）、大图 SVG 守护、禁用再启用插件后工作台路由仍可用；v0.3.0：真实宿主上的自动模式——新加入的工作区自动建图（任务 `code`，1.9 秒，9 节点 / 11 边），源码编辑后自动增量更新（任务 `update`，1.8 秒，新符号进入图谱），插件挂载时自动刷新过期旧图（任务 `update`，9.4 秒，代码无漂移） |
 | graphifyy 0.9.133 | 代码建图 / 增量更新、Wiki 导出、`graph.html` 产物、经 DSH 工具调用 `graphify_export` 与 `graphify_lookup` |
-| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（397 个测试：392 通过、5 个真实 CLI 测试按环境跳过、0 失败） |
+| GitHub Actions `ubuntu-latest`，Node 24 | `pnpm install --frozen-lockfile`、typecheck、build、`pnpm test`（411 个测试：405 通过、6 个真实 CLI 测试按环境跳过、0 失败） |
 | 尚未验证 | macOS、Linux 本机手动运行、深色主题、英文界面、≤900px 布局、整工作区的 LLM `full` 语义抽取（大工作区上已验证纯代码建图与宿主模型范围复核，未跑文档/图片抽取） |
 
 ## 开发
@@ -143,6 +144,15 @@ pnpm test             # node --test test/*.test.ts（先 build）
 GRAPHIFY_E2E=1 node --test test/build-e2e.test.ts
 GRAPHIFY_E2E=1 node --test "test/*.test.ts"   # 含真实 CLI 测试的完整套件
 ```
+
+## 研究与评测
+
+这个插件是 Agent-first 的：自动维护的新鲜图谱与“先查图”引导，目标是为 Agent 省 token 与工具调用，而不是把工作台做好看。它到底有没有省，是一个需要协议与实测的问题，不是营销结论：
+
+- [docs/EVALUATION.md](./docs/EVALUATION.md)：配对实证研究的预注册草案——条件（无图 / 过期图 / 新鲜自动图+软引导 / 新鲜图+严格守卫）、任务族（架构问答、依赖影响为主，定位/修复为辅）、独立真值、cache-aware 的 token 与美元核算、建图/更新摊销、盲评、功效与分析计划。**状态：计划中，尚未运行。**
+- [docs/PAPER-PLAN.md](./docs/PAPER-PLAN.md)：发布计划——arXiv（主分类 cs.SE、交叉 cs.AI；需背书，是最长外部依赖）、Zenodo 工件、FSE 2027 Tool Demonstrations（截止 2027-01-26）与 AEE 2027 @ FSE（截止 2027-02-11）、标题与定位、相关工作、风险登记。**状态：尚未投稿。**
+
+仓库目前**没有任何评测结果数字**；将来出结果时会连同原始 trace、任务/rubric 版本、价格表日期与分析脚本一起提交。
 
 `lib/` 已入库，`github:` 安装无需构建步骤。模块地图见 [docs/CONTRACTS.md](./docs/CONTRACTS.md)，工作台 UI/API 见 [docs/UI.md](./docs/UI.md)。
 
