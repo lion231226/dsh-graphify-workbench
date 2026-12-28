@@ -1239,6 +1239,9 @@ describe('AutoIndexScheduler automatic mode', () => {
       autoIndex: { mode: 'auto', debounceMs: 10, minIntervalMs: 10, autoBuildDelayMs: 5, maxConcurrentRuns: 1 },
       run: null,
       jobs,
+      // The production default probes the real Graphify CLI; CI has no CLI
+      // installed, so this scheduler-level test injects availability directly.
+      isCliAvailable: () => true,
     })
     try {
       // No direct runner is injected: the scheduler must use the shared job manager.
